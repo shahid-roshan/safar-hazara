@@ -178,3 +178,29 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+
+/* Mobile (responsive) */
+@media (max-width: 640px) {
+  .hero {
+    margin: 10px 10px 0;
+    padding: 34px 20px 62px;
+    border-radius: 18px;
+  }
+  .hero-top { font-size: 10.5px; letter-spacing: 2px; }
+  .hero-title { font-size: 50px; }
+  .hero-tag { font-size: 16px; margin-bottom: 18px; }
+  .search-wrap { padding: 0 10px; }
+  .search-bar { margin-top: -24px; }
+  .search-bar input { padding: 13px 16px; font-size: 14px; }
+  .search-bar button { padding: 0 18px; font-size: 14px; }
+  .dest-head { padding: 22px 16px 4px; }
+  .dest-head h2 { font-size: 22px; }
+  .cards {
+    grid-template-columns: 1fr;
+    padding: 14px 12px 6px;
+    gap: 16px;
+  }
+  .card { height: 210px; }
+  .card-text h3 { font-size: 19px; }
+}
