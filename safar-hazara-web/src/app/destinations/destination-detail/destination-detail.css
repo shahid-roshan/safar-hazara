@@ -1,0 +1,267 @@
+.detail-hero {
+  margin: 14px 18px 0;
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+  height: 340px;
+}
+
+.detail-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.detail-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 30px;
+  background: linear-gradient(transparent, rgba(4, 16, 26, 0.88));
+  color: #ffffff;
+}
+
+.detail-title h1 {
+  margin: 0;
+  font-size: 36px;
+}
+
+.detail-title p {
+  margin: 6px 0 0;
+  color: #d7e6ef;
+  max-width: 640px;
+  line-height: 1.5;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  padding: 20px 26px 4px;
+}
+
+.info-box {
+  background: rgba(10, 28, 43, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.info-box h3 {
+  margin: 0 0 6px;
+  color: #ffc21c;
+  font-size: 15px;
+}
+
+.info-box p {
+  margin: 0;
+  color: #d7e6ef;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.section-title {
+  color: #ffffff;
+  font-size: 23px;
+  margin: 26px 26px 4px;
+  border-left: 4px solid #ffc21c;
+  padding-left: 12px;
+}
+
+.hotels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  padding: 14px 26px 4px;
+}
+
+.hotel-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
+.hotel-card h3 {
+  margin: 0 0 6px;
+  color: #0d2818;
+  font-size: 17px;
+}
+
+.hotel-card p {
+  margin: 0 0 6px;
+  color: #5b6b60;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hotel-card .price {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.hotel-card .services {
+  color: #7a8a80;
+  font-size: 13px;
+}
+
+#map {
+  height: 320px;
+  margin: 14px 26px 6px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.back-btn {
+  display: inline-block;
+  margin: 16px 26px 10px;
+  color: #ffc21c;
+  border: 1.5px solid #ffc21c;
+  padding: 9px 20px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.empty {
+  color: #b9cfdd;
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 26px 0;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: rgba(10, 28, 43, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.status-banner p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #b9cfdd;
+}
+
+.status-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #8fa9bb;
+  flex-shrink: 0;
+}
+
+.status-banner[data-status='open'] { border-color: #16a34a; }
+.status-banner[data-status='open'] .status-dot { background: #16a34a; }
+.status-banner[data-status='difficult'] { border-color: #f59e0b; }
+.status-banner[data-status='difficult'] .status-dot { background: #f59e0b; }
+.status-banner[data-status='closed'] { border-color: #ef4444; }
+.status-banner[data-status='closed'] .status-dot { background: #ef4444; }
+
+.reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  padding: 14px 26px 4px;
+  align-items: start;
+}
+
+.report-list {
+  display: grid;
+  gap: 12px;
+}
+
+.report-item {
+  background: rgba(10, 28, 43, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 4px solid #8fa9bb;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #d7e6ef;
+}
+
+.report-item[data-status='open'] { border-left-color: #16a34a; }
+.report-item[data-status='difficult'] { border-left-color: #f59e0b; }
+.report-item[data-status='closed'] { border-left-color: #ef4444; }
+
+.report-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.report-top span {
+  font-size: 12px;
+  color: #8fa9bb;
+}
+
+.report-item p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.report-form {
+  display: grid;
+  gap: 10px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
+.report-form h3 {
+  margin: 0;
+  color: #0d2818;
+}
+
+.report-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3b4a40;
+}
+
+.report-form input,
+.report-form select,
+.report-form textarea {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  border: 1px solid #c9d3cc;
+  border-radius: 10px;
+}
+
+.report-form button {
+  border: none;
+  background: #ffc21c;
+  color: #12212f;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.report-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.field-error {
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.form-message {
+  margin: 0;
+  font-size: 13px;
+  color: #166534;
+}

@@ -1,0 +1,49 @@
+<section class="hero">
+  <p class="hero-top">— EXPLORE • RELAX • DISCOVER —</p>
+  <h1 class="hero-title">Safar <span class="gold">Hazara</span></h1>
+  <p class="hero-tag">A Journey Through Nature's Paradise</p>
+  <button class="explore-now" type="button" (click)="scrollToList()">Explore Destinations →</button>
+</section>
+
+<div class="search-wrap">
+  <div class="search-bar">
+    <input
+      type="text"
+      placeholder="Search destinations..."
+      aria-label="Search destinations"
+      (input)="onSearch($event)"
+      (keydown.enter)="scrollToList()"
+    />
+    <button type="button" (click)="scrollToList()">Search →</button>
+  </div>
+</div>
+
+<section class="dest-head" id="destinations">
+  <h2>Destinations</h2>
+  @if (!loading() && !errorMessage()) {
+    <p>Showing {{ filtered().length }} of {{ destinations().length }} places</p>
+  }
+</section>
+
+<section class="cards">
+  @if (loading()) {
+    <p class="empty">Loading...</p>
+  } @else if (errorMessage()) {
+    <p class="empty">{{ errorMessage() }}</p>
+  } @else {
+    @for (d of filtered(); track d.id) {
+      <a class="card" [routerLink]="['/destinations', d.slug]">
+        <img [src]="d.image_url" [alt]="d.name" />
+        <div class="card-text">
+          <h3>📍 {{ d.name }}</h3>
+          @if (d.best_season) {
+            <p>Best time: {{ d.best_season }}</p>
+          }
+        </div>
+        <span class="card-arrow">View →</span>
+      </a>
+    } @empty {
+      <p class="empty">No destination found. Try another name.</p>
+    }
+  }
+</section>

@@ -1,0 +1,112 @@
+@if (errorMessage()) {
+  <p class="empty">{{ errorMessage() }}</p>
+}
+
+@if (destination(); as d) {
+  <section class="detail-hero">
+    <img [src]="d.image_url" [alt]="d.name" />
+    <div class="detail-title">
+      <h1>📍 {{ d.name }}</h1>
+      <p>{{ d.description }}</p>
+    </div>
+  </section>
+
+  <section class="status-banner" [attr.data-status]="currentStatus()">
+    <span class="status-dot"></span>
+    <div>
+      <strong>Road status: {{ statusLabel[currentStatus()] }}</strong>
+      @if (currentStatus() === 'unknown') {
+        <p>No report in the last 48 hours. Please check before you travel.</p>
+      } @else {
+        <p>Based on the newest report from the last 48 hours.</p>
+      }
+    </div>
+  </section>
+
+  <section class="info-grid">
+    <div class="info-box">
+      <h3>🌤 Best Season</h3>
+      <p>{{ d.best_season }}</p>
+    </div>
+    <div class="info-box">
+      <h3>🚌 Transport</h3>
+      <p>{{ d.transport }}</p>
+    </div>
+    <div class="info-box">
+      <h3>🎒 Packing Tips</h3>
+      <p>{{ d.packing_tips }}</p>
+    </div>
+    <div class="info-box">
+      <h3>💡 Local Tips</h3>
+      <p>{{ d.local_tips }}</p>
+    </div>
+  </section>
+
+  <h2 class="section-title">Hotels in {{ d.name }}</h2>
+  <section class="hotels">
+    @for (h of hotels(); track h.id) {
+      <article class="hotel-card">
+        <h3>{{ h.name }}</h3>
+        <p>{{ h.description }}</p>
+        <p class="price">Rs {{ h.price_min }} – Rs {{ h.price_max }} / night</p>
+        <p class="services">{{ h.services }}</p>
+      </article>
+    } @empty {
+      <p class="empty">No hotels added yet.</p>
+    }
+  </section>
+
+  <h2 class="section-title">Road reports</h2>
+  <section class="reports">
+    <div class="report-list">
+      @for (r of reports(); track r.id) {
+        <article class="report-item" [attr.data-status]="r.status">
+          <div class="report-top">
+            <strong>{{ statusLabel[r.status] }}</strong>
+            <span>{{ r.reporter_name }} · {{ r.created_at | date: 'd MMM, h:mm a' }}</span>
+          </div>
+          @if (r.note) {
+            <p>{{ r.note }}</p>
+          }
+        </article>
+      } @empty {
+        <p class="empty">No reports yet. Be the first to report the road.</p>
+      }
+    </div>
+
+    <form class="report-form" [formGroup]="form" (ngSubmit)="submitReport()">
+      <h3>Report the road</h3>
+
+      <label>
+        Your name
+        <input type="text" formControlName="reporter_name" />
+      </label>
+      @if (form.controls.reporter_name.touched && form.controls.reporter_name.invalid) {
+        <small class="field-error">Please write your name (2 to 50 letters).</small>
+      }
+
+      <label>
+        The road is
+        <select formControlName="status">
+          <option value="open">Open</option>
+          <option value="difficult">Difficult</option>
+          <option value="closed">Closed</option>
+        </select>
+      </label>
+
+      <label>
+        Note (optional)
+        <textarea formControlName="note" rows="3" maxlength="300"></textarea>
+      </label>
+
+      <button type="submit" [disabled]="form.invalid || submitting()">Send report</button>
+      @if (formMessage()) {
+        <p class="form-message">{{ formMessage() }}</p>
+      }
+    </form>
+  </section>
+
+  <h2 class="section-title">Location Map</h2>
+}
+<div id="map"></div>
+<a class="back-btn" routerLink="/">← Back to Home</a>
