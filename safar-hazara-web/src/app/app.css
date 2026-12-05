@@ -128,3 +128,16 @@
   .foot-script { font-size: 32px; }
   .footer { padding: 34px 16px 26px; }
 }
+
+/* Mobile: top bar stays at the top, does not follow scrolling */
+@media (max-width: 640px) {
+  .topbar {
+    position: static;
+  }
+}
+
+
+
+
+
+
