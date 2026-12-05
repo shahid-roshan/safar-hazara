@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -10,10 +11,14 @@ from sqlalchemy.orm import Session
 from database import SessionLocal
 from models import Destination, Hotel, Report
 
+# Kin websites ko API se baat karne ki ijazat hai. Live site ka address Render ke
+# environment variable CORS_ORIGINS mein likhte hain (comma se alag karke).
+ALLOWED_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(",")
+
 app = FastAPI(title="Safar Hazara API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:4200", "http://127.0.0.1:4200"],
+    allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
