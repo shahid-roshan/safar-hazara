@@ -103,3 +103,28 @@
   background: #ffc21c;
   color: #12212f;
 }
+
+
+/* Mobile (responsive) */
+@media (max-width: 640px) {
+  .topbar {
+    margin: 10px 10px 0;
+    padding: 10px 14px;
+    gap: 12px;
+    justify-content: center;
+    border-radius: 22px;
+  }
+  .logo-mark { font-size: 26px; }
+  .nav {
+    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .nav-btn {
+    padding: 7px 14px;
+    font-size: 13.5px;
+  }
+  .foot-script { font-size: 32px; }
+  .footer { padding: 34px 16px 26px; }
+}
