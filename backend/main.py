@@ -42,7 +42,7 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def ensure_admin() -> None:
-    """Server start hone par admin user bana deta hai (agar pehle se na ho).
+    """Server start hone par admin user bana deta hai; agar admin pehle se ho aur setting mein password badla gaya ho, to password update bhi ho jata hai.
 
     Email/password code mein NAHI likhe - server ki mehfooz settings
     (environment variables ADMIN_EMAIL / ADMIN_PASSWORD) se aate hain.
@@ -53,9 +53,15 @@ def ensure_admin() -> None:
         return
     db = SessionLocal()
     try:
-        if db.scalar(select(User).where(User.email == email)) is None:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
             db.add(User(email=email, password_hash=hash_password(password)))
             db.commit()
+    elif not verify_password(password, user.password_hash):
+    # Setting (environment variable) mein password badla gaya ho
+    # to purana admin bhi naye password par aa jata hai.
+    user.password_hash = hash_password(password)
+    db.commit()
     finally:
         db.close()
 
