@@ -1,0 +1,32 @@
+.not-found {
+  text-align: center;
+  padding: 70px 20px 40px;
+}
+
+.code {
+  color: #ffc21c;
+  font-size: 64px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.not-found h1 {
+  color: #ffffff;
+  font-size: 28px;
+  margin: 6px 0 10px;
+}
+
+.note {
+  color: #b9cfdd;
+  margin: 0 0 24px;
+}
+
+.home-btn {
+  display: inline-block;
+  background: #ffc21c;
+  color: #12212f;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 12px 26px;
+  border-radius: 999px;
+}
