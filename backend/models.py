@@ -46,3 +46,17 @@ class Report(Base):
     note: Mapped[str | None] = mapped_column(String(300))
     reporter_name: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class User(Base):
+    """Admin user - sirf dashboard mein login ke liye.
+
+    Password kabhi seedha save nahi hota; hash (salt ke saath) save hota hai,
+    is liye database dekhne wale ko bhi asal password nahi mil sakta.
+    """
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(100), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
