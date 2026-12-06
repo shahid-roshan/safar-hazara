@@ -98,7 +98,7 @@ DESTINATIONS = [
         "transport": "Naran bazaar se jeep track, taqreeban 45 minute; paidal trek 2-3 ghante ka hai",
         "packing_tips": "Garam jacket (bulandi par thand hoti hai), mazboot jootay, dhoop ka chashma",
         "local_tips": "Altitude: 3,224 m. Subah 8 baje se pehle pohanchna - baad mein rush ho jata hai; kinare par ghora sawari bhi milti hai",
-        "image_url": "/naran.jpg",
+        "image_url": "/saif.jpg",
     },
     {
         "name": "Dudipatsar Lake",
