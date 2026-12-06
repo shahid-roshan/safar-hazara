@@ -1,0 +1,134 @@
+<section class="admin">
+  <div class="admin-head">
+    <h1>Admin Dashboard</h1>
+    <button class="logout-btn" type="button" (click)="logout()">Logout</button>
+  </div>
+
+  @if (message()) {
+    <p class="ok-msg">{{ message() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="err-msg">{{ errorMessage() }}</p>
+  }
+
+  @if (stats(); as s) {
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-num">{{ s.destinations }}</span>
+        <span class="stat-label">Destinations</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ s.hotels }}</span>
+        <span class="stat-label">Hotels</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ s.reports }}</span>
+        <span class="stat-label">Road Reports</span>
+      </div>
+    </div>
+  }
+
+  <h2 class="section-title">Destinations</h2>
+  <div class="admin-grid">
+    <div class="list-card">
+      @for (d of destinations(); track d.id) {
+        <div class="row">
+          <div class="row-main">
+            <strong>{{ d.name }}</strong>
+            <small>/{{ d.slug }}</small>
+          </div>
+          <button class="mini-btn" type="button" (click)="editDestination(d)">Edit</button>
+          <button class="mini-btn danger" type="button" (click)="deleteDestination(d)">Delete</button>
+        </div>
+      } @empty {
+        <p class="empty-note">Koi jagah nahi hai.</p>
+      }
+    </div>
+
+    <form class="form-card" [formGroup]="destinationForm" (ngSubmit)="saveDestination()">
+      <h3>{{ editingDestination() === null ? 'Add Destination' : 'Edit Destination' }}</h3>
+      <label>Name <input type="text" formControlName="name" /></label>
+      <label>Slug (address, e.g. naran) <input type="text" formControlName="slug" /></label>
+      <label>Description <textarea rows="3" formControlName="description"></textarea></label>
+      <div class="two-col">
+        <label>Latitude <input type="text" inputmode="decimal" formControlName="latitude" /></label>
+        <label>Longitude <input type="text" inputmode="decimal" formControlName="longitude" /></label>
+      </div>
+      <label>Best Season <input type="text" formControlName="best_season" /></label>
+      <label>Transport <textarea rows="2" formControlName="transport"></textarea></label>
+      <label>Packing Tips <textarea rows="2" formControlName="packing_tips"></textarea></label>
+      <label>Local Tips <textarea rows="2" formControlName="local_tips"></textarea></label>
+      <label>Image URL (e.g. /naran.jpg) <input type="text" formControlName="image_url" /></label>
+      <div class="form-actions">
+        <button class="save-btn" type="submit">Save</button>
+        @if (editingDestination() !== null) {
+          <button class="cancel-btn" type="button" (click)="cancelDestinationEdit()">Cancel</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <h2 class="section-title">Hotels</h2>
+  <div class="admin-grid">
+    <div class="list-card">
+      @for (h of hotels(); track h.id) {
+        <div class="row">
+          <div class="row-main">
+            <strong>{{ h.name }}</strong>
+            <small>{{ destinationName(h.destination_id) }} • Rs {{ h.price_min }} – {{ h.price_max }}</small>
+          </div>
+          <button class="mini-btn" type="button" (click)="editHotel(h)">Edit</button>
+          <button class="mini-btn danger" type="button" (click)="deleteHotel(h)">Delete</button>
+        </div>
+      } @empty {
+        <p class="empty-note">Koi hotel nahi hai.</p>
+      }
+    </div>
+
+    <form class="form-card" [formGroup]="hotelForm" (ngSubmit)="saveHotel()">
+      <h3>{{ editingHotel() === null ? 'Add Hotel' : 'Edit Hotel' }}</h3>
+      <label>
+        Destination
+        <select formControlName="destination_id">
+          <option value="">— Choose —</option>
+          @for (d of destinations(); track d.id) {
+            <option [value]="d.id">{{ d.name }}</option>
+          }
+        </select>
+      </label>
+      <label>Name <input type="text" formControlName="name" /></label>
+      <label>Description <textarea rows="2" formControlName="description"></textarea></label>
+      <div class="two-col">
+        <label>Price Min (Rs) <input type="text" inputmode="numeric" formControlName="price_min" /></label>
+        <label>Price Max (Rs) <input type="text" inputmode="numeric" formControlName="price_max" /></label>
+      </div>
+      <label>Services <input type="text" formControlName="services" /></label>
+      <label>Phone <input type="text" formControlName="phone" /></label>
+      <label>Image URL <input type="text" formControlName="image_url" /></label>
+      <div class="form-actions">
+        <button class="save-btn" type="submit">Save</button>
+        @if (editingHotel() !== null) {
+          <button class="cancel-btn" type="button" (click)="cancelHotelEdit()">Cancel</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <h2 class="section-title">Road Reports</h2>
+  <div class="list-card">
+    @for (r of reports(); track r.id) {
+      <div class="row">
+        <div class="row-main">
+          <strong>{{ r.destination_name }}</strong> — {{ r.status }}
+          <small>{{ r.reporter_name }} • {{ r.created_at | date: 'medium' }}</small>
+          @if (r.note) {
+            <small>{{ r.note }}</small>
+          }
+        </div>
+        <button class="mini-btn danger" type="button" (click)="deleteReport(r)">Delete</button>
+      </div>
+    } @empty {
+      <p class="empty-note">Koi report nahi hai.</p>
+    }
+  </div>
+</section>
