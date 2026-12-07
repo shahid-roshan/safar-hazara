@@ -13,6 +13,16 @@ travel guide (tips, hotels, map).
 - **Hotels** — local hotels of that destination with price range and services
 - **Ground reports** — a visitor reports the road as Open, Difficult or Closed with a short note; the page shows the current status (the newest report from the last 48 hours, otherwise "unknown") and the recent reports
 - **Map** — the destination's location on an OpenStreetMap map (Leaflet)
+## Screenshots
+
+**Home — all destinations**
+![Home](screenshots/home.png)
+
+**Destination detail — Naran**
+![Destination detail](screenshots/detail.png)
+
+**Road status reports**
+![Road reports](screenshots/report.png)
 
 ## Tech stack
 
