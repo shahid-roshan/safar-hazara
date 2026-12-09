@@ -1,49 +1,44 @@
 <section class="hero">
-  <p class="hero-top">— EXPLORE • RELAX • DISCOVER —</p>
-  <h1 class="hero-title">Safar <span class="gold">Hazara</span></h1>
-  <p class="hero-tag">A Journey Through Nature's Paradise</p>
-  <button class="explore-now" type="button" (click)="scrollToList()">Explore Destinations →</button>
-</section>
-
-<div class="search-wrap">
-  <div class="search-bar">
-    <input
-      type="text"
-      placeholder="Search destinations..."
-      aria-label="Search destinations"
-      (input)="onSearch($event)"
-      (keydown.enter)="scrollToList()"
-    />
-    <button type="button" (click)="scrollToList()">Search →</button>
+  <div class="container">
+    <p class="eyebrow">HAZARA • KHYBER PAKHTUNKHWA</p>
+    <h1>Safar se pehle jaano,<br><span>kya rasta khula hai?</span></h1>
+    <p class="lead">Naran, Shogran, Nathia Gali aur baqi Hazara: taaza road status, hotels aur travel tips ek jagah.</p>
+    <div class="search">
+      <input type="search" placeholder="Jagah ka naam likho (jaise Naran)" (input)="onSearch($event)" />
+    </div>
   </div>
-</div>
-
-<section class="dest-head" id="destinations">
-  <h2>Destinations</h2>
-  @if (!loading() && !errorMessage()) {
-    <p>Showing {{ filtered().length }} of {{ destinations().length }} places</p>
-  }
 </section>
 
-<section class="cards">
+<section class="container list" id="destinations">
+  <h2>Popular Destinations</h2>
+
   @if (loading()) {
-    <p class="empty">Loading...</p>
+    <p class="msg">Load ho raha hai...</p>
   } @else if (errorMessage()) {
-    <p class="empty">{{ errorMessage() }}</p>
+    <p class="msg error">{{ errorMessage() }}</p>
+  } @else if (filtered().length === 0) {
+    <p class="msg">Is naam ki koi jagah nahi mili.</p>
   } @else {
-    @for (d of filtered(); track d.id) {
-      <a class="card" [routerLink]="['/destinations', d.slug]">
-        <img [src]="d.image_url" [alt]="d.name" />
-        <div class="card-text">
-          <h3>📍 {{ d.name }}</h3>
-          @if (d.best_season) {
-            <p>Best time: {{ d.best_season }}</p>
-          }
-        </div>
-        <span class="card-arrow">View →</span>
-      </a>
-    } @empty {
-      <p class="empty">No destination found. Try another name.</p>
-    }
+    <div class="grid">
+      @for (d of filtered(); track d.id) {
+        <a class="card" [routerLink]="['/destinations', d.slug]">
+          <div class="card-img">
+            @if (d.image_url) {
+              <img [src]="d.image_url" [alt]="d.name" />
+            } @else {
+              <span class="initial">{{ d.name[0] }}</span>
+            }
+            <span class="badge" [attr.data-status]="statusOf(d.slug)">{{ labelOf(d.slug) }}</span>
+          </div>
+          <div class="card-body">
+            <h3>{{ d.name }}</h3>
+            <p class="desc">{{ d.description }}</p>
+            @if (d.best_season) {
+              <p class="meta">Best season: {{ d.best_season }}</p>
+            }
+          </div>
+        </a>
+      }
+    </div>
   }
 </section>

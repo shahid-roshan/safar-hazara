@@ -1,3 +1,5 @@
+
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -29,5 +31,10 @@ export class DestinationApi {
 
   getDestination(slug: string): Observable<Destination> {
     return this.http.get<Destination>(this.apiUrl + '/' + slug);
+  }
+
+  // Har jagah ka taaza road status ek saath, jaise { naran: 'open', shogran: 'unknown' }
+  getRoadStatuses(): Observable<Record<string, string>> {
+    return this.http.get<Record<string, string>>(API_URL + '/road-status');
   }
 }

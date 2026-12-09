@@ -1,8 +1,9 @@
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
@@ -11,18 +12,19 @@ from sqlalchemy.orm import Session
 from database import SessionLocal
 from models import Destination, Hotel, Report
 
-# Kin websites ko API se baat karne ki ijazat hai. Live site ka address Render ke
-# environment variable CORS_ORIGINS mein likhte hain (comma se alag karke).
+# Kin websites ko API se baat karne ki ijazat hai (Render par CORS_ORIGINS mein likhte hain)
 ALLOWED_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(",")
+
+# Admin ka khufia password. .env mein rehta hai, code mein kabhi nahi likhte.
+ADMIN_KEY = os.getenv("ADMIN_KEY", "")
 
 app = FastAPI(title="Safar Hazara API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["*"],
 )
-
 
 # Report ko rasta ka taaza haal tab tak maana jata hai jab tak yeh ghante guzar na jayen
 RECENT_HOURS = 48
@@ -34,6 +36,12 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def require_admin(x_admin_key: str | None = Header(default=None)):
+    """Admin wale endpoints par pehre-daar: header X-Admin-Key sahi na ho to 401."""
+    if not ADMIN_KEY or not x_admin_key or not secrets.compare_digest(x_admin_key, ADMIN_KEY):
+        raise HTTPException(status_code=401, detail="Admin key sahi nahi hai")
 
 
 class DestinationOut(BaseModel):
@@ -67,6 +75,7 @@ class HotelOut(BaseModel):
 
 
 RoadStatus = Literal["open", "difficult", "closed"]
+Approval = Literal["pending", "approved", "rejected"]
 
 
 class ReportIn(BaseModel):
@@ -91,6 +100,15 @@ class ReportOut(BaseModel):
 class ReportsOut(BaseModel):
     current_status: Literal["open", "difficult", "closed", "unknown"]
     reports: list[ReportOut]
+
+
+class AdminReportOut(ReportOut):
+    destination_name: str
+    approval: Approval
+
+
+class ApprovalIn(BaseModel):
+    approval: Literal["approved", "rejected"]
 
 
 def find_destination(slug: str, db: Session) -> Destination:
@@ -119,19 +137,23 @@ def get_destination(slug: str, db: Session = Depends(get_db)):
 def list_reports(slug: str, db: Session = Depends(get_db)):
     destination = find_destination(slug, db)
 
-    # Aakhri 10 reports, nayi sab se pehle
+    # Sirf wo reports jo admin ne approve ki hon
     reports = db.scalars(
         select(Report)
-        .where(Report.destination_id == destination.id)
+        .where(Report.destination_id == destination.id, Report.approval == "approved")
         .order_by(Report.created_at.desc(), Report.id.desc())
         .limit(10)
     ).all()
 
-    # Taaza haal = pichle 48 ghante ki sab se nayi report. Koi nahi to "unknown".
+    # Taaza haal = pichle 48 ghante ki sab se nayi approved report. Koi nahi to "unknown".
     since = datetime.now(timezone.utc) - timedelta(hours=RECENT_HOURS)
     latest_recent = db.scalar(
         select(Report)
-        .where(Report.destination_id == destination.id, Report.created_at >= since)
+        .where(
+            Report.destination_id == destination.id,
+            Report.approval == "approved",
+            Report.created_at >= since,
+        )
         .order_by(Report.created_at.desc(), Report.id.desc())
         .limit(1)
     )
@@ -140,9 +162,30 @@ def list_reports(slug: str, db: Session = Depends(get_db)):
     return {"current_status": current_status, "reports": reports}
 
 
+@app.get("/road-status", response_model=dict[str, str])
+def all_road_status(db: Session = Depends(get_db)):
+    """Har jagah ka taaza status ek saath (homepage ke badge ke liye): {"naran": "open", ...}"""
+    since = datetime.now(timezone.utc) - timedelta(hours=RECENT_HOURS)
+    result: dict[str, str] = {}
+    for destination in db.scalars(select(Destination)).all():
+        latest = db.scalar(
+            select(Report)
+            .where(
+                Report.destination_id == destination.id,
+                Report.approval == "approved",
+                Report.created_at >= since,
+            )
+            .order_by(Report.created_at.desc(), Report.id.desc())
+            .limit(1)
+        )
+        result[destination.slug] = latest.status if latest else "unknown"
+    return result
+
+
 @app.post("/destinations/{slug}/reports", response_model=ReportOut, status_code=201)
 def create_report(slug: str, data: ReportIn, db: Session = Depends(get_db)):
     destination = find_destination(slug, db)
+    # approval ka column khud "pending" ban jata hai, tourist usay badal nahi sakta
     report = Report(destination_id=destination.id, **data.model_dump())
     db.add(report)
     db.commit()
@@ -164,3 +207,43 @@ def get_hotel(hotel_id: int, db: Session = Depends(get_db)):
     if hotel is None:
         raise HTTPException(status_code=404, detail="Hotel not found")
     return hotel
+
+
+# ---------- Admin (sab par X-Admin-Key zaroori) ----------
+
+@app.get("/admin/ping", dependencies=[Depends(require_admin)])
+def admin_ping():
+    return {"ok": True}
+
+
+@app.get("/admin/reports", response_model=list[AdminReportOut], dependencies=[Depends(require_admin)])
+def admin_list_reports(approval: Approval = "pending", db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(Report, Destination.name)
+        .join(Destination, Destination.id == Report.destination_id)
+        .where(Report.approval == approval)
+        .order_by(Report.created_at.desc(), Report.id.desc())
+    ).all()
+    return [
+        AdminReportOut(
+            id=r.id,
+            status=r.status,
+            reporter_name=r.reporter_name,
+            note=r.note,
+            created_at=r.created_at,
+            destination_name=name,
+            approval=r.approval,
+        )
+        for r, name in rows
+    ]
+
+
+@app.patch("/admin/reports/{report_id}", response_model=ReportOut, dependencies=[Depends(require_admin)])
+def admin_set_approval(report_id: int, data: ApprovalIn, db: Session = Depends(get_db)):
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    report.approval = data.approval
+    db.commit()
+    db.refresh(report)
+    return report

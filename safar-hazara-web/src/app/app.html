@@ -1,20 +1,30 @@
 <header class="topbar">
-  <a class="logo" routerLink="/">
-    <span class="logo-mark">Safar <span class="gold">Hazara</span></span>
-    <span class="logo-sub">EXPLORE • PLAN • TRAVEL</span>
-  </a>
-
-  <nav class="nav">
-    <a class="nav-btn" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-    <a class="nav-btn primary" routerLink="/" fragment="destinations">Destinations</a>
-  </nav>
+  <div class="container bar">
+    <a class="logo" routerLink="/">Safar <span>Hazara</span></a>
+    <nav>
+      <a routerLink="/" class="nav-link">Destinations</a>
+    </nav>
+  </div>
 </header>
 
-<main class="page">
+<main>
   <router-outlet />
 </main>
 
 <footer class="footer">
-  <p class="foot-script">Let's Explore <span class="gold">Hazara Together</span></p>
-  <p>Safar Hazara is a travel guide for the Hazara region of Khyber Pakhtunkhwa — destinations, local hotels and maps, all in one place.</p>
+  <div class="container cols">
+    <div>
+      <h3>Safar <span>Hazara</span></h3>
+      <p>Explore, Plan, Travel Safely. Hazara ke safar se pehle road status, hotels aur travel tips ek jagah.</p>
+    </div>
+    <div>
+      <h4>Emergency</h4>
+      <p>Tourist Helpline: 1422<br>NHMP Highway: 130</p>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <p>KPITB Internship, AI Domain<br>Built with Angular and FastAPI</p>
+    </div>
+  </div>
+  <p class="copy">© 2026 Safar Hazara</p>
 </footer>

@@ -3,13 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../config';
 
-export type ReportStatus = 'open' | 'difficult' | 'closed';
-export type CurrentStatus = ReportStatus | 'unknown';
+export type RoadStatus = 'open' | 'difficult' | 'closed';
 
 // Backend ke ReportOut se milta hua
 export interface Report {
   id: number;
-  status: ReportStatus;
+  status: RoadStatus;
   reporter_name: string;
   note: string | null;
   created_at: string;
@@ -17,13 +16,13 @@ export interface Report {
 
 // Backend ke ReportsOut se milta hua
 export interface ReportsResponse {
-  current_status: CurrentStatus;
+  current_status: RoadStatus | 'unknown';
   reports: Report[];
 }
 
-// Backend ke ReportIn se milta hua (jo form bhejta hai)
+// Jo form se backend ko jata hai (ReportIn)
 export interface NewReport {
-  status: ReportStatus;
+  status: RoadStatus;
   reporter_name: string;
   note: string | null;
 }
@@ -33,10 +32,10 @@ export class ReportApi {
   private http = inject(HttpClient);
 
   getReports(slug: string): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(`${API_URL}/destinations/${slug}/reports`);
+    return this.http.get<ReportsResponse>(API_URL + '/destinations/' + slug + '/reports');
   }
 
-  addReport(slug: string, report: NewReport): Observable<Report> {
-    return this.http.post<Report>(`${API_URL}/destinations/${slug}/reports`, report);
+  createReport(slug: string, data: NewReport): Observable<Report> {
+    return this.http.post<Report>(API_URL + '/destinations/' + slug + '/reports', data);
   }
 }

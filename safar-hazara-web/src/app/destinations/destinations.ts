@@ -2,6 +2,13 @@ import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DestinationApi, Destination } from './destination-api';
 
+const STATUS_LABELS: Record<string, string> = {
+  open: 'Road Open',
+  difficult: 'Road Difficult',
+  closed: 'Road Closed',
+  unknown: 'Status Unknown',
+};
+
 @Component({
   selector: 'app-destinations',
   imports: [RouterLink],
@@ -12,11 +19,12 @@ export class Destinations implements OnInit {
   private destinationApi = inject(DestinationApi);
 
   destinations = signal<Destination[]>([]);
+  statuses = signal<Record<string, string>>({});
   searchText = signal('');
   loading = signal(true);
   errorMessage = signal('');
 
-  // Jab bhi destinations ya searchText badlay, yeh list khud dobara ban jati hai
+  // Search likhne par yeh list khud dobara ban jati hai
   filtered = computed(() => {
     const text = this.searchText().toLowerCase();
     return this.destinations().filter((d) => d.name.toLowerCase().includes(text));
@@ -33,15 +41,22 @@ export class Destinations implements OnInit {
         this.loading.set(false);
       },
     });
-  }
-
-  // Hero button aur Search button isay chalate hain: neeche cards tak scroll
-  scrollToList() {
-    document.getElementById('destinations')?.scrollIntoView({ behavior: 'smooth' });
+    // Status na aaye to badge "unknown" dikhayega, page phir bhi chalega
+    this.destinationApi.getRoadStatuses().subscribe({
+      next: (data) => this.statuses.set(data),
+      error: () => this.statuses.set({}),
+    });
   }
 
   onSearch(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.searchText.set(input.value);
+    this.searchText.set((event.target as HTMLInputElement).value);
+  }
+
+  statusOf(slug: string): string {
+    return this.statuses()[slug] ?? 'unknown';
+  }
+
+  labelOf(slug: string): string {
+    return STATUS_LABELS[this.statusOf(slug)];
   }
 }

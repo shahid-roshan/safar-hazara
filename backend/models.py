@@ -37,7 +37,7 @@ class Hotel(Base):
 
 
 class Report(Base):
-    """Kisi jagah ke rasta ka taaza haal (koi bhi tourist ya local report karta hai)."""
+    """Kisi jagah ke rasta ka taaza haal. Nayi report pehle 'pending' hoti hai, admin approve kare to dikhti hai."""
     __tablename__ = "reports"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -46,3 +46,4 @@ class Report(Base):
     note: Mapped[str | None] = mapped_column(String(300))
     reporter_name: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    approval: Mapped[str] = mapped_column(String(20), server_default="pending")  # pending / approved / rejected

@@ -1,112 +1,93 @@
-@if (errorMessage()) {
-  <p class="empty">{{ errorMessage() }}</p>
-}
+<div class="container page">
+  <a class="back" routerLink="/">← Saari jagahein</a>
 
-@if (destination(); as d) {
-  <section class="detail-hero">
-    <img [src]="d.image_url" [alt]="d.name" />
-    <div class="detail-title">
-      <h1>📍 {{ d.name }}</h1>
-      <p>{{ d.description }}</p>
-    </div>
-  </section>
+  @if (errorMessage()) {
+    <p class="msg error">{{ errorMessage() }}</p>
+  }
 
-  <section class="status-banner" [attr.data-status]="currentStatus()">
-    <span class="status-dot"></span>
-    <div>
-      <strong>Road status: {{ statusLabel[currentStatus()] }}</strong>
-      @if (currentStatus() === 'unknown') {
-        <p>No report in the last 48 hours. Please check before you travel.</p>
-      } @else {
-        <p>Based on the newest report from the last 48 hours.</p>
-      }
-    </div>
-  </section>
+  @if (destination(); as d) {
+    <header class="head">
+      <div>
+        <h1>{{ d.name }}</h1>
+        <p class="desc">{{ d.description }}</p>
+      </div>
+      <span class="badge big" [attr.data-status]="currentStatus()">{{ statusLabel(currentStatus()) }}</span>
+    </header>
 
-  <section class="info-grid">
-    <div class="info-box">
-      <h3>🌤 Best Season</h3>
-      <p>{{ d.best_season }}</p>
-    </div>
-    <div class="info-box">
-      <h3>🚌 Transport</h3>
-      <p>{{ d.transport }}</p>
-    </div>
-    <div class="info-box">
-      <h3>🎒 Packing Tips</h3>
-      <p>{{ d.packing_tips }}</p>
-    </div>
-    <div class="info-box">
-      <h3>💡 Local Tips</h3>
-      <p>{{ d.local_tips }}</p>
-    </div>
-  </section>
+    <nav class="tabs">
+      <button [class.active]="activeTab() === 'overview'" (click)="setTab('overview')">Overview</button>
+      <button [class.active]="activeTab() === 'hotels'" (click)="setTab('hotels')">Hotels ({{ hotels().length }})</button>
+      <button [class.active]="activeTab() === 'reports'" (click)="setTab('reports')">Road Reports</button>
+    </nav>
 
-  <h2 class="section-title">Hotels in {{ d.name }}</h2>
-  <section class="hotels">
-    @for (h of hotels(); track h.id) {
-      <article class="hotel-card">
-        <h3>{{ h.name }}</h3>
-        <p>{{ h.description }}</p>
-        <p class="price">Rs {{ h.price_min }} – Rs {{ h.price_max }} / night</p>
-        <p class="services">{{ h.services }}</p>
-      </article>
-    } @empty {
-      <p class="empty">No hotels added yet.</p>
+    @if (activeTab() === 'overview') {
+      <div class="info-grid">
+        <div class="info"><h3>Best Season</h3><p>{{ d.best_season || 'Maloom nahi' }}</p></div>
+        <div class="info"><h3>Transport</h3><p>{{ d.transport || 'Maloom nahi' }}</p></div>
+        <div class="info"><h3>Packing Tips</h3><p>{{ d.packing_tips || 'Maloom nahi' }}</p></div>
+        <div class="info"><h3>Local Tips</h3><p>{{ d.local_tips || 'Maloom nahi' }}</p></div>
+      </div>
     }
-  </section>
 
-  <h2 class="section-title">Road reports</h2>
-  <section class="reports">
-    <div class="report-list">
-      @for (r of reports(); track r.id) {
-        <article class="report-item" [attr.data-status]="r.status">
-          <div class="report-top">
-            <strong>{{ statusLabel[r.status] }}</strong>
-            <span>{{ r.reporter_name }} · {{ r.created_at | date: 'd MMM, h:mm a' }}</span>
-          </div>
-          @if (r.note) {
-            <p>{{ r.note }}</p>
+    @if (activeTab() === 'hotels') {
+      @if (hotels().length === 0) {
+        <p class="msg">Is jagah ke hotels abhi shamil nahi hue.</p>
+      } @else {
+        <div class="hotel-grid">
+          @for (h of hotels(); track h.id) {
+            <div class="hotel">
+              <h3>{{ h.name }}</h3>
+              <p class="price">Rs {{ h.price_min }} – {{ h.price_max }} / raat</p>
+              @if (h.description) { <p>{{ h.description }}</p> }
+              @if (h.services) { <p class="small">Services: {{ h.services }}</p> }
+              @if (h.phone) { <p class="small">Phone: {{ h.phone }}</p> }
+            </div>
           }
-        </article>
-      } @empty {
-        <p class="empty">No reports yet. Be the first to report the road.</p>
+        </div>
       }
-    </div>
+    }
 
-    <form class="report-form" [formGroup]="form" (ngSubmit)="submitReport()">
-      <h3>Report the road</h3>
+    @if (activeTab() === 'reports') {
+      <div class="reports-wrap">
+        <form class="report-form" (submit)="$event.preventDefault(); submitReport()">
+          <h3>Rasta ka haal report karo</h3>
+          <label>Aap ka naam
+            <input type="text" maxlength="50" [value]="reporterName()" (input)="onName($event)" />
+          </label>
+          <label>Rasta kaisa hai?
+            <select [value]="reportStatus()" (change)="onStatus($event)">
+              <option value="open">Open (khula hai)</option>
+              <option value="difficult">Difficult (mushkil hai)</option>
+              <option value="closed">Closed (band hai)</option>
+            </select>
+          </label>
+          <label>Chhota note (optional)
+            <textarea rows="3" maxlength="300" [value]="reportNote()" (input)="onNote($event)"></textarea>
+          </label>
+          <button type="submit" class="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Bhej rahe hain...' : 'Report bhejo' }}
+          </button>
+          @if (formMessage()) { <p class="ok">{{ formMessage() }}</p> }
+          @if (formError()) { <p class="msg error">{{ formError() }}</p> }
+        </form>
 
-      <label>
-        Your name
-        <input type="text" formControlName="reporter_name" />
-      </label>
-      @if (form.controls.reporter_name.touched && form.controls.reporter_name.invalid) {
-        <small class="field-error">Please write your name (2 to 50 letters).</small>
-      }
+        <div>
+          <h3>Taaza reports</h3>
+          @if (reports().length === 0) {
+            <p class="msg">Abhi koi manzoor shuda report nahi hai.</p>
+          }
+          @for (r of reports(); track r.id) {
+            <div class="report">
+              <span class="badge" [attr.data-status]="r.status">{{ statusLabel(r.status) }}</span>
+              <p class="who">{{ r.reporter_name }} • {{ r.created_at | date: 'dd MMM, h:mm a' }}</p>
+              @if (r.note) { <p>{{ r.note }}</p> }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
 
-      <label>
-        The road is
-        <select formControlName="status">
-          <option value="open">Open</option>
-          <option value="difficult">Difficult</option>
-          <option value="closed">Closed</option>
-        </select>
-      </label>
-
-      <label>
-        Note (optional)
-        <textarea formControlName="note" rows="3" maxlength="300"></textarea>
-      </label>
-
-      <button type="submit" [disabled]="form.invalid || submitting()">Send report</button>
-      @if (formMessage()) {
-        <p class="form-message">{{ formMessage() }}</p>
-      }
-    </form>
-  </section>
-
-  <h2 class="section-title">Location Map</h2>
-}
-<div id="map"></div>
-<a class="back-btn" routerLink="/">← Back to Home</a>
+  <h2 class="map-title">Map</h2>
+  <div id="map"></div>
+</div>

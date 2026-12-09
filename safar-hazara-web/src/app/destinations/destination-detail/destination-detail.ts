@@ -1,15 +1,23 @@
 import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DestinationApi, Destination } from '../destination-api';
 import { HotelApi, Hotel } from '../hotel-api';
-import { ReportApi, Report, ReportStatus, CurrentStatus } from '../report-api';
+import { ReportApi, Report, RoadStatus } from '../report-api';
 import * as L from 'leaflet';
+
+type Tab = 'overview' | 'hotels' | 'reports';
+
+const STATUS_LABELS: Record<string, string> = {
+  open: 'Road Open',
+  difficult: 'Road Difficult',
+  closed: 'Road Closed',
+  unknown: 'Status Unknown',
+};
 
 @Component({
   selector: 'app-destination-detail',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe],
+  imports: [RouterLink, DatePipe],
   templateUrl: './destination-detail.html',
   styleUrl: './destination-detail.css',
 })
@@ -22,29 +30,20 @@ export class DestinationDetail implements OnInit, OnDestroy {
   destination = signal<Destination | null>(null);
   hotels = signal<Hotel[]>([]);
   reports = signal<Report[]>([]);
-  currentStatus = signal<CurrentStatus>('unknown');
+  currentStatus = signal<string>('unknown');
+  activeTab = signal<Tab>('overview');
   errorMessage = signal('');
+
+  // Report form ki cheezein
+  reporterName = signal('');
+  reportStatus = signal<RoadStatus>('open');
+  reportNote = signal('');
   submitting = signal(false);
   formMessage = signal('');
+  formError = signal('');
+
+  private slug = '';
   private map: L.Map | null = null;
-
-  // Screen par dikhane ke naam
-  statusLabel: Record<CurrentStatus, string> = {
-    open: 'Open',
-    difficult: 'Difficult',
-    closed: 'Closed',
-    unknown: 'No recent report',
-  };
-
-  // Report ka form. Qaide yahan likhe hain, aur backend bhi yehi qaide dobara check karta hai.
-  form = new FormGroup({
-    reporter_name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(50)],
-    }),
-    status: new FormControl<ReportStatus>('open', { nonNullable: true }),
-    note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
-  });
 
   ngOnInit() {
     // Address /destinations/naran se "naran" (slug) nikalta hai
@@ -52,17 +51,16 @@ export class DestinationDetail implements OnInit, OnDestroy {
     if (!slug) {
       return;
     }
+    this.slug = slug;
 
     this.destinationApi.getDestination(slug).subscribe({
       next: (data) => {
         this.destination.set(data);
         this.showMap(data.latitude, data.longitude, data.name);
         this.loadHotels(data.id);
-        this.loadReports(data.slug);
+        this.loadReports();
       },
-      error: () => {
-        this.errorMessage.set('Yeh jagah nahi mili.');
-      },
+      error: () => this.errorMessage.set('Yeh jagah nahi mili.'),
     });
   }
 
@@ -71,46 +69,73 @@ export class DestinationDetail implements OnInit, OnDestroy {
     this.map?.remove();
   }
 
+  setTab(tab: Tab) {
+    this.activeTab.set(tab);
+  }
+
+  statusLabel(status: string): string {
+    return STATUS_LABELS[status] ?? STATUS_LABELS['unknown'];
+  }
+
+  onName(event: Event) {
+    this.reporterName.set((event.target as HTMLInputElement).value);
+  }
+
+  onStatus(event: Event) {
+    this.reportStatus.set((event.target as HTMLSelectElement).value as RoadStatus);
+  }
+
+  onNote(event: Event) {
+    this.reportNote.set((event.target as HTMLTextAreaElement).value);
+  }
+
   submitReport() {
-    const slug = this.destination()?.slug;
-    if (this.form.invalid || !slug) {
+    this.formMessage.set('');
+    this.formError.set('');
+
+    const name = this.reporterName().trim();
+    if (name.length < 2) {
+      this.formError.set('Apna naam likho (kam se kam 2 harf).');
       return;
     }
 
-    const value = this.form.getRawValue();
     this.submitting.set(true);
-    this.formMessage.set('');
-
     this.reportApi
-      .addReport(slug, { ...value, note: value.note.trim() || null })
+      .createReport(this.slug, {
+        status: this.reportStatus(),
+        reporter_name: name,
+        note: this.reportNote().trim() || null,
+      })
       .subscribe({
         next: () => {
-          this.form.patchValue({ note: '' });
-          this.formMessage.set('Thank you! Your report was added.');
           this.submitting.set(false);
-          this.loadReports(slug);
+          this.reportNote.set('');
+          this.formMessage.set('Shukriya! Report mil gayi. Admin ki manzoori ke baad yahan nazar aayegi.');
         },
         error: () => {
-          this.formMessage.set('The report could not be sent. Please try again.');
           this.submitting.set(false);
+          this.formError.set('Report nahi bheji ja saki. Dobara koshish karo.');
         },
       });
-  }
-
-  private loadReports(slug: string) {
-    this.reportApi.getReports(slug).subscribe({
-      next: (data) => {
-        this.currentStatus.set(data.current_status);
-        this.reports.set(data.reports);
-      },
-      error: () => this.reports.set([]),
-    });
   }
 
   private loadHotels(destinationId: number) {
     this.hotelApi.getHotels(destinationId).subscribe({
       next: (data) => this.hotels.set(data),
       error: () => this.hotels.set([]),
+    });
+  }
+
+  private loadReports() {
+    this.reportApi.getReports(this.slug).subscribe({
+      next: (data) => {
+        this.currentStatus.set(data.current_status);
+        this.reports.set(data.reports);
+      },
+      error: () => {
+        this.currentStatus.set('unknown');
+        this.reports.set([]);
+      },
     });
   }
 
