@@ -1,0 +1,17 @@
+<div class="container page">
+  <h1>Emergency Help</h1>
+  <p class="sub">Safar mein koi masla ho to in numbers par foran call karo.</p>
+
+  <div class="grid">
+    @for (c of contacts; track c.number) {
+      <a class="card" href="tel:{{ c.number }}">
+        <span class="num">{{ c.number }}</span>
+        <h3>{{ c.name }}</h3>
+        <p>{{ c.about }}</p>
+        <span class="call">Call karo</span>
+      </a>
+    }
+  </div>
+
+  <p class="note">Ye numbers maujooda sarkari services ke hain. Safar Hazara inhein replace nahi karta, sirf tourist tak pohanchata hai.</p>
+</div>

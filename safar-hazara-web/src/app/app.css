@@ -19,3 +19,4 @@
 .copy { text-align: center; margin-top: 30px !important; font-size: 13px; opacity: 0.7; }
 
 @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+.nav-link + .nav-link { margin-left: 22px; }

@@ -1,0 +1,71 @@
+<div class="container page">
+  <h1>Trip Budget Calculator</h1>
+  <p class="sub">Safar se pehle andaza lagao ke kitna kharcha hoga. Neeche ke numbers namoona hain, apne hisaab se badlo.</p>
+
+  <div class="layout">
+    <section class="panel">
+      <h3>Safar ki qism</h3>
+      <div class="plans">
+        <button [class.active]="plan() === 'economy'" (click)="choose('economy')">Economy</button>
+        <button [class.active]="plan() === 'standard'" (click)="choose('standard')">Standard</button>
+        <button [class.active]="plan() === 'premium'" (click)="choose('premium')">Premium</button>
+      </div>
+
+      <div class="fields">
+        <label>Ek taraf ka faasla (km)
+          <input type="number" min="0" [value]="distance()" (input)="setNum(distance, $event)" />
+          <span class="hint">Google Maps se dekh lo</span>
+        </label>
+        <label>Gaadi ki average (km per litre)
+          <input type="number" min="0" [value]="average()" (input)="setNum(average, $event)" />
+        </label>
+        <label>Petrol ki qeemat (Rs per litre)
+          <input type="number" min="0" [value]="petrol()" (input)="setNum(petrol, $event)" />
+          <span class="hint">Taaza qeemat khud likho</span>
+        </label>
+        <label>Kitni raatein
+          <input type="number" min="0" [value]="nights()" (input)="setNum(nights, $event)" />
+        </label>
+        <label>Kitne log
+          <input type="number" min="1" [value]="travellers()" (input)="setNum(travellers, $event)" />
+        </label>
+        <label>Kitne kamre
+          <input type="number" min="0" [value]="rooms()" (input)="setNum(rooms, $event)" />
+        </label>
+        <label>Kamre ka kiraya (Rs per raat)
+          <input type="number" min="0" [value]="hotelRate()" (input)="setNum(hotelRate, $event)" />
+        </label>
+        <label>Khana (Rs per bande, per din)
+          <input type="number" min="0" [value]="foodPerPerson()" (input)="setNum(foodPerPerson, $event)" />
+        </label>
+        <label>Baaki kharcha (Rs)
+          <input type="number" min="0" [value]="other()" (input)="setNum(other, $event)" />
+          <span class="hint">Entry, jeep, chhote kharche</span>
+        </label>
+      </div>
+    </section>
+
+    <aside class="panel result">
+      <h3>Andaza</h3>
+      <p class="total">Rs {{ total() | number: '1.0-0' }}</p>
+      <p class="per">Har bande par Rs {{ perPerson() | number: '1.0-0' }}</p>
+
+      <div class="bar">
+        @for (r of rows(); track r.label) {
+          <span [class]="r.cls" [style.width.%]="r.pct"></span>
+        }
+      </div>
+
+      <ul class="breakdown">
+        @for (r of rows(); track r.label) {
+          <li>
+            <span class="dot" [class]="r.cls"></span>
+            <span class="name">{{ r.label }}</span>
+            <span class="amt">Rs {{ r.amount | number: '1.0-0' }}</span>
+          </li>
+        }
+      </ul>
+      <p class="note">Petrol ka hisaab: (aana + jaana km) / average x qeemat. Ye sirf andaza hai, asli kharcha mausam aur road ki halat se badal sakta hai.</p>
+    </aside>
+  </div>
+</div>

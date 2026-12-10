@@ -1,0 +1,24 @@
+.page { padding-top: 32px; }
+h1 { font-size: 32px; }
+.sub { color: var(--muted); margin: 6px 0 24px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--closed);
+  border-radius: 16px;
+  padding: 22px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(15, 61, 46, 0.15); }
+
+.num { font: 700 38px 'Poppins', sans-serif; color: var(--closed); line-height: 1.1; }
+.card h3 { font-size: 17px; margin: 8px 0 6px; }
+.card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.call { margin-top: auto; font-weight: 600; color: var(--green-700); }
+
+.note { margin-top: 28px; font-size: 13px; color: var(--muted); }
