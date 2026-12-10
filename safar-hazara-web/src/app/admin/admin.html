@@ -1,60 +1,87 @@
-<div class="container page">
-  <h1>Admin Dashboard</h1>
-
-  @if (!api.key()) {
+@if (!api.key()) {
+  <section class="login-wrap">
     <form class="login" (submit)="$event.preventDefault(); login()">
-      <h3>Admin Login</h3>
+      <div class="lock">🔒</div>
+      <h1>Admin Login</h1>
+      <p class="sub">Safar Hazara ki reports yahan se manzoor ya radd hoti hain.</p>
       <label>Admin key
-        <input type="password" [value]="keyInput()" (input)="onKey($event)" />
+        <input type="password" placeholder="Apni admin key likho" [value]="keyInput()" (input)="onKey($event)" />
       </label>
-      <button type="submit" class="btn">Login</button>
+      <button type="submit" class="btn full">Login</button>
       @if (loginError()) { <p class="error">{{ loginError() }}</p> }
     </form>
-  } @else {
-    <div class="toolbar">
-      <nav class="tabs">
-        <button [class.active]="tab() === 'pending'" (click)="setTab('pending')">Pending</button>
-        <button [class.active]="tab() === 'approved'" (click)="setTab('approved')">Approved</button>
-        <button [class.active]="tab() === 'rejected'" (click)="setTab('rejected')">Rejected</button>
-      </nav>
+  </section>
+} @else {
+  <div class="container dash">
+    <header class="dash-head">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p class="sub">Tourists ki bheji hui road reports ka jaiza lo.</p>
+      </div>
       <button class="btn ghost" (click)="logout()">Logout</button>
+    </header>
+
+    <div class="stats">
+      <button class="stat pending" [class.active]="tab() === 'pending'" (click)="setTab('pending')">
+        <span class="num">{{ counts().pending }}</span>
+        <span class="lbl">Pending</span>
+        <span class="hint">Faisla baaki</span>
+      </button>
+      <button class="stat approved" [class.active]="tab() === 'approved'" (click)="setTab('approved')">
+        <span class="num">{{ counts().approved }}</span>
+        <span class="lbl">Approved</span>
+        <span class="hint">Public ko nazar aati hain</span>
+      </button>
+      <button class="stat rejected" [class.active]="tab() === 'rejected'" (click)="setTab('rejected')">
+        <span class="num">{{ counts().rejected }}</span>
+        <span class="lbl">Rejected</span>
+        <span class="hint">Radd shuda</span>
+      </button>
     </div>
 
-    @if (message()) { <p class="ok">{{ message() }}</p> }
+    @if (message()) { <p class="toast">{{ message() }}</p> }
 
-    @if (loading()) {
-      <p class="muted">Load ho raha hai...</p>
-    } @else if (reports().length === 0) {
-      <p class="muted">Is list mein koi report nahi hai.</p>
-    } @else {
-      <p class="muted">{{ reports().length }} report(s)</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Jagah</th><th>Status</th><th>Note</th><th>Reporter</th><th>Waqt</th>
-              @if (tab() === 'pending') { <th>Faisla</th> }
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of reports(); track r.id) {
+    <div class="panel">
+      @if (loading()) {
+        <p class="empty">Load ho raha hai...</p>
+      } @else if (reports().length === 0) {
+        <div class="empty">
+          <div class="big">📭</div>
+          <p>Is list mein koi report nahi hai.</p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td>{{ r.destination_name }}</td>
-                <td><span class="badge" [attr.data-status]="r.status">{{ statusLabels[r.status] }}</span></td>
-                <td>{{ r.note || '-' }}</td>
-                <td>{{ r.reporter_name }}</td>
-                <td>{{ r.created_at | date: 'dd MMM, h:mm a' }}</td>
-                @if (tab() === 'pending') {
-                  <td class="actions">
-                    <button class="btn small" (click)="decide(r.id, 'approved')">Approve</button>
-                    <button class="btn small danger" (click)="decide(r.id, 'rejected')">Reject</button>
-                  </td>
-                }
+                <th>Jagah</th>
+                <th>Rasta</th>
+                <th>Note</th>
+                <th>Reporter</th>
+                <th>Waqt</th>
+                @if (tab() === 'pending') { <th>Faisla</th> }
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  }
-</div>
+            </thead>
+            <tbody>
+              @for (r of reports(); track r.id) {
+                <tr>
+                  <td class="place">{{ r.destination_name }}</td>
+                  <td><span class="badge" [attr.data-status]="r.status">{{ statusLabels[r.status] }}</span></td>
+                  <td class="note">{{ r.note || '-' }}</td>
+                  <td>{{ r.reporter_name }}</td>
+                  <td class="time">{{ r.created_at | date: 'dd MMM, h:mm a' }}</td>
+                  @if (tab() === 'pending') {
+                    <td class="actions">
+                      <button class="btn small" (click)="decide(r.id, 'approved')">Approve</button>
+                      <button class="btn small danger" (click)="decide(r.id, 'rejected')">Reject</button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+}

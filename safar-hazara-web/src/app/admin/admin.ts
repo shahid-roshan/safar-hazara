@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { forkJoin } from 'rxjs';
 import { AdminApi, AdminReport, Approval } from './admin-api';
 
 @Component({
@@ -15,6 +16,7 @@ export class Admin implements OnInit {
   loginError = signal('');
   tab = signal<Approval>('pending');
   reports = signal<AdminReport[]>([]);
+  counts = signal({ pending: 0, approved: 0, rejected: 0 });
   loading = signal(false);
   message = signal('');
 
@@ -27,6 +29,7 @@ export class Admin implements OnInit {
   ngOnInit() {
     if (this.api.key()) {
       this.load();
+      this.loadCounts();
     }
   }
 
@@ -40,6 +43,7 @@ export class Admin implements OnInit {
       next: () => {
         this.keyInput.set('');
         this.load();
+        this.loadCounts();
       },
       error: () => this.loginError.set('Admin key sahi nahi hai.'),
     });
@@ -71,11 +75,29 @@ export class Admin implements OnInit {
     });
   }
 
+  // Teeno cards ke numbers: tino list ek saath mangwata hai
+  loadCounts() {
+    forkJoin({
+      pending: this.api.getReports('pending'),
+      approved: this.api.getReports('approved'),
+      rejected: this.api.getReports('rejected'),
+    }).subscribe({
+      next: (r) =>
+        this.counts.set({
+          pending: r.pending.length,
+          approved: r.approved.length,
+          rejected: r.rejected.length,
+        }),
+      error: () => {},
+    });
+  }
+
   decide(id: number, decision: 'approved' | 'rejected') {
     this.api.setApproval(id, decision).subscribe({
       next: () => {
         this.message.set(decision === 'approved' ? 'Report approve ho gayi.' : 'Report reject ho gayi.');
         this.reports.update((list) => list.filter((r) => r.id !== id));
+        this.loadCounts();
       },
       error: () => this.message.set('Kaam nahi hua. Dobara koshish karo.'),
     });
