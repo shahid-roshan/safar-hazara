@@ -1,44 +1,184 @@
+```html
 <section class="hero">
-  <div class="container">
-    <p class="eyebrow">HAZARA • KHYBER PAKHTUNKHWA</p>
-    <h1>Safar se pehle jaano,<br><span>kya rasta khula hai?</span></h1>
-    <p class="lead">Naran, Shogran, Nathia Gali aur baqi Hazara: taaza road status, hotels aur travel tips ek jagah.</p>
-    <div class="search">
-      <input type="search" placeholder="Jagah ka naam likho (jaise Naran)" (input)="onSearch($event)" />
+  <div class="hero-overlay">
+    <div class="container hero-content">
+      <span class="eyebrow">DISCOVER THE BEAUTY OF HAZARA</span>
+
+      <h1>
+        Your next adventure
+        <span>begins in the mountains.</span>
+      </h1>
+
+      <p>
+        Explore breathtaking valleys, discover beautiful destinations
+        and plan unforgettable journeys across Hazara, Pakistan.
+      </p>
+
+      <div class="hero-search">
+        <span class="search-icon">⌕</span>
+        <input
+          type="search"
+          placeholder="Search Naran, Kaghan, Shogran..."
+          aria-label="Search destinations"
+          (input)="onSearch($event)"
+        />
+        <span class="search-label">EXPLORE</span>
+      </div>
+
+      <div class="hero-highlights">
+        <span>✦ Mountain adventures</span>
+        <span>✦ Local travel guides</span>
+        <span>✦ Smart trip planning</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-bottom">
+    <div class="container hero-bottom-inner">
+      <span>EXPLORE HAZARA</span>
+      <span>Discover somewhere extraordinary ↓</span>
     </div>
   </div>
 </section>
 
-<section class="container list" id="destinations">
-  <h2>Popular Destinations</h2>
+<section class="destination-section container">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">FIND YOUR NEXT ESCAPE</span>
+      <h2>Explore destinations</h2>
+      <p>
+        From peaceful lakes to breathtaking mountain valleys,
+        discover the places that make Hazara unforgettable.
+      </p>
+    </div>
+
+    <span class="section-count">HAZARA · PAKISTAN</span>
+  </div>
 
   @if (loading()) {
-    <p class="msg">Load ho raha hai...</p>
+    <div class="state-message">
+      <p>Discovering beautiful destinations...</p>
+    </div>
   } @else if (errorMessage()) {
-    <p class="msg error">{{ errorMessage() }}</p>
+    <div class="state-message error-message">
+      <h3>Destinations could not be loaded</h3>
+      <p>{{ errorMessage() }}</p>
+    </div>
   } @else if (filtered().length === 0) {
-    <p class="msg">Is naam ki koi jagah nahi mili.</p>
+    <div class="state-message">
+      <h3>No destinations found</h3>
+      <p>
+        Try searching with another destination name.
+      </p>
+    </div>
   } @else {
-    <div class="grid">
-      @for (d of filtered(); track d.id) {
-        <a class="card" [routerLink]="['/destinations', d.slug]">
-          <div class="card-img">
-            @if (d.image_url) {
-              <img [src]="d.image_url" [alt]="d.name" />
+    <div class="destination-grid">
+      @for (destination of filtered(); track destination.id) {
+        <a
+          class="destination-card"
+          [routerLink]="['/destinations', destination.slug]"
+        >
+          <div
+            class="destination-image"
+            [attr.data-status]="statusOf(destination.slug)"
+          >
+            @if (photoOf(destination); as photo) {
+              <img
+                [src]="photo"
+                [alt]="destination.name"
+                loading="lazy"
+              />
             } @else {
-              <span class="initial">{{ d.name[0] }}</span>
+              <div class="destination-placeholder">
+                <span>Explore Hazara</span>
+              </div>
             }
-            <span class="badge" [attr.data-status]="statusOf(d.slug)">{{ labelOf(d.slug) }}</span>
+
+            <span class="destination-status">
+              {{ labelOf(destination.slug) }}
+            </span>
+
+            <span class="destination-arrow">↗</span>
           </div>
-          <div class="card-body">
-            <h3>{{ d.name }}</h3>
-            <p class="desc">{{ d.description }}</p>
-            @if (d.best_season) {
-              <p class="meta">Best season: {{ d.best_season }}</p>
-            }
+
+          <div class="destination-info">
+            <span class="destination-category">
+              HAZARA · PAKISTAN
+            </span>
+
+            <h3>{{ destination.name }}</h3>
+
+            <p>
+              {{ destination.description || 'Discover this beautiful destination in Hazara.' }}
+            </p>
+
+            <span class="discover-link">
+              DISCOVER DESTINATION →
+            </span>
           </div>
         </a>
       }
     </div>
   }
 </section>
+
+<section class="experience-section">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">MAKE EVERY JOURNEY COUNT</span>
+        <h2>Travel your way</h2>
+        <p>
+          Everything you need for a more confident mountain adventure.
+        </p>
+      </div>
+    </div>
+
+    <div class="experience-grid">
+      <a routerLink="/budget" class="experience-card">
+        <span class="experience-icon">◈</span>
+        <h3>Plan your budget</h3>
+        <p>
+          Estimate your travel expenses, accommodation and trip costs
+          before you leave.
+        </p>
+        <span class="experience-link">PLAN YOUR TRIP →</span>
+      </a>
+
+      <a routerLink="/destinations" class="experience-card">
+        <span class="experience-icon">⌖</span>
+        <h3>Discover places</h3>
+        <p>
+          Find beautiful valleys, scenic viewpoints, lakes and
+          unforgettable experiences.
+        </p>
+        <span class="experience-link">EXPLORE PLACES →</span>
+      </a>
+
+      <a routerLink="/emergency" class="experience-card">
+        <span class="experience-icon">✚</span>
+        <h3>Travel safely</h3>
+        <p>
+          Keep important emergency contacts and practical safety
+          information close.
+        </p>
+        <span class="experience-link">SAFETY INFORMATION →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="planning-section container">
+  <div class="planning-content">
+    <span class="eyebrow">YOUR NEXT JOURNEY STARTS HERE</span>
+    <h2>Beautiful places. Better journeys.</h2>
+    <p>
+      Explore Hazara with useful destination information,
+      practical travel guidance and smarter trip planning.
+    </p>
+    <a routerLink="/budget" class="planning-button">
+      START PLANNING →
+    </a>
+  </div>
+</section>
+```

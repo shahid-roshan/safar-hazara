@@ -2,8 +2,9 @@
   <div class="container bar">
     <a class="logo" routerLink="/">Safar <span>Hazara</span></a>
     <nav>
-      <a routerLink="/" class="nav-link">Destinations</a>
-      <a routerLink="/emergency" class="nav-link">Emergency</a>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">Destinations</a>
+      <a routerLink="/budget" routerLinkActive="active" class="nav-link">Budget</a>
+      <a routerLink="/emergency" routerLinkActive="active" class="nav-link">Emergency</a>
     </nav>
   </div>
 </header>

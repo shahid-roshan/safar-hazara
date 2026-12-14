@@ -1,17 +1,122 @@
-<div class="container page">
-  <h1>Emergency Help</h1>
-  <p class="sub">Safar mein koi masla ho to in numbers par foran call karo.</p>
 
-  <div class="grid">
-    @for (c of contacts; track c.number) {
-      <a class="card" href="tel:{{ c.number }}">
-        <span class="num">{{ c.number }}</span>
-        <h3>{{ c.name }}</h3>
-        <p>{{ c.about }}</p>
-        <span class="call">Call karo</span>
+<section class="emergency-page">
+
+  <section class="emergency-hero">
+    <div class="hero-content">
+      <span class="eyebrow">SAFAR HAZARA · TRAVEL SAFETY</span>
+      <h1>Your safety comes <span>first.</span></h1>
+      <p>
+        Important emergency contacts and practical safety guidance
+        for a safer journey across Hazara.
+      </p>
+      <a href="#emergency-contacts" class="hero-button">
+        View emergency contacts <span>↗</span>
       </a>
-    }
-  </div>
+    </div>
+    <div class="hero-symbol">🛡️</div>
+  </section>
 
-  <p class="note">Ye numbers maujooda sarkari services ke hain. Safar Hazara inhein replace nahi karta, sirf tourist tak pohanchata hai.</p>
-</div>
+  <section class="safety-notice">
+    <span class="notice-icon">ⓘ</span>
+    <div>
+      <strong>Travel safety reminder</strong>
+      <p>
+        Road and weather conditions can change quickly.
+        Confirm current conditions with local authorities before travelling.
+      </p>
+    </div>
+  </section>
+
+  <section class="section-block" id="emergency-contacts">
+    <div class="section-heading">
+      <div>
+        <span class="section-label">HELP WHEN YOU NEED IT</span>
+        <h2>Emergency contacts</h2>
+        <p>Keep these important numbers accessible during your journey.</p>
+      </div>
+      <span class="section-icon">☎</span>
+    </div>
+
+    <div class="contact-grid">
+      @for (contact of contacts; track contact.number) {
+        <article class="contact-card">
+          <div class="contact-top">
+            <span class="contact-icon">{{ contact.icon }}</span>
+            <span class="contact-category">{{ contact.category }}</span>
+          </div>
+
+          <h3>{{ contact.name }}</h3>
+          <p>{{ contact.about }}</p>
+
+          <div class="contact-bottom">
+            <div>
+              <span class="number-label">HELPLINE</span>
+              <strong class="phone-number">{{ contact.number }}</strong>
+            </div>
+            <a
+              class="call-button"
+              [href]="'tel:' + contact.number"
+              [attr.aria-label]="'Call ' + contact.name"
+            >
+              Call <span>↗</span>
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+    <p class="small-note">
+      Calls may depend on mobile network availability. Verify contact availability
+      before travelling.
+    </p>
+  </section>
+
+  <section class="section-block">
+    <div class="section-heading">
+      <div>
+        <span class="section-label">BEFORE YOU HIT THE ROAD</span>
+        <h2>Mountain travel safety</h2>
+        <p>Simple precautions that can make your trip safer.</p>
+      </div>
+    </div>
+
+    <div class="tips-grid">
+      @for (tip of safetyTips; track tip.title) {
+        <article class="tip-card">
+          <span class="tip-icon">{{ tip.icon }}</span>
+          <h3>{{ tip.title }}</h3>
+          <p>{{ tip.description }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="section-block emergency-guide">
+    <div class="guide-heading">
+      <span class="section-label">IN CASE OF EMERGENCY</span>
+      <h2>What should you do?</h2>
+      <p>Follow these basic steps while waiting for professional assistance.</p>
+    </div>
+
+    <div class="steps-list">
+      @for (step of emergencySteps; track step; let i = $index) {
+        <div class="step-item">
+          <span class="step-number">{{ i + 1 }}</span>
+          <p>{{ step }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="road-warning">
+    <div class="warning-icon">⚠️</div>
+    <div>
+      <span class="section-label">ROAD & WEATHER AWARENESS</span>
+      <h2>Check before you travel.</h2>
+      <p>
+        This page does not currently receive verified live road or weather updates.
+        Contact the relevant authorities for current conditions, closures and alerts.
+      </p>
+    </div>
+  </section>
+
+</section>

@@ -1,93 +1,353 @@
-<div class="container page">
-  <a class="back" routerLink="/">← Saari jagahein</a>
 
-  @if (errorMessage()) {
-    <p class="msg error">{{ errorMessage() }}</p>
-  }
+<div class="destination-page">
 
-  @if (destination(); as d) {
-    <header class="head">
-      <div>
-        <h1>{{ d.name }}</h1>
-        <p class="desc">{{ d.description }}</p>
-      </div>
-      <span class="badge big" [attr.data-status]="currentStatus()">{{ statusLabel(currentStatus()) }}</span>
-    </header>
+  @if (destination(); as place) {
 
-    <nav class="tabs">
-      <button [class.active]="activeTab() === 'overview'" (click)="setTab('overview')">Overview</button>
-      <button [class.active]="activeTab() === 'hotels'" (click)="setTab('hotels')">Hotels ({{ hotels().length }})</button>
-      <button [class.active]="activeTab() === 'reports'" (click)="setTab('reports')">Road Reports</button>
-    </nav>
+    <!-- Breadcrumb -->
+    <div class="container breadcrumb">
+      <a routerLink="/">Home</a>
+      <span>/</span>
+      <span>Destinations</span>
+      <span>/</span>
+      <strong>{{ place.name }}</strong>
+    </div>
 
-    @if (activeTab() === 'overview') {
-      <div class="info-grid">
-        <div class="info"><h3>Best Season</h3><p>{{ d.best_season || 'Maloom nahi' }}</p></div>
-        <div class="info"><h3>Transport</h3><p>{{ d.transport || 'Maloom nahi' }}</p></div>
-        <div class="info"><h3>Packing Tips</h3><p>{{ d.packing_tips || 'Maloom nahi' }}</p></div>
-        <div class="info"><h3>Local Tips</h3><p>{{ d.local_tips || 'Maloom nahi' }}</p></div>
-      </div>
-    }
-
-    @if (activeTab() === 'hotels') {
-      @if (hotels().length === 0) {
-        <p class="msg">Is jagah ke hotels abhi shamil nahi hue.</p>
+    <!-- Destination Hero -->
+    <section class="destination-hero">
+      @if (place.image_url) {
+        <img class="destination-hero-image"
+             [src]="place.image_url"
+             [alt]="place.name" />
       } @else {
-        <div class="hotel-grid">
-          @for (h of hotels(); track h.id) {
-            <div class="hotel">
-              <h3>{{ h.name }}</h3>
-              <p class="price">Rs {{ h.price_min }} – {{ h.price_max }} / raat</p>
-              @if (h.description) { <p>{{ h.description }}</p> }
-              @if (h.services) { <p class="small">Services: {{ h.services }}</p> }
-              @if (h.phone) { <p class="small">Phone: {{ h.phone }}</p> }
-            </div>
-          }
+        <div class="destination-hero-placeholder">
+          <span>{{ place.name }}</span>
         </div>
       }
-    }
 
-    @if (activeTab() === 'reports') {
-      <div class="reports-wrap">
-        <form class="report-form" (submit)="$event.preventDefault(); submitReport()">
-          <h3>Rasta ka haal report karo</h3>
-          <label>Aap ka naam
-            <input type="text" maxlength="50" [value]="reporterName()" (input)="onName($event)" />
-          </label>
-          <label>Rasta kaisa hai?
-            <select [value]="reportStatus()" (change)="onStatus($event)">
-              <option value="open">Open (khula hai)</option>
-              <option value="difficult">Difficult (mushkil hai)</option>
-              <option value="closed">Closed (band hai)</option>
-            </select>
-          </label>
-          <label>Chhota note (optional)
-            <textarea rows="3" maxlength="300" [value]="reportNote()" (input)="onNote($event)"></textarea>
-          </label>
-          <button type="submit" class="submit" [disabled]="submitting()">
-            {{ submitting() ? 'Bhej rahe hain...' : 'Report bhejo' }}
-          </button>
-          @if (formMessage()) { <p class="ok">{{ formMessage() }}</p> }
-          @if (formError()) { <p class="msg error">{{ formError() }}</p> }
-        </form>
+      <div class="destination-hero-overlay"></div>
 
-        <div>
-          <h3>Taaza reports</h3>
-          @if (reports().length === 0) {
-            <p class="msg">Abhi koi manzoor shuda report nahi hai.</p>
-          }
-          @for (r of reports(); track r.id) {
-            <div class="report">
-              <span class="badge" [attr.data-status]="r.status">{{ statusLabel(r.status) }}</span>
-              <p class="who">{{ r.reporter_name }} • {{ r.created_at | date: 'dd MMM, h:mm a' }}</p>
-              @if (r.note) { <p>{{ r.note }}</p> }
-            </div>
-          }
+      <div class="container destination-hero-content">
+        <a class="back-link" routerLink="/">← Explore destinations</a>
+
+        <p class="hero-kicker">DISCOVER HAZARA · PAKISTAN</p>
+
+        <h1>{{ place.name }}</h1>
+
+        <p class="hero-description">{{ place.description }}</p>
+
+        <div class="hero-status">
+          <span class="status-dot" [attr.data-status]="currentStatus()"></span>
+          {{ statusLabel(currentStatus()) }}
         </div>
       </div>
-    }
+    </section>
+
+    <!-- Main Content -->
+    <div class="container detail-layout">
+
+      <div class="detail-main">
+
+        <!-- Navigation Tabs -->
+        <nav class="detail-tabs" aria-label="Destination information">
+          <button type="button"
+                  [class.active]="activeTab() === 'overview'"
+                  [attr.aria-pressed]="activeTab() === 'overview'"
+                  (click)="setTab('overview')">
+            Overview
+          </button>
+
+          <button type="button"
+                  [class.active]="activeTab() === 'hotels'"
+                  [attr.aria-pressed]="activeTab() === 'hotels'"
+                  (click)="setTab('hotels')">
+            Hotels <span>{{ hotels().length }}</span>
+          </button>
+
+          <button type="button"
+                  [class.active]="activeTab() === 'reports'"
+                  [attr.aria-pressed]="activeTab() === 'reports'"
+                  (click)="setTab('reports')">
+            Road updates <span>{{ reports().length }}</span>
+          </button>
+        </nav>
+
+        <!-- Overview -->
+        @if (activeTab() === 'overview') {
+
+          <section class="detail-section">
+            <p class="section-kicker">GET TO KNOW THE DESTINATION</p>
+            <h2>Discover {{ place.name }}</h2>
+            <p class="overview-description">{{ place.description }}</p>
+          </section>
+
+          <section class="quick-info-grid">
+            <article class="quick-info-card">
+              <span class="quick-info-icon">☀</span>
+              <p>BEST TIME TO VISIT</p>
+              <h3>{{ place.best_season || 'Check seasonal conditions' }}</h3>
+            </article>
+
+            <article class="quick-info-card">
+              <span class="quick-info-icon">⌖</span>
+              <p>LOCATION</p>
+              <h3>Hazara, Khyber Pakhtunkhwa</h3>
+            </article>
+
+            <article class="quick-info-card">
+              <span class="quick-info-icon">↗</span>
+              <p>ROAD CONDITION</p>
+              <h3>{{ statusLabel(currentStatus()) }}</h3>
+            </article>
+          </section>
+
+          <section class="detail-section">
+            <p class="section-kicker">PLAN YOUR JOURNEY</p>
+            <h2>Travel information</h2>
+
+            <div class="travel-info-card">
+              <div class="travel-info-item">
+                <span class="travel-icon">🚗</span>
+                <div>
+                  <h3>Transport & getting there</h3>
+                  <p>{{ place.transport || 'Check local transport options before travelling.' }}</p>
+                </div>
+              </div>
+
+              <div class="travel-info-item">
+                <span class="travel-icon">🎒</span>
+                <div>
+                  <h3>What to pack</h3>
+                  <p>{{ place.packing_tips || 'Pack according to the weather and season.' }}</p>
+                </div>
+              </div>
+
+              <div class="travel-info-item">
+                <span class="travel-icon">✦</span>
+                <div>
+                  <h3>Local travel tips</h3>
+                  <p>{{ place.local_tips || 'Respect local communities and follow local guidance.' }}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- Hotels -->
+        @if (activeTab() === 'hotels') {
+
+          <section class="detail-section">
+            <p class="section-kicker">STAY & RELAX</p>
+            <h2>Accommodation in {{ place.name }}</h2>
+            <p class="section-description">
+              Explore available accommodation information for your journey.
+            </p>
+          </section>
+
+          @if (hotels().length === 0) {
+            <div class="empty-card">
+              <span>⌂</span>
+              <h3>No hotels listed yet</h3>
+              <p>Accommodation information for this destination is not available yet.</p>
+            </div>
+          } @else {
+            <div class="hotel-list">
+              @for (hotel of hotels(); track hotel.id) {
+                <article class="hotel-card">
+
+                  @if (hotel.image_url) {
+                    <img class="hotel-image"
+                         [src]="hotel.image_url"
+                         [alt]="hotel.name"
+                         loading="lazy" />
+                  } @else {
+                    <div class="hotel-image hotel-placeholder">⌂</div>
+                  }
+
+                  <div class="hotel-content">
+                    <p class="section-kicker">ACCOMMODATION</p>
+                    <h3>{{ hotel.name }}</h3>
+
+                    @if (hotel.description) {
+                      <p class="hotel-description">{{ hotel.description }}</p>
+                    }
+
+                    <div class="hotel-price">
+                      <span>Estimated price range</span>
+                      <strong>
+                        PKR {{ hotel.price_min }} – {{ hotel.price_max }}
+                      </strong>
+                    </div>
+
+                    @if (hotel.services) {
+                      <p class="hotel-services">
+                        <strong>Services:</strong> {{ hotel.services }}
+                      </p>
+                    }
+
+                    @if (hotel.phone) {
+                      <a class="hotel-phone" [href]="'tel:' + hotel.phone">
+                        Contact hotel: {{ hotel.phone }}
+                      </a>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        }
+
+        <!-- Road Reports -->
+        @if (activeTab() === 'reports') {
+
+          <section class="detail-section">
+            <p class="section-kicker">TRAVEL WITH CONFIDENCE</p>
+            <h2>Road conditions & updates</h2>
+            <p class="section-description">
+              Check the available road information and share your latest travel experience.
+            </p>
+          </section>
+
+          <div class="road-status-card">
+            <div>
+              <p>CURRENT REPORTED ROAD STATUS</p>
+              <h3>{{ statusLabel(currentStatus()) }}</h3>
+            </div>
+            <span class="status-dot" [attr.data-status]="currentStatus()"></span>
+          </div>
+
+          <div class="reports-wrap">
+
+            <section class="report-form">
+              <p class="section-kicker">COMMUNITY CONTRIBUTION</p>
+              <h3>Share a road update</h3>
+              <p class="form-description">
+                Recently travelled here? Help other visitors with a road report.
+              </p>
+
+              <form (submit)="$event.preventDefault(); submitReport()">
+
+                <label>
+                  Your name
+                  <input type="text"
+                         placeholder="Enter your name"
+                         [value]="reporterName()"
+                         (input)="onName($event)"
+                         required />
+                </label>
+
+                <label>
+                  Road condition
+                  <select [value]="reportStatus()" (change)="onStatus($event)">
+                    <option value="open">Road Open</option>
+                    <option value="difficult">Road Difficult</option>
+                    <option value="closed">Road Closed</option>
+                  </select>
+                </label>
+
+                <label>
+                  Additional information
+                  <textarea rows="4"
+                            placeholder="Describe the road condition..."
+                            [value]="reportNote()"
+                            (input)="onNote($event)"></textarea>
+                </label>
+
+                @if (formError()) {
+                  <p class="form-error">{{ formError() }}</p>
+                }
+
+                @if (formMessage()) {
+                  <p class="form-success">{{ formMessage() }}</p>
+                }
+
+                <button class="submit-report"
+                        type="submit"
+                        [disabled]="submitting()">
+                  {{ submitting() ? 'Submitting...' : 'Submit road report →' }}
+                </button>
+              </form>
+            </section>
+
+            <section class="community-reports">
+              <p class="section-kicker">TRAVELLER UPDATES</p>
+              <h3>Recent road reports</h3>
+
+              @if (reports().length === 0) {
+                <div class="empty-card">
+                  <p>No approved road reports available yet.</p>
+                </div>
+              } @else {
+                @for (report of reports(); track report.id) {
+                  <article class="community-report">
+                    <div class="report-top">
+                      <strong>{{ statusLabel(report.status) }}</strong>
+                      <span>{{ report.created_at | date:'mediumDate' }}</span>
+                    </div>
+                    @if (report.note) {
+                      <p>{{ report.note }}</p>
+                    }
+                    <span class="report-author">Reported by {{ report.reporter_name }}</span>
+                  </article>
+                }
+              }
+            </section>
+
+          </div>
+        }
+
+      </div>
+
+      <!-- Destination Sidebar -->
+      <aside class="detail-sidebar">
+
+        <div class="sidebar-card">
+          <p class="section-kicker">PLAN YOUR ADVENTURE</p>
+          <h3>Make your trip memorable.</h3>
+          <p>Estimate your travel expenses before heading to {{ place.name }}.</p>
+          <a routerLink="/budget" class="sidebar-button">
+            Open budget planner ↗
+          </a>
+        </div>
+
+        <div class="sidebar-card safety-card">
+          <p class="section-kicker">TRAVEL SAFELY</p>
+          <h3>Need travel assistance?</h3>
+          <p>Keep important travel and emergency information accessible.</p>
+          <a routerLink="/emergency" class="sidebar-text-link">
+            View emergency information →
+          </a>
+        </div>
+
+      </aside>
+    </div>
+
+  } @else if (errorMessage()) {
+
+    <div class="container detail-error">
+      <h2>Destination not available</h2>
+      <p>{{ errorMessage() }}</p>
+      <a routerLink="/">← Back to destinations</a>
+    </div>
+
+  } @else {
+
+    <div class="container detail-loading">
+      <p>Loading destination information...</p>
+    </div>
+
   }
 
-  <h2 class="map-title">Map</h2>
-  <div id="map"></div>
+  <!-- Map element stays in DOM for Leaflet initialization -->
+  <section class="container map-section">
+    <p class="section-kicker">FIND YOUR WAY</p>
+    <h2>Explore the location</h2>
+    <p class="section-description">
+      Map location is based on the destination coordinates provided by the platform.
+    </p>
+    <div id="map" aria-label="Destination location map"></div>
+    <p class="map-attribution">
+      Map data © OpenStreetMap contributors
+    </p>
+  </section>
+
 </div>

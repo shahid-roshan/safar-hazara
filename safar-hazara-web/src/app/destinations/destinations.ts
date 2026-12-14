@@ -1,4 +1,12 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+
+import {
+  Component,
+  inject,
+  OnInit,
+  signal,
+  computed,
+} from '@angular/core';
+
 import { RouterLink } from '@angular/router';
 import { DestinationApi, Destination } from './destination-api';
 
@@ -9,6 +17,12 @@ const STATUS_LABELS: Record<string, string> = {
   unknown: 'Status Unknown',
 };
 
+const PHOTO_SLUGS = [
+  'naran',
+  'shogran',
+  'nathia-gali',
+];
+
 @Component({
   selector: 'app-destinations',
   imports: [RouterLink],
@@ -16,40 +30,80 @@ const STATUS_LABELS: Record<string, string> = {
   styleUrl: './destinations.css',
 })
 export class Destinations implements OnInit {
+
   private destinationApi = inject(DestinationApi);
 
   destinations = signal<Destination[]>([]);
   statuses = signal<Record<string, string>>({});
+
   searchText = signal('');
   loading = signal(true);
   errorMessage = signal('');
 
-  // Search likhne par yeh list khud dobara ban jati hai
   filtered = computed(() => {
-    const text = this.searchText().toLowerCase();
-    return this.destinations().filter((d) => d.name.toLowerCase().includes(text));
+    const text = this.searchText()
+      .trim()
+      .toLowerCase();
+
+    if (!text) {
+      return this.destinations();
+    }
+
+    return this.destinations().filter((destination) => {
+      const name = destination.name?.toLowerCase() ?? '';
+      const description =
+        destination.description?.toLowerCase() ?? '';
+
+      return (
+        name.includes(text) ||
+        description.includes(text)
+      );
+    });
   });
 
-  ngOnInit() {
+  ngOnInit(): void {
+    this.loadDestinations();
+    this.loadRoadStatuses();
+  }
+
+  private loadDestinations(): void {
+    this.loading.set(true);
+    this.errorMessage.set('');
+
     this.destinationApi.getDestinations().subscribe({
       next: (data) => {
         this.destinations.set(data);
         this.loading.set(false);
       },
-      error: () => {
-        this.errorMessage.set('Server se data nahi aaya. Backend chal raha hai?');
+
+      error: (error) => {
+        console.error('Destination loading failed:', error);
+
+        this.errorMessage.set(
+          'Unable to load destinations. Please try again later.'
+        );
+
         this.loading.set(false);
       },
     });
-    // Status na aaye to badge "unknown" dikhayega, page phir bhi chalega
+  }
+
+  private loadRoadStatuses(): void {
     this.destinationApi.getRoadStatuses().subscribe({
-      next: (data) => this.statuses.set(data),
-      error: () => this.statuses.set({}),
+      next: (data) => {
+        this.statuses.set(data);
+      },
+
+      error: (error) => {
+        console.error('Road status loading failed:', error);
+        this.statuses.set({});
+      },
     });
   }
 
-  onSearch(event: Event) {
-    this.searchText.set((event.target as HTMLInputElement).value);
+  onSearch(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.searchText.set(input.value);
   }
 
   statusOf(slug: string): string {
@@ -57,6 +111,20 @@ export class Destinations implements OnInit {
   }
 
   labelOf(slug: string): string {
-    return STATUS_LABELS[this.statusOf(slug)];
+    const status = this.statusOf(slug);
+
+    return STATUS_LABELS[status] ?? 'Status Unknown';
+  }
+
+  photoOf(destination: Destination): string | null {
+    if (destination.image_url) {
+      return destination.image_url;
+    }
+
+    if (PHOTO_SLUGS.includes(destination.slug)) {
+      return `/images/${destination.slug}.jpg`;
+    }
+
+    return null;
   }
 }

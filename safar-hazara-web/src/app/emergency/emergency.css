@@ -1,24 +1,393 @@
-.page { padding-top: 32px; }
-h1 { font-size: 32px; }
-.sub { color: var(--muted); margin: 6px 0 24px; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
-
-.card {
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-top: 6px solid var(--closed);
-  border-radius: 16px;
-  padding: 22px;
-  transition: transform 0.2s, box-shadow 0.2s;
+:host {
+  display: block;
+  background: #f7f8f6;
 }
-.card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(15, 61, 46, 0.15); }
 
-.num { font: 700 38px 'Poppins', sans-serif; color: var(--closed); line-height: 1.1; }
-.card h3 { font-size: 17px; margin: 8px 0 6px; }
-.card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
-.call { margin-top: auto; font-weight: 600; color: var(--green-700); }
+.emergency-page {
+  max-width: 1200px;
+  margin: auto;
+  padding: 30px 24px 80px;
+  color: #17372d;
+}
 
-.note { margin-top: 28px; font-size: 13px; color: var(--muted); }
+.emergency-hero {
+  min-height: 340px;
+  padding: 65px;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #123d31, #23634b);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+}
+
+.hero-content {
+  max-width: 650px;
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow,
+.section-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #b18b4a;
+}
+
+.emergency-hero h1 {
+  font-size: clamp(38px, 5vw, 62px);
+  line-height: 1.08;
+  letter-spacing: -2px;
+  margin: 20px 0;
+  color: white;
+}
+
+.emergency-hero h1 span {
+  color: #e6c58b;
+}
+
+.emergency-hero p {
+  color: #d6e6dd;
+  font-size: 16px;
+  line-height: 1.8;
+  max-width: 550px;
+}
+
+.hero-button {
+  display: inline-flex;
+  gap: 20px;
+  align-items: center;
+  margin-top: 22px;
+  background: #e8c68b;
+  color: #193d30;
+  padding: 15px 22px;
+  border-radius: 8px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: .2s;
+}
+
+.hero-button:hover {
+  background: white;
+  transform: translateY(-2px);
+}
+
+.hero-symbol {
+  font-size: 125px;
+  opacity: .9;
+  padding: 20px;
+}
+
+.safety-notice {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 22px;
+  margin: 25px 0 65px;
+  background: #fff7e9;
+  border: 1px solid #f0dfbf;
+  border-radius: 12px;
+}
+
+.notice-icon {
+  font-size: 25px;
+  color: #9a702e;
+}
+
+.safety-notice strong {
+  font-size: 15px;
+}
+
+.safety-notice p {
+  margin: 6px 0 0;
+  color: #76684e;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.section-block {
+  margin-bottom: 70px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 27px;
+}
+
+.section-heading h2,
+.guide-heading h2 {
+  font-size: clamp(27px, 4vw, 36px);
+  letter-spacing: -1px;
+  margin: 10px 0;
+}
+
+.section-heading p,
+.guide-heading p {
+  color: #748078;
+  margin: 0;
+  line-height: 1.7;
+}
+
+.section-icon {
+  font-size: 35px;
+  color: #b18b4a;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.contact-card {
+  background: white;
+  border: 1px solid #e9ede9;
+  border-radius: 16px;
+  padding: 25px;
+  transition: .25s;
+}
+
+.contact-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 15px 35px rgba(22, 55, 43, .08);
+  border-color: #c8d9cf;
+}
+
+.contact-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.contact-icon {
+  font-size: 30px;
+}
+
+.contact-category {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #557564;
+  background: #eef5f0;
+  padding: 8px 11px;
+  border-radius: 30px;
+}
+
+.contact-card h3 {
+  font-size: 20px;
+  margin: 20px 0 8px;
+}
+
+.contact-card > p {
+  color: #78837c;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 42px;
+}
+
+.contact-bottom {
+  border-top: 1px solid #edf0ed;
+  padding-top: 18px;
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.number-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  color: #88928c;
+  margin-bottom: 5px;
+}
+
+.phone-number {
+  font-size: 26px;
+  color: #1c4b37;
+  letter-spacing: 1px;
+}
+
+.call-button {
+  background: #1b513b;
+  color: white;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.call-button:hover {
+  background: #286c4e;
+}
+
+.small-note {
+  font-size: 12px;
+  color: #89928c;
+  margin-top: 18px;
+}
+
+.tips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 27px;
+}
+
+.tip-card {
+  background: white;
+  border: 1px solid #e9ede9;
+  padding: 25px;
+  border-radius: 14px;
+  transition: .2s;
+}
+
+.tip-card:hover {
+  border-color: #b9cfbf;
+  transform: translateY(-3px);
+}
+
+.tip-icon {
+  font-size: 30px;
+}
+
+.tip-card h3 {
+  font-size: 17px;
+  margin: 17px 0 9px;
+}
+
+.tip-card p {
+  font-size: 13px;
+  color: #77827a;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.emergency-guide {
+  padding: 38px;
+  border-radius: 18px;
+  background: #edf3ee;
+}
+
+.steps-list {
+  margin-top: 28px;
+  display: grid;
+  gap: 14px;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  background: white;
+  padding: 15px 18px;
+  border-radius: 10px;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #1b513b;
+  color: white;
+  font-weight: 800;
+}
+
+.step-item p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.road-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  background: #fff3e9;
+  border: 1px solid #f0d9c7;
+  border-radius: 16px;
+  padding: 30px;
+}
+
+.warning-icon {
+  font-size: 35px;
+}
+
+.road-warning h2 {
+  margin: 9px 0;
+  font-size: 25px;
+}
+
+.road-warning p {
+  color: #796b60;
+  line-height: 1.8;
+  font-size: 14px;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .emergency-page {
+    padding: 18px 15px 50px;
+  }
+
+  .emergency-hero {
+    min-height: auto;
+    padding: 40px 25px;
+  }
+
+  .hero-symbol {
+    display: none;
+  }
+
+  .emergency-hero h1 {
+    font-size: 42px;
+  }
+
+  .contact-grid,
+  .tips-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .safety-notice {
+    margin-bottom: 45px;
+  }
+
+  .section-block {
+    margin-bottom: 50px;
+  }
+
+  .emergency-guide {
+    padding: 25px 17px;
+  }
+
+  .road-warning {
+    padding: 22px 17px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 400px) {
+  .contact-card {
+    padding: 19px;
+  }
+
+  .phone-number {
+    font-size: 23px;
+  }
+
+  .contact-category {
+    font-size: 9px;
+  }
+}

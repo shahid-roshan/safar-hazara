@@ -1,71 +1,334 @@
-<div class="container page">
-  <h1>Trip Budget Calculator</h1>
-  <p class="sub">Safar se pehle andaza lagao ke kitna kharcha hoga. Neeche ke numbers namoona hain, apne hisaab se badlo.</p>
 
-  <div class="layout">
-    <section class="panel">
-      <h3>Safar ki qism</h3>
-      <div class="plans">
-        <button [class.active]="plan() === 'economy'" (click)="choose('economy')">Economy</button>
-        <button [class.active]="plan() === 'standard'" (click)="choose('standard')">Standard</button>
-        <button [class.active]="plan() === 'premium'" (click)="choose('premium')">Premium</button>
+<div class="budget-page">
+
+  <section class="budget-hero">
+    <div class="container hero-inner">
+      <div>
+        <span class="eyebrow">TRAVEL SMARTER · TRAVEL BETTER</span>
+        <h1>Plan your journey.<br><span>Know your budget.</span></h1>
+        <p>
+          Build your Hazara travel budget before you hit the road.
+          Estimate transport, accommodation, meals and extra expenses
+          in one place.
+        </p>
       </div>
 
-      <div class="fields">
-        <label>Ek taraf ka faasla (km)
-          <input type="number" min="0" [value]="distance()" (input)="setNum(distance, $event)" />
-          <span class="hint">Google Maps se dekh lo</span>
-        </label>
-        <label>Gaadi ki average (km per litre)
-          <input type="number" min="0" [value]="average()" (input)="setNum(average, $event)" />
-        </label>
-        <label>Petrol ki qeemat (Rs per litre)
-          <input type="number" min="0" [value]="petrol()" (input)="setNum(petrol, $event)" />
-          <span class="hint">Taaza qeemat khud likho</span>
-        </label>
-        <label>Kitni raatein
-          <input type="number" min="0" [value]="nights()" (input)="setNum(nights, $event)" />
-        </label>
-        <label>Kitne log
-          <input type="number" min="1" [value]="travellers()" (input)="setNum(travellers, $event)" />
-        </label>
-        <label>Kitne kamre
-          <input type="number" min="0" [value]="rooms()" (input)="setNum(rooms, $event)" />
-        </label>
-        <label>Kamre ka kiraya (Rs per raat)
-          <input type="number" min="0" [value]="hotelRate()" (input)="setNum(hotelRate, $event)" />
-        </label>
-        <label>Khana (Rs per bande, per din)
-          <input type="number" min="0" [value]="foodPerPerson()" (input)="setNum(foodPerPerson, $event)" />
-        </label>
-        <label>Baaki kharcha (Rs)
-          <input type="number" min="0" [value]="other()" (input)="setNum(other, $event)" />
-          <span class="hint">Entry, jeep, chhote kharche</span>
-        </label>
+      <div class="hero-symbol" aria-hidden="true">
+        <span>₨</span>
+        <small>YOUR TRIP<br>YOUR PLAN</small>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <aside class="panel result">
-      <h3>Andaza</h3>
-      <p class="total">Rs {{ total() | number: '1.0-0' }}</p>
-      <p class="per">Har bande par Rs {{ perPerson() | number: '1.0-0' }}</p>
+  <section class="container budget-content">
 
-      <div class="bar">
-        @for (r of rows(); track r.label) {
-          <span [class]="r.cls" [style.width.%]="r.pct"></span>
-        }
+    <div class="intro-row">
+      <div>
+        <span class="section-kicker">TRIP COST ESTIMATOR</span>
+        <h2>Build your travel plan</h2>
+        <p>Change the values below to match your actual journey.</p>
       </div>
 
-      <ul class="breakdown">
-        @for (r of rows(); track r.label) {
-          <li>
-            <span class="dot" [class]="r.cls"></span>
-            <span class="name">{{ r.label }}</span>
-            <span class="amt">Rs {{ r.amount | number: '1.0-0' }}</span>
-          </li>
-        }
-      </ul>
-      <p class="note">Petrol ka hisaab: (aana + jaana km) / average x qeemat. Ye sirf andaza hai, asli kharcha mausam aur road ki halat se badal sakta hai.</p>
-    </aside>
-  </div>
+      <button class="reset-btn" type="button" (click)="reset()">
+        ↺ Reset calculator
+      </button>
+    </div>
+
+    <div class="layout">
+
+      <section class="calculator-panel">
+
+        <div class="panel-heading">
+          <div class="step-number">01</div>
+          <div>
+            <h3>Choose your travel style</h3>
+            <p>Select a starting budget. You can customize every value.</p>
+          </div>
+        </div>
+
+        <div class="plans">
+          <button
+            type="button"
+            [class.active]="plan() === 'economy'"
+            (click)="choose('economy')">
+            <span class="plan-icon">♧</span>
+            <strong>Economy</strong>
+            <small>Travel on a budget</small>
+          </button>
+
+          <button
+            type="button"
+            [class.active]="plan() === 'standard'"
+            (click)="choose('standard')">
+            <span class="plan-icon">✦</span>
+            <strong>Standard</strong>
+            <small>Comfortable journey</small>
+          </button>
+
+          <button
+            type="button"
+            [class.active]="plan() === 'premium'"
+            (click)="choose('premium')">
+            <span class="plan-icon">◇</span>
+            <strong>Premium</strong>
+            <small>Extra comfort</small>
+          </button>
+        </div>
+
+        <div class="form-section">
+          <div class="panel-heading">
+            <div class="step-number">02</div>
+            <div>
+              <h3>Transport details</h3>
+              <p>Estimate your round-trip fuel expense.</p>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label>
+              One-way distance
+              <span class="field-unit">Kilometres (km)</span>
+              <input
+                type="number"
+                min="0"
+                [value]="distance()"
+                (input)="setNum(distance, $event)"
+              />
+            </label>
+
+            <label>
+              Vehicle average
+              <span class="field-unit">Kilometres per litre</span>
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                [value]="average()"
+                (input)="setNum(average, $event, 0.1)"
+              />
+            </label>
+
+            <label>
+              Petrol price
+              <span class="field-unit">PKR per litre</span>
+              <input
+                type="number"
+                min="0"
+                [value]="petrol()"
+                (input)="setNum(petrol, $event)"
+              />
+            </label>
+          </div>
+
+          <div class="info-tip">
+            <span>ⓘ</span>
+            Enter the one-way distance. The calculator automatically
+            estimates a return journey.
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="panel-heading">
+            <div class="step-number">03</div>
+            <div>
+              <h3>Stay & accommodation</h3>
+              <p>Set your hotel requirements.</p>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label>
+              Number of nights
+              <span class="field-unit">Nights</span>
+              <input
+                type="number"
+                min="0"
+                [value]="nights()"
+                (input)="setNum(nights, $event)"
+              />
+            </label>
+
+            <label>
+              Number of rooms
+              <span class="field-unit">Rooms</span>
+              <input
+                type="number"
+                min="0"
+                [value]="rooms()"
+                (input)="setNum(rooms, $event)"
+              />
+            </label>
+
+            <label class="full-field">
+              Hotel price per room
+              <span class="field-unit">PKR per night</span>
+              <input
+                type="number"
+                min="0"
+                [value]="hotelRate()"
+                (input)="setNum(hotelRate, $event)"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="panel-heading">
+            <div class="step-number">04</div>
+            <div>
+              <h3>Travellers & meals</h3>
+              <p>Calculate food expenses for your group.</p>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label>
+              Number of travellers
+              <span class="field-unit">People</span>
+              <input
+                type="number"
+                min="1"
+                [value]="travellers()"
+                (input)="setNum(travellers, $event, 1)"
+              />
+            </label>
+
+            <label>
+              Food per person
+              <span class="field-unit">PKR per day</span>
+              <input
+                type="number"
+                min="0"
+                [value]="foodPerPerson()"
+                (input)="setNum(foodPerPerson, $event)"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section last-section">
+          <div class="panel-heading">
+            <div class="step-number">05</div>
+            <div>
+              <h3>Extra expenses & safety reserve</h3>
+              <p>Include activities and unexpected costs.</p>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label>
+              Activities & other expenses
+              <span class="field-unit">PKR total</span>
+              <input
+                type="number"
+                min="0"
+                [value]="other()"
+                (input)="setNum(other, $event)"
+              />
+              <small class="input-hint">
+                Jeep rides, entry tickets, parking and shopping.
+              </small>
+            </label>
+
+            <label>
+              Emergency reserve
+              <span class="field-unit">Percentage of trip cost</span>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                [value]="reservePercent()"
+                (input)="setNum(reservePercent, $event)"
+              />
+              <small class="input-hint">
+                A suggested starting reserve is 10%.
+              </small>
+            </label>
+          </div>
+        </div>
+
+      </section>
+
+      <aside class="result-panel">
+
+        <div class="result-top">
+          <span class="result-label">YOUR ESTIMATED TRIP COST</span>
+          <div class="result-icon">₨</div>
+        </div>
+
+        <div class="total">
+          <span>PKR</span>
+          {{ total() | number:'1.0-0' }}
+        </div>
+
+        <p class="result-caption">
+          Estimated total budget for your entire group
+        </p>
+
+        <div class="per-person">
+          <div>
+            <span>Cost per person</span>
+            <strong>PKR {{ perPerson() | number:'1.0-0' }}</strong>
+          </div>
+          <span class="person-icon">♙</span>
+        </div>
+
+        <div class="trip-facts">
+          <div>
+            <span>Travellers</span>
+            <strong>{{ travellers() }} people</strong>
+          </div>
+          <div>
+            <span>Trip duration</span>
+            <strong>{{ tripDays() }} days</strong>
+          </div>
+          <div>
+            <span>Accommodation</span>
+            <strong>{{ nights() }} nights</strong>
+          </div>
+        </div>
+
+        <div class="breakdown-heading">
+          <h3>Expense breakdown</h3>
+          <span>Estimated share</span>
+        </div>
+
+        <div class="expense-bar" aria-label="Expense breakdown">
+          @for (r of rows(); track r.label) {
+            <span
+              [class]="r.cls"
+              [style.width.%]="r.pct">
+            </span>
+          }
+        </div>
+
+        <div class="breakdown">
+          @for (r of rows(); track r.label) {
+            <div class="breakdown-row">
+              <span class="expense-dot" [class]="r.cls"></span>
+              <span class="expense-name">{{ r.label }}</span>
+              <strong>Rs {{ r.amount | number:'1.0-0' }}</strong>
+            </div>
+          }
+        </div>
+
+        <div class="reserve-note">
+          <span>✦</span>
+          <p>
+            Your estimate includes a {{ reservePercent() }}% emergency
+            reserve for unexpected travel expenses.
+          </p>
+        </div>
+
+        <p class="disclaimer">
+          This is an estimated planning tool, not a live quotation.
+          Actual prices may vary depending on season, availability,
+          fuel rates and road conditions.
+        </p>
+
+      </aside>
+
+    </div>
+  </section>
+
 </div>
