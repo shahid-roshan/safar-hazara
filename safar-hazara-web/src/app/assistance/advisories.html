@@ -1,0 +1,113 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/advisories" class="on">Advisories</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/emergency">☎ Emergency</a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="eyebrow">Safar se pehle</div>
+    <h1>Advisories,<br><em>elaan ke saath</em></h1>
+    <p>
+      Mosam, road aur safety ke elaan jo hamari team publish karti hai —
+      har advisory ke saath us ka source aur muddat likhi hai. Muddat
+      khatam ho jaye to advisory khud hat jati hai, purani khabar kabhi
+      nayi bana kar nahi dikhayi jati.
+    </p>
+    @if (dangerCount() > 0) {
+      <p class="danger-note">⚠ Is waqt {{ dangerCount() }} khatray wali
+        {{ dangerCount() === 1 ? 'advisory' : 'advisories' }} laagu
+        {{ dangerCount() === 1 ? 'hai' : 'hain' }} — safar se pehle zaroor parhein.</p>
+    }
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="chips" role="group" aria-label="Advisory type">
+    <button type="button" class="chip" [class.on]="typeFilter() === 'all'"
+            (click)="setType('all')">Sab</button>
+    @for (option of typeOptions; track option.value) {
+      <button type="button" class="chip" [class.on]="typeFilter() === option.value"
+              (click)="setType(option.value)">{{ option.label }}</button>
+    }
+  </div>
+
+  <div class="filters">
+    <div class="field">
+      <label for="adv-severity">Severity</label>
+      <select id="adv-severity" [value]="severityFilter()" (change)="setSeverity($event)">
+        <option value="all">Har qisam ki</option>
+        @for (option of severityOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="adv-district">District</label>
+      <select id="adv-district" [value]="districtFilter() ?? ''" (change)="setDistrict($event)">
+        <option value="">Poori Hazara</option>
+        @for (district of districts(); track district.id) {
+          <option [value]="district.id">District {{ district.name }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="btn ghost small" (click)="clearFilters()">Filters saaf karein</button>
+  </div>
+
+  @if (loading()) {
+    <p class="state-note">Advisories load ho rahi hain…</p>
+  } @else if (errorMessage()) {
+    <p class="state-note">{{ errorMessage() }}
+      <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
+  } @else if (advisories().length === 0) {
+    <div class="empty-card">
+      <div class="empty-ic">✓</div>
+      <h2>Is waqt koi advisory laagu nahi</h2>
+      <p>
+        Hazara ke liye abhi koi mosam, road ya safety advisory publish
+        nahi hui. Safar se pehle
+        <a routerLink="/road-status">verified road status</a> zaroor
+        check kar lein, aur emergency number save kar lein.
+      </p>
+      <div class="empty-actions">
+        <a class="btn" routerLink="/road-status">Road status dekhein</a>
+        <a class="btn outline" routerLink="/emergency">Emergency numbers</a>
+      </div>
+    </div>
+  } @else {
+    <div class="adv-list">
+      @for (advisory of advisories(); track advisory.id) {
+        <app-advisory-card [advisory]="advisory" />
+      }
+    </div>
+  }
+
+  <div class="help-band">
+    <div>
+      <h2>Raste mein madad chahiye?</h2>
+      <p>Rescue, police aur tourist helpline ke number ek jagah —
+        safar se pehle save kar lein.</p>
+    </div>
+    <a class="btn light" routerLink="/emergency">☎ Emergency directory</a>
+  </div>
+</div>

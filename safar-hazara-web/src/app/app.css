@@ -1,14 +1,19 @@
+.legacy-shell {
+  background: #f7faf8;
+  min-height: 100vh;
+}
+
 .topbar {
   margin: 14px 18px 0;
-  background: rgba(10, 28, 43, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid #e4e7e1;
   border-radius: 999px;
   padding: 10px 12px 10px 24px;
   display: flex;
   align-items: center;
   gap: 26px;
   flex-wrap: wrap;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 14px 34px rgba(5, 22, 15, 0.08);
   position: sticky;
   top: 12px;
   z-index: 20;
@@ -24,17 +29,17 @@
 .logo-mark {
   font-family: 'Great Vibes', 'Brush Script MT', cursive;
   font-size: 31px;
-  color: #ffffff;
+  color: #0e2a1f;
 }
 
 .logo-mark .gold {
-  color: #ffc21c;
+  color: #177e6c;
 }
 
 .logo-sub {
   font-size: 8.5px;
   letter-spacing: 2.5px;
-  color: #8fa9bb;
+  color: #66736a;
   margin-top: 3px;
 }
 
@@ -45,18 +50,18 @@
 .footer {
   text-align: center;
   padding: 46px 20px 34px;
-  color: #8fa9bb;
+  color: #66736a;
 }
 
 .foot-script {
   font-family: 'Great Vibes', 'Brush Script MT', cursive;
   font-size: 40px;
-  color: #ffffff;
+  color: #0e2a1f;
   margin: 0 0 8px;
 }
 
 .foot-script .gold {
-  color: #ffc21c;
+  color: #177e6c;
 }
 
 .footer p {
@@ -67,7 +72,7 @@
 }
 
 .footer .credit {
-  color: #63798a;
+  color: #66736a;
   font-size: 12px;
   margin-top: 14px;
 }
@@ -80,7 +85,7 @@
 }
 
 .nav-btn {
-  color: #d7e6ef;
+  color: #33463b;
   text-decoration: none;
   font-size: 14.5px;
   font-weight: 600;
@@ -90,18 +95,18 @@
 }
 
 .nav-btn:hover {
-  color: #ffffff;
-  border-color: rgba(255, 194, 28, 0.5);
+  color: #0e2a1f;
+  border-color: rgba(23, 126, 108, 0.5);
 }
 
 .nav-btn.active {
-  color: #ffc21c;
-  border-color: #ffc21c;
+  color: #177e6c;
+  border-color: #177e6c;
 }
 
 .nav-btn.primary {
-  background: #ffc21c;
-  color: #12212f;
+  background: #177e6c;
+  color: #ffffff;
 }
 
 

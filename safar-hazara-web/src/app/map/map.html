@@ -1,0 +1,94 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar&nbsp;<small>Hazara</small>
+  </a>
+  <nav>
+    <a routerLink="/destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a class="on" routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Interactive map</div>
+      <h1>Hazara, ek nazar mein</h1>
+      <p>
+        Jagahen, hotels, verified road status aur emergency number — jo
+        layer chahiye woh on karein, pin par tap karke tafseel dekhein.
+      </p>
+    </div>
+    <div class="layer-toggles" role="group" aria-label="Map layers">
+      <button type="button" [class.on]="showDestinations()" (click)="toggleLayer('destinations')">
+        ⛰ Destinations
+      </button>
+      <button type="button" [class.on]="showHotels()" (click)="toggleLayer('hotels')">
+        🏨 Hotels
+      </button>
+      <button type="button" [class.on]="showRoads()" (click)="toggleLayer('roads')">
+        🛣 Road status
+      </button>
+      <button type="button" [class.on]="showEmergency()" (click)="toggleLayer('emergency')">
+        ☎ Emergency
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="state-note">{{ errorMessage() }}</p>
+  }
+
+  <div class="map-shell">
+    <div id="safar-map" aria-label="Hazara ka interactive map"></div>
+    @if (loading()) {
+      <div class="map-loading">Map load ho raha hai…</div>
+    }
+  </div>
+
+  <div class="legend">
+    <b>Road status:</b>
+    <span><i [style.background]="statusColor('open')"></i>Khula</span>
+    <span><i [style.background]="statusColor('difficult')"></i>Mushkil</span>
+    <span><i [style.background]="statusColor('restricted')"></i>Mehdood</span>
+    <span><i [style.background]="statusColor('closed')"></i>Band</span>
+    <span><i [style.background]="statusColor('unknown')"></i>Verified khabar nahi</span>
+    <span class="legend-note">
+      Rang sirf moderator ki verified taaza report se banta hai. Hotel ka
+      pin jagah ke markaz par ho to popup mein saaf likha hota hai.
+    </span>
+  </div>
+
+  @if (data(); as layers) {
+    <div class="map-counts">
+      <span><b>{{ layers.destinations.length }}</b> destinations</span>
+      <span><b>{{ layers.hotels.length }}</b> hotels</span>
+      <span><b>{{ layers.road_segments.length }}</b> road hisse</span>
+      <span><b>{{ layers.emergency.length }}</b> emergency number</span>
+      <a routerLink="/emergency">Emergency directory →</a>
+    </div>
+  }
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-in">
+    <a class="logo light" routerLink="/">Safar&nbsp;<small>Hazara</small></a>
+    <p>Explore, plan, travel safely — Hazara Division, Khyber Pakhtunkhwa.</p>
+    <a class="back" routerLink="/">← Back to home</a>
+  </div>
+</footer>

@@ -1,10 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../config';
-import { AuthApi } from '../auth/auth-api';
+import { Role, UserProfile } from '../auth/auth-api';
 import { Destination } from '../destinations/destination-api';
-import { Hotel } from '../destinations/hotel-api';
 import { Report } from '../destinations/report-api';
 
 // Dashboard ki ginti (stats)
@@ -12,12 +11,38 @@ export interface Stats {
   destinations: number;
   hotels: number;
   reports: number;
+  users: number;
+  pending_reports: number;
+  pending_bookings: number;
+  transport_operators: number;
+  pending_transport_requests: number;
+  active_advisories: number;
+  emergency_contacts: number;
+  saved_trips: number;
+  // Module 8: dashboard chart asal data se.
+  pending_reviews: number;
+  reviews: number;
+  favourites: number;
+  destinations_by_district: { district: string; count: number }[];
+  booking_requests_by_status: Record<string, number>;
+  transport_requests_by_status: Record<string, number>;
+  users_by_role: Record<string, number>;
+}
+
+// Super admin ki users list (paginated)
+export interface UserList {
+  items: UserProfile[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 // Admin list mein report jagah ke naam ke saath aati hai
 export interface AdminReport extends Report {
-  destination_id: number;
-  destination_name: string;
+  destination_id: number | null;
+  destination_name: string | null;
+  segment_id: number | null;
+  verification_status: string;
 }
 
 // Backend ke DestinationIn se milta hua (nayi jagah banane / badalne ke liye)
@@ -32,70 +57,108 @@ export interface DestinationForm {
   packing_tips: string | null;
   local_tips: string | null;
   image_url: string | null;
-}
-
-// Backend ke HotelIn se milta hua
-export interface HotelForm {
-  destination_id: number;
-  name: string;
-  description: string | null;
-  price_min: number;
-  price_max: number;
-  services: string | null;
-  phone: string | null;
-  image_url: string | null;
+  district_id: number | null;
+  parent_id: number | null;
+  category: string;
+  altitude_m: number | null;
+  history: string | null;
+  entry_fee: string | null;
+  accessibility: string | null;
+  family_suitable: boolean | null;
+  facilities: string | null;
+  mobile_coverage: string | null;
+  restrictions: string | null;
+  is_featured: boolean;
+  status: string;
 }
 
 // Sirf woh API calls jo login ke baghair nahi ho sakteen.
-// Har call ke saath token "Authorization: Bearer ..." ban kar jata hai.
+// Token har request ke saath auth interceptor lagata hai; role ki asli
+// checking backend par hoti hai.
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
   private http = inject(HttpClient);
-  private auth = inject(AuthApi);
-
-  private options() {
-    return {
-      headers: new HttpHeaders({ Authorization: `Bearer ${this.auth.token()}` }),
-    };
-  }
 
   stats(): Observable<Stats> {
-    return this.http.get<Stats>(`${API_URL}/admin/stats`, this.options());
-  }
-
-  getAllHotels(): Observable<Hotel[]> {
-    return this.http.get<Hotel[]>(`${API_URL}/hotels`);
+    return this.http.get<Stats>(`${API_URL}/admin/stats`);
   }
 
   createDestination(data: DestinationForm): Observable<Destination> {
-    return this.http.post<Destination>(`${API_URL}/admin/destinations`, data, this.options());
+    return this.http.post<Destination>(`${API_URL}/admin/destinations`, data);
   }
 
   updateDestination(id: number, data: DestinationForm): Observable<Destination> {
-    return this.http.put<Destination>(`${API_URL}/admin/destinations/${id}`, data, this.options());
+    return this.http.put<Destination>(`${API_URL}/admin/destinations/${id}`, data);
   }
 
   deleteDestination(id: number): Observable<void> {
-    return this.http.delete<void>(`${API_URL}/admin/destinations/${id}`, this.options());
+    return this.http.delete<void>(`${API_URL}/admin/destinations/${id}`);
   }
 
-  createHotel(data: HotelForm): Observable<Hotel> {
-    return this.http.post<Hotel>(`${API_URL}/admin/hotels`, data, this.options());
+  // Admin list mein draft jaghein bhi aati hain (public list mein nahi).
+  getAdminDestinations(): Observable<Destination[]> {
+    return this.http.get<Destination[]>(`${API_URL}/admin/destinations`);
   }
 
-  updateHotel(id: number, data: HotelForm): Observable<Hotel> {
-    return this.http.put<Hotel>(`${API_URL}/admin/hotels/${id}`, data, this.options());
+  setDestinationStatus(id: number, status: string): Observable<Destination> {
+    return this.http.patch<Destination>(
+      `${API_URL}/admin/destinations/${id}/status`,
+      { status },
+    );
   }
 
-  deleteHotel(id: number): Observable<void> {
-    return this.http.delete<void>(`${API_URL}/admin/hotels/${id}`, this.options());
+  createDivision(data: {
+    province_id: number;
+    name: string;
+    name_ur: string | null;
+    slug: string;
+  }): Observable<{ id: number; name: string; slug: string }> {
+    return this.http.post<{ id: number; name: string; slug: string }>(
+      `${API_URL}/admin/geography/divisions`,
+      data,
+    );
+  }
+
+  createDistrict(data: {
+    division_id: number;
+    name: string;
+    name_ur: string | null;
+    slug: string;
+  }): Observable<{ id: number; name: string; slug: string }> {
+    return this.http.post<{ id: number; name: string; slug: string }>(
+      `${API_URL}/admin/geography/districts`,
+      data,
+    );
   }
 
   getReports(): Observable<AdminReport[]> {
-    return this.http.get<AdminReport[]>(`${API_URL}/admin/reports`, this.options());
+    return this.http.get<AdminReport[]>(`${API_URL}/admin/reports`);
   }
 
   deleteReport(id: number): Observable<void> {
-    return this.http.delete<void>(`${API_URL}/admin/reports/${id}`, this.options());
+    return this.http.delete<void>(`${API_URL}/admin/reports/${id}`);
+  }
+
+  // ---------- Users aur roles (sirf super admin) ----------
+
+  getUsers(limit = 50, offset = 0, search = ''): Observable<UserList> {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String(offset),
+    });
+    if (search.trim()) {
+      params.set('search', search.trim());
+    }
+    return this.http.get<UserList>(`${API_URL}/admin/users?${params.toString()}`);
+  }
+
+  changeUserRole(userId: number, role: Role): Observable<UserProfile> {
+    return this.http.patch<UserProfile>(`${API_URL}/admin/users/${userId}/role`, { role });
+  }
+
+  changeUserStatus(userId: number, isActive: boolean): Observable<UserProfile> {
+    return this.http.patch<UserProfile>(`${API_URL}/admin/users/${userId}/status`, {
+      is_active: isActive,
+    });
   }
 }

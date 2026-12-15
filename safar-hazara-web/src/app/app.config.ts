@@ -1,6 +1,7 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { authInterceptor } from './auth/auth-interceptor';
 
 import { routes } from './app.routes';
 
@@ -14,6 +15,7 @@ export const appConfig: ApplicationConfig = {
       // Same address dobara dabane par bhi scroll chale
       withRouterConfig({ onSameUrlNavigation: 'reload' }),
     ),
-    provideHttpClient(),
+    // Har API request ke saath token, aur 401 par khud refresh (auth-interceptor)
+    provideHttpClient(withInterceptors([authInterceptor])),
   ],
 };

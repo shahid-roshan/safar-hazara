@@ -1,0 +1,361 @@
+/* Trip planner page — homepage ke final design tokens par
+   (hotels-shared.css), wahi feel jo baaki pages ka hai. */
+
+.planner-layout {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-top: 36px;
+  padding-bottom: 72px;
+}
+
+/* ---------- Form ---------- */
+.plan-form {
+  position: sticky;
+  top: 104px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 28px 26px;
+  box-shadow: 0 16px 44px rgba(5, 22, 15, 0.07);
+  display: grid;
+  gap: 18px;
+}
+.plan-form h2 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
+.plan-form .field > span {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+.plan-form .field small { font-size: 12.5px; color: var(--muted); }
+
+.stepper-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.stepper { display: grid; gap: 6px; }
+.stepper > span { font-size: 13px; font-weight: 800; color: var(--ink2); }
+.step-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+}
+.step-controls button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: #eef3f0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+.step-controls button:hover { background: var(--teal); color: #fff; }
+.step-controls b { font-size: 16px; min-width: 24px; text-align: center; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--teal); color: var(--teal); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.plan-form .build { width: 100%; padding: 15px 28px; font-size: 15px; }
+.form-note { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+/* ---------- Result ---------- */
+.plan-result { min-width: 0; }
+.loading-card,
+.error-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 36px 30px;
+  color: var(--muted);
+}
+.error-card { color: #b3261e; display: grid; gap: 14px; justify-items: start; }
+
+.plan-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 34px 36px;
+  box-shadow: 0 16px 44px rgba(5, 22, 15, 0.06);
+}
+.plan-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.plan-head h2 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+  margin-top: 8px;
+}
+.plan-sub { color: var(--muted); margin-top: 8px; font-size: 14.5px; }
+.plan-total {
+  margin-left: auto;
+  text-align: right;
+  background: #f2f8f5;
+  border: 1px solid #dcebe3;
+  border-radius: 16px;
+  padding: 16px 20px;
+  display: grid;
+  gap: 2px;
+}
+.plan-total span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+.plan-total b {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+.plan-total small { color: var(--muted); font-size: 12.5px; }
+
+.over-budget {
+  margin-top: 22px;
+  background: #fff7e8;
+  border: 1px solid #f3ddae;
+  border-radius: 16px;
+  padding: 16px 20px;
+}
+.over-budget ul { margin: 8px 0 0 18px; color: var(--ink2); }
+
+.plan-card h3 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+  margin-bottom: 14px;
+}
+.warnings, .route-strip, .itinerary, .budget-panel, .comparison {
+  margin-top: 30px;
+}
+.warning {
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  background: #f7faf8;
+  border: 1px solid var(--line);
+}
+.warning b { display: block; font-size: 14.5px; }
+.warning p { color: var(--ink2); font-size: 14px; margin-top: 2px; }
+.warning.danger { background: #fdecea; border-color: #f3c2bd; }
+.warning.warning { background: #fff7e8; border-color: #f3ddae; }
+.warning.caution { background: #fffbf0; border-color: #efe3c2; }
+
+.segments { display: grid; gap: 10px; }
+.segment {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+  background: #fbfcfb;
+}
+.segment b { font-size: 14.5px; }
+.segment span { margin-left: auto; color: var(--muted); font-size: 13.5px; font-weight: 700; }
+.segment .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b9c4bb;
+  margin-right: 6px;
+}
+.segment .dot.open { background: #1e7a3c; }
+.segment .dot.difficult { background: #d98e04; }
+.segment .dot.restricted { background: #e06a1b; }
+.segment .dot.closed { background: #b3261e; }
+.basis-note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+.basis-note a { color: var(--ink); font-weight: 800; border-bottom: 2px solid var(--mint); }
+
+/* Itinerary timeline */
+.day {
+  display: flex;
+  gap: 18px;
+  padding: 20px 0;
+  border-top: 1px solid #eef1ee;
+}
+.day:first-of-type { border-top: none; padding-top: 4px; }
+.day-num {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.day-body { flex: 1; min-width: 0; }
+.day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.day-head h4 { font-size: 17px; font-weight: 800; }
+.day-cost { margin-left: auto; font-weight: 900; color: var(--teal); white-space: nowrap; }
+.day-body p { color: var(--ink2); font-size: 14.5px; margin-top: 4px; }
+.day-note { color: var(--muted) !important; font-size: 13.5px !important; }
+.place-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.place-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #eef3f0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.place-chip small { color: var(--muted); font-weight: 700; }
+a.place-chip:hover { background: var(--teal); color: #fff; }
+a.place-chip:hover small { color: #d8efe6; }
+
+/* Budget */
+.budget-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 13px 0;
+  border-top: 1px solid #eef1ee;
+}
+.budget-line:first-of-type { border-top: none; }
+.budget-line b { font-size: 15px; }
+.budget-line small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+  max-width: 560px;
+}
+.budget-line span { margin-left: auto; font-weight: 900; white-space: nowrap; }
+.budget-line.total {
+  border-top: 2px solid var(--ink);
+  margin-top: 4px;
+  padding-top: 16px;
+}
+.budget-line.total span { font-size: 19px; }
+
+/* Comparison */
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.level-card {
+  font: inherit;
+  text-align: left;
+  background: #fbfcfb;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  cursor: pointer;
+  display: grid;
+  gap: 3px;
+  color: var(--ink);
+}
+.level-card:hover { border-color: var(--teal); }
+.level-card.on { border-color: var(--teal); background: #f2f8f5; }
+.level-card span {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.level-card b { font-family: 'Montserrat', sans-serif; font-size: 21px; font-weight: 900; }
+.level-card small { color: var(--muted); font-size: 12.5px; }
+.level-card em { color: var(--teal); font-size: 12.5px; font-weight: 800; font-style: normal; }
+
+.assumptions {
+  margin: 28px 0 0 18px;
+  color: var(--muted);
+  font-size: 13px;
+  display: grid;
+  gap: 5px;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.saved-note { font-weight: 800; color: #1e7a3c; }
+.share-row { display: flex; gap: 10px; margin-top: 16px; }
+.share-row input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13.5px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fbfcfb;
+  color: var(--ink2);
+}
+.save-message { color: var(--teal); font-weight: 700; font-size: 14px; margin-top: 14px; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 980px) {
+  .planner-layout { grid-template-columns: minmax(0, 1fr); }
+  .plan-form { position: static; min-width: 0; }
+}
+@media (max-width: 640px) {
+  .plan-card { padding: 26px 20px; }
+  .plan-head h2 { font-size: 25px; }
+  .plan-total { margin-left: 0; text-align: left; width: 100%; }
+  .comparison-grid { grid-template-columns: 1fr; }
+  .stepper-row { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .day { gap: 12px; }
+  .day-num { width: 36px; height: 36px; }
+  .budget-line { gap: 12px; }
+}
+
+/* ---------- Print: saaf plan kagaz par ---------- */
+@media print {
+  .no-print, .floatnav, .page-head { display: none !important; }
+  .planner-layout { display: block; padding: 0; }
+  .plan-card { border: none; box-shadow: none; padding: 0; }
+  :host { background: #fff; }
+}

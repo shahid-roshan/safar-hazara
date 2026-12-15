@@ -1,39 +1,102 @@
 import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DestinationApi, Destination } from '../destination-api';
+import { Subscription } from 'rxjs';
+import { DestinationApi, DestinationDetail as Detail } from '../destination-api';
 import { HotelApi, Hotel } from '../hotel-api';
-import { ReportApi, Report, ReportStatus, CurrentStatus } from '../report-api';
+import { ReportApi, Report } from '../report-api';
+import {
+  CurrentRoadStatus,
+  RoadApi,
+  RoadSegment,
+  RoadStatus,
+  VerifiedRoadReport,
+  verifiedAgo,
+} from '../../roads/road-api';
+import { AuthApi } from '../../auth/auth-api';
+import {
+  TransportApi,
+  TransportFare,
+  TransportOperator,
+  VEHICLE_TYPE_LABELS,
+  fareLabel,
+} from '../../transport/transport-api';
 import * as L from 'leaflet';
+import { AdvisoryCard } from '../../assistance/advisory-card';
+import { Advisory, AssistanceApi } from '../../assistance/assistance-api';
+import { Reviews } from '../../community/reviews';
+import { FavouriteButton } from '../../community/favourite-button';
+import { NotificationBell } from '../../community/notification-bell';
+import { ratingLabel } from '../../community/community-api';
 
 @Component({
   selector: 'app-destination-detail',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, AdvisoryCard, Reviews, FavouriteButton, NotificationBell],
   templateUrl: './destination-detail.html',
-  styleUrl: './destination-detail.css',
+  // Leaflet ki CSS bundle ke saath aati hai — bahar ke server par nirbhar nahi.
+  styleUrls: ['./destination-detail.css', '../../../../node_modules/leaflet/dist/leaflet.css'],
 })
 export class DestinationDetail implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private destinationApi = inject(DestinationApi);
   private hotelApi = inject(HotelApi);
   private reportApi = inject(ReportApi);
+  private roadApi = inject(RoadApi);
+  private auth = inject(AuthApi);
+  private transportApi = inject(TransportApi);
+  private assistanceApi = inject(AssistanceApi);
 
-  destination = signal<Destination | null>(null);
+  currentUser = this.auth.currentUser;
+
+  // Asal review rating (Module 8).
+  ratingText(d: Detail): string {
+    return ratingLabel(d.rating_average, d.rating_count);
+  }
+
+  destination = signal<Detail | null>(null);
   hotels = signal<Hotel[]>([]);
+  // Is jagah se juday transport kiraye aur yahan base rakhne wale
+  // operators (Module 5). Data na ho to section sirf request ka
+  // rasta dikhata hai, farzi operator kabhi nahi.
+  transportFares = signal<TransportFare[]>([]);
+  transportOperators = signal<TransportOperator[]>([]);
+  // Is jagah par laagu advisories (jagah, district aur poori Hazara).
+  advisories = signal<Advisory[]>([]);
   reports = signal<Report[]>([]);
-  currentStatus = signal<CurrentStatus>('unknown');
+  currentStatus = signal<CurrentRoadStatus>('unknown');
+  // Is jagah ko chhoone wale road segments (Module 3). Segment ho to
+  // banner aur report form usi se chalte hain; na ho to purana
+  // destination-level rasta (masalan trek wali jheelein).
+  segments = signal<RoadSegment[]>([]);
+  segmentReports = signal<(VerifiedRoadReport & { segmentLabel: string })[]>([]);
+  statusStale = signal(false);
+  lastVerifiedAt = signal<string | null>(null);
   errorMessage = signal('');
   submitting = signal(false);
   formMessage = signal('');
   private map: L.Map | null = null;
+  private marker: L.Marker | null = null;
+  private routeSub: Subscription | null = null;
 
-  // Screen par dikhane ke naam
-  statusLabel: Record<CurrentStatus, string> = {
+  statusLabel: Record<CurrentRoadStatus, string> = {
     open: 'Open',
     difficult: 'Difficult',
+    restricted: 'Restricted',
     closed: 'Closed',
-    unknown: 'No recent report',
+    unknown: 'No verified report',
+  };
+
+  verifiedAgo = verifiedAgo;
+
+  categoryLabel: Record<string, string> = {
+    town: 'Town',
+    valley: 'Valley',
+    lake: 'Lake',
+    pass: 'Mountain pass',
+    hill_station: 'Hill station',
+    waterfall: 'Waterfall',
+    historical: 'Historical place',
   };
 
   // Report ka form. Qaide yahan likhe hain, aur backend bhi yehi qaide dobara check karta hai.
@@ -42,33 +105,53 @@ export class DestinationDetail implements OnInit, OnDestroy {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(2), Validators.maxLength(50)],
     }),
-    status: new FormControl<ReportStatus>('open', { nonNullable: true }),
+    status: new FormControl<RoadStatus>('open', { nonNullable: true }),
+    segment_id: new FormControl('', { nonNullable: true }),
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
   });
 
   ngOnInit() {
-    // Address /destinations/naran se "naran" (slug) nikalta hai
-    const slug = this.route.snapshot.paramMap.get('slug');
-    if (!slug) {
-      return;
-    }
+    // Qareebi jagah par click karne se yehi page nayi jagah ke saath
+    // dobara load hota hai, is liye slug ki tabdeeli sunte rehte hain.
+    this.routeSub = this.route.paramMap.subscribe((params) => {
+      const slug = params.get('slug');
+      if (slug) {
+        this.load(slug);
+      }
+    });
+  }
 
+  ngOnDestroy() {
+    this.routeSub?.unsubscribe();
+    this.map?.remove();
+  }
+
+  private load(slug: string) {
+    this.errorMessage.set('');
     this.destinationApi.getDestination(slug).subscribe({
       next: (data) => {
         this.destination.set(data);
-        this.showMap(data.latitude, data.longitude, data.name);
+        window.scrollTo({ top: 0 });
+        // Map wala div data aane ke baad banta hai; ek pal ruk kar lagate hain.
+        setTimeout(() => this.showMap(data.latitude, data.longitude, data.name));
         this.loadHotels(data.id);
+        this.loadTransport(data.slug);
         this.loadReports(data.slug);
+        this.loadSegments(data.slug);
+        this.loadAdvisories(data.id);
       },
       error: () => {
+        this.destination.set(null);
         this.errorMessage.set('Yeh jagah nahi mili.');
       },
     });
   }
 
-  ngOnDestroy() {
-    // Page chhodte waqt map saaf karo
-    this.map?.remove();
+  private loadAdvisories(destinationId: number) {
+    this.assistanceApi.advisories({ destinationId }).subscribe({
+      next: (rows) => this.advisories.set(rows),
+      error: () => this.advisories.set([]),
+    });
   }
 
   submitReport() {
@@ -76,13 +159,44 @@ export class DestinationDetail implements OnInit, OnDestroy {
     if (this.form.invalid || !slug) {
       return;
     }
-
     const value = this.form.getRawValue();
     this.submitting.set(true);
     this.formMessage.set('');
 
+    if (this.segments().length > 0 && value.segment_id) {
+      // Nayi report segment par jati hai aur moderator verification ke
+      // baad publish hoti hai.
+      this.roadApi
+        .submitReport(Number(value.segment_id), {
+          status: value.status,
+          reporter_name: value.reporter_name.trim(),
+          note: value.note.trim() || null,
+          condition: null,
+          closure_reason: null,
+          evidence_url: null,
+        })
+        .subscribe({
+          next: (res) => {
+            this.form.patchValue({ note: '' });
+            this.formMessage.set('Shukriya! ' + res.message);
+            this.submitting.set(false);
+          },
+          error: (err) => {
+            this.formMessage.set(
+              err?.error?.detail || 'Report nahi bheji ja saki. Dobara koshish karein.',
+            );
+            this.submitting.set(false);
+          },
+        });
+      return;
+    }
+
     this.reportApi
-      .addReport(slug, { ...value, note: value.note.trim() || null })
+      .addReport(slug, {
+        status: value.status === 'restricted' ? 'difficult' : value.status,
+        reporter_name: value.reporter_name.trim(),
+        note: value.note.trim() || null,
+      })
       .subscribe({
         next: () => {
           this.form.patchValue({ note: '' });
@@ -97,14 +211,105 @@ export class DestinationDetail implements OnInit, OnDestroy {
       });
   }
 
+  private loadSegments(slug: string) {
+    this.roadApi.getRoutes().subscribe({
+      next: (routes) => {
+        const touching = routes.flatMap((route) =>
+          route.segments.filter(
+            (segment) =>
+              segment.to_destination_slug === slug ||
+              segment.from_destination_slug === slug,
+          ),
+        );
+        this.segments.set(touching);
+        if (touching.length === 0) {
+          return; // purana destination-level status hi chalega
+        }
+        // Banner sab se sakht taaza hisse se banta hai.
+        const severity: Record<string, number> = {
+          open: 0,
+          difficult: 1,
+          restricted: 2,
+          closed: 3,
+        };
+        const known = touching.filter((seg) => seg.current_status !== 'unknown');
+        this.currentStatus.set(
+          known.length
+            ? known.reduce((worst, seg) =>
+                severity[seg.current_status] > severity[worst.current_status]
+                  ? seg
+                  : worst,
+              ).current_status
+            : 'unknown',
+        );
+        this.statusStale.set(touching.some((seg) => seg.stale));
+        const times = touching
+          .map((seg) => seg.last_verified_at)
+          .filter((t): t is string => !!t)
+          .sort();
+        this.lastVerifiedAt.set(times.length ? times[times.length - 1] : null);
+
+        const primary =
+          touching.find((seg) => seg.to_destination_slug === slug) ?? touching[0];
+        this.form.controls.segment_id.setValue(String(primary.id));
+        // Is jagah ko chhoone wale saare hisson ki verified reports,
+        // nayi sab se pehle.
+        this.segmentReports.set([]);
+        for (const segment of touching) {
+          this.roadApi.getSegment(segment.id).subscribe({
+            next: (detail) =>
+              this.segmentReports.update((existing) =>
+                [
+                  ...existing,
+                  ...detail.recent_reports.map((report) => ({
+                    ...report,
+                    segmentLabel: `${detail.from_place} → ${detail.to_place}`,
+                  })),
+                ]
+                  .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                  .slice(0, 10),
+              ),
+            error: () => undefined,
+          });
+        }
+      },
+      error: () => this.segments.set([]),
+    });
+  }
+
   private loadReports(slug: string) {
     this.reportApi.getReports(slug).subscribe({
       next: (data) => {
-        this.currentStatus.set(data.current_status);
         this.reports.set(data.reports);
+        if (this.segments().length === 0) {
+          this.currentStatus.set(data.current_status);
+        }
       },
       error: () => this.reports.set([]),
     });
+  }
+
+  private loadTransport(slug: string) {
+    this.transportApi.fareGuide({ destination: slug }).subscribe({
+      next: (data) => this.transportFares.set(data),
+      error: () => this.transportFares.set([]),
+    });
+    this.transportApi.listOperators({ base: slug, limit: 6 }).subscribe({
+      next: (res) => this.transportOperators.set(res.items),
+      error: () => this.transportOperators.set([]),
+    });
+  }
+
+  fareText(fare: TransportFare): string {
+    return fareLabel(fare);
+  }
+
+  fareVehicle(fare: TransportFare): string {
+    return fare.vehicle_type ? VEHICLE_TYPE_LABELS[fare.vehicle_type] : '';
+  }
+
+  vehicleLabel(operator: TransportOperator): string {
+    return VEHICLE_TYPE_LABELS[operator.vehicle_type] ?? operator.vehicle_type;
   }
 
   private loadHotels(destinationId: number) {
@@ -115,14 +320,16 @@ export class DestinationDetail implements OnInit, OnDestroy {
   }
 
   private showMap(lat: number, lng: number, name: string) {
-    if (this.map) {
+    if (!document.getElementById('map')) {
       return;
     }
-    this.map = L.map('map').setView([lat, lng], 11);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
-    }).addTo(this.map);
-
+    if (!this.map) {
+      this.map = L.map('map', { scrollWheelZoom: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+      }).addTo(this.map);
+    }
+    this.map.setView([lat, lng], 11);
     // Leaflet ka default marker Angular ke saath tootta hai, isliye icon haath se diya hai
     const icon = L.icon({
       iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -133,6 +340,7 @@ export class DestinationDetail implements OnInit, OnDestroy {
       popupAnchor: [1, -34],
       shadowSize: [41, 41],
     });
-    L.marker([lat, lng], { icon }).addTo(this.map).bindPopup(name).openPopup();
+    this.marker?.remove();
+    this.marker = L.marker([lat, lng], { icon }).addTo(this.map).bindPopup(name);
   }
 }

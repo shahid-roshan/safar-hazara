@@ -1,0 +1,180 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status" class="on">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="eyebrow">Before you leave</div>
+    <h1>Road conditions,<br><em>hissa ba hissa</em></h1>
+    <p>
+      Har raste ka har hissa alag check hota hai. Status sirf us report se
+      banta hai jo moderator ne verify ki ho aur 48 ghante se purani na ho —
+      warna hum saaf kehte hain ke verified khabar nahi hai.
+    </p>
+    @if (!loading() && !errorMessage()) {
+      <div class="summary">
+        <span class="chip open"><i></i>{{ summary().open }} open</span>
+        <span class="chip restricted"><i></i>{{ summary().restricted }} difficult / restricted</span>
+        <span class="chip closed"><i></i>{{ summary().closed }} closed</span>
+        <span class="chip unknown"><i></i>{{ summary().unknown }} no verified report</span>
+      </div>
+    }
+  </div>
+</section>
+
+<div class="wrap layout">
+  <main>
+    @if (loading()) {
+      <p class="state-note">Road status load ho raha hai…</p>
+    } @else if (errorMessage()) {
+      <p class="state-note">{{ errorMessage() }} <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
+    }
+
+    @for (route of routes(); track route.id) {
+      <article class="route-card" [id]="'route-' + route.slug">
+        <div class="route-head">
+          <div>
+            <h2>{{ route.name }}</h2>
+            @if (route.description) { <p>{{ route.description }}</p> }
+          </div>
+          <div class="route-meta">
+            <span class="pill" [class]="route.overall_status"><i></i>{{ statusLabel(route.overall_status) }}</span>
+            @if (route.total_distance_km) {
+              <small>≈ {{ route.total_distance_km }} km</small>
+            }
+          </div>
+        </div>
+
+        <div class="segments">
+          @for (segment of route.segments; track segment.id; let last = $last) {
+            <div class="segment" [class.last]="last">
+              <div class="rail">
+                <span class="dot" [class]="segment.current_status"></span>
+                @if (!last) { <span class="line"></span> }
+              </div>
+              <div class="seg-body">
+                <div class="seg-top">
+                  <h3>{{ segment.from_place }} → {{ segment.to_place }}</h3>
+                  <span class="pill" [class]="segment.current_status">
+                    <i></i>{{ statusLabel(segment.current_status) }}
+                  </span>
+                </div>
+                <div class="seg-meta">
+                  <span>🚙 {{ vehicleLabel(segment) }}</span>
+                  @if (distanceLabel(segment)) { <span>{{ distanceLabel(segment) }}</span> }
+                  @if (segment.altitude_to_m) { <span>{{ segment.altitude_to_m }} m</span> }
+                </div>
+                @if (segment.current_status === 'unknown') {
+                  <p class="seg-note unknown-note">
+                    @if (segment.stale) {
+                      ⚠ Aakhri verified khabar purani ho chuki hai — safar se pehle dobara check karein.
+                    } @else {
+                      Abhi tak koi verified report nahi aayi. Aap wahan hain to report karke dusron ki madad karein.
+                    }
+                  </p>
+                } @else {
+                  @if (latestNote(segment)) { <p class="seg-note">{{ latestNote(segment) }}</p> }
+                  <p class="seg-verified">✓ {{ verifiedLabel(segment) }} · {{ reporterLabel(segment) }}</p>
+                }
+                @if (segment.seasonal_note) {
+                  <p class="seg-season">❄ {{ segment.seasonal_note }}</p>
+                }
+                @if (segment.alternative_note) {
+                  <p class="seg-alt">↪ Alternative: {{ segment.alternative_note }}</p>
+                }
+                <div class="seg-actions">
+                  <button type="button" class="btn small outline" (click)="reportSegment(segment)">
+                    Is hisse ki report karein
+                  </button>
+                  @if (segment.to_destination_slug) {
+                    <a class="seg-link" [routerLink]="['/destinations', segment.to_destination_slug]">
+                      {{ segment.to_place }} ka page →
+                    </a>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+    } @empty {
+      @if (!loading() && !errorMessage()) {
+        <p class="state-note">Abhi koi route publish nahi hua.</p>
+      }
+    }
+
+    @if (advisories().length) {
+      <div class="road-advisories">
+        <h2>⚠ Road aur mosam advisories</h2>
+        <div class="adv-stack">
+          @for (advisory of advisories(); track advisory.id) {
+            <app-advisory-card [advisory]="advisory" />
+          }
+        </div>
+        <p class="adv-more"><a routerLink="/advisories">Saari advisories dekhein →</a></p>
+      </div>
+    }
+
+    <div class="how">
+      <h2>Verification kaise hoti hai?</h2>
+      <div class="steps">
+        <div class="step"><b>1</b><h4>Report bhejein</h4><p>Tourist ya local jo halat dekhe, woh batata hai.</p></div>
+        <div class="step"><b>2</b><h4>Moderator check</h4><p>Report pending rehti hai; moderator jaanch karke approve ya reject karta hai.</p></div>
+        <div class="step"><b>3</b><h4>Publish</h4><p>Approve hote hi status sab ko nazar aata hai, 48 ghante tak taaza.</p></div>
+        <div class="step"><b>4</b><h4>Purani khabar</h4><p>48 ghante baad status unknown ho jata hai — purani khabar par bharosa nahi.</p></div>
+      </div>
+    </div>
+  </main>
+
+  <aside id="report-road">
+    @for (key of [formKey()]; track key) {
+      <app-road-report-form
+        [routes]="routes()"
+        [preselectedSegmentId]="reportSegmentId()"
+        (submitted)="load()"
+      />
+    }
+    <div class="emergency-card">
+      <h4>☎ Safar mein madad</h4>
+      <a href="tel:1422"><b>1422</b><span>KP Tourist Helpline</span></a>
+      <a href="tel:130"><b>130</b><span>Motorway Police</span></a>
+      <a href="tel:1122"><b>1122</b><span>Rescue</span></a>
+      <a class="emg-all" routerLink="/emergency">Poori emergency directory →</a>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <div class="wrap foot-in">
+    <a class="logo light" routerLink="/">
+      <span class="mark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+      </span>
+      Safar Hazara <small>سفر ہزارہ</small>
+    </a>
+    <p>Explore, plan, travel safely — Hazara Division, Khyber Pakhtunkhwa.</p>
+    <a class="back" routerLink="/">← Back to home</a>
+  </div>
+</footer>

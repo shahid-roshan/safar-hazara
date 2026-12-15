@@ -1,0 +1,137 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/advisories">Advisories</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/emergency">☎ Emergency</a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="eyebrow">Tourist assistance</div>
+    <h1>Madad chahiye?<br><em>Bas tap karein</em></h1>
+    <p>
+      Rescue, police, tourist helpline aur local madad ke tasdeeq shuda
+      number ek jagah. Safar se pehle ye page save kar lein — paharon
+      mein signal kam ho to bhi number yaad rahenge.
+    </p>
+  </div>
+</section>
+
+<div class="wrap">
+  <!-- Bare call button: mushkil waqt mein sochna na pare -->
+  @if (quickCall().length) {
+    <div class="quick-grid">
+      @for (contact of quickCall(); track contact.id) {
+        <a class="quick" [href]="telHref(contact)">
+          <span class="quick-num">{{ contact.phone }}</span>
+          <span class="quick-name">{{ contact.name }}</span>
+          <span class="quick-call">☎ Call karein</span>
+        </a>
+      }
+    </div>
+  } @else if (!loading()) {
+    <!-- Directory load na ho tab bhi mashhoor number maujood hain -->
+    <div class="quick-grid">
+      <a class="quick" href="tel:1122"><span class="quick-num">1122</span>
+        <span class="quick-name">Rescue 1122</span><span class="quick-call">☎ Call karein</span></a>
+      <a class="quick" href="tel:15"><span class="quick-num">15</span>
+        <span class="quick-name">Police Emergency</span><span class="quick-call">☎ Call karein</span></a>
+      <a class="quick" href="tel:130"><span class="quick-num">130</span>
+        <span class="quick-name">Motorway Police (NHMP)</span><span class="quick-call">☎ Call karein</span></a>
+      <a class="quick" href="tel:1422"><span class="quick-num">1422</span>
+        <span class="quick-name">KP Tourist Helpline</span><span class="quick-call">☎ Call karein</span></a>
+    </div>
+  }
+
+  <div class="filters">
+    <div class="field grow">
+      <label for="emg-search">Number ya naam dhoondein</label>
+      <input id="emg-search" type="search" placeholder="Masalan hospital, 1122…"
+             [value]="searchText()" (input)="onSearch($event)">
+    </div>
+    <div class="field">
+      <label for="emg-district">District</label>
+      <select id="emg-district" [value]="districtFilter() ?? ''" (change)="setDistrict($event)">
+        <option value="">Poori Hazara</option>
+        @for (district of districts(); track district.id) {
+          <option [value]="district.id">District {{ district.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="state-note">Emergency directory load ho rahi hai…</p>
+  } @else if (errorMessage()) {
+    <p class="state-note">{{ errorMessage() }}
+      <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
+  } @else if (totalContacts() === 0) {
+    <div class="empty-card">
+      <div class="empty-ic">☎</div>
+      <h2>Is search se koi number nahi mila</h2>
+      <p>Naam ya number badal kar dobara dekhein, ya district filter
+        saaf kar dein. Upar wale qaumi number har jagah kaam karte hain.</p>
+    </div>
+  } @else {
+    @for (group of groups(); track group.category) {
+      <section class="emg-group">
+        <h2>{{ categoryIcon(group.category) }} {{ categoryLabel(group.category) }}</h2>
+        <div class="emg-list">
+          @for (contact of group.contacts; track contact.id) {
+            <article class="emg-row">
+              <div class="emg-info">
+                <b>{{ contact.name }}</b>
+                @if (contact.is_24h) { <span class="badge verified">24 ghante</span> }
+                <small>
+                  📍 {{ contact.scope_label }}
+                  @if (contact.address) { · {{ contact.address }} }
+                </small>
+                @if (contact.notes) { <small>{{ contact.notes }}</small> }
+              </div>
+              <div class="emg-actions">
+                <a class="btn small" [href]="telHref(contact)">☎ {{ contact.phone }}</a>
+                @if (contact.whatsapp) {
+                  <a class="btn small outline" [href]="whatsappHref(contact)"
+                     target="_blank" rel="noopener">WhatsApp</a>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+    <p class="directory-note">
+      Local hospital, mechanic aur petrol pump ke number tasdeeq ke
+      baad jode jate hain — directory mein ghalat number kabhi nahi
+      rakha jata. Koi number ghalat lage to
+      <a href="tel:1422">1422</a> par bata dein.
+    </p>
+  }
+
+  <div class="help-band">
+    <div>
+      <h2>Safar se pehle advisories parh lein</h2>
+      <p>Mosam aur road ke taaza elaan, muddat ke saath.</p>
+    </div>
+    <a class="btn light" routerLink="/advisories">Advisories dekhein</a>
+  </div>
+</div>

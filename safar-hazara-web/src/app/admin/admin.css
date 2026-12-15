@@ -12,17 +12,17 @@
 }
 
 .admin-head h1 {
-  color: #ffffff;
+  color: #0e2a1f;
   font-size: 28px;
   margin: 0;
-  border-left: 4px solid #ffc21c;
+  border-left: 4px solid #177e6c;
   padding-left: 12px;
 }
 
 .logout-btn {
-  border: 1.5px solid #ffc21c;
+  border: 1.5px solid #177e6c;
   background: transparent;
-  color: #ffc21c;
+  color: #177e6c;
   font-weight: 700;
   font-size: 14px;
   padding: 9px 20px;
@@ -31,13 +31,13 @@
 }
 
 .ok-msg {
-  color: #4ade80;
+  color: #1e7a3c;
   font-size: 14px;
   margin: 14px 0 0;
 }
 
 .err-msg {
-  color: #f87171;
+  color: #b3261e;
   font-size: 14px;
   margin: 14px 0 0;
 }
@@ -50,8 +50,8 @@
 }
 
 .stat-card {
-  background: rgba(10, 28, 43, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid #e4e7e1;
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -60,21 +60,21 @@
 }
 
 .stat-num {
-  color: #ffc21c;
+  color: #177e6c;
   font-size: 30px;
   font-weight: 800;
 }
 
 .stat-label {
-  color: #b9cfdd;
+  color: #66736a;
   font-size: 13px;
 }
 
 .section-title {
-  color: #ffffff;
+  color: #0e2a1f;
   font-size: 23px;
   margin: 30px 0 4px;
-  border-left: 4px solid #ffc21c;
+  border-left: 4px solid #177e6c;
   padding-left: 12px;
 }
 
@@ -95,11 +95,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(10, 28, 43, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid #e4e7e1;
   border-radius: 12px;
   padding: 12px 16px;
-  color: #d7e6ef;
+  color: #33463b;
 }
 
 .row-main {
@@ -111,19 +111,19 @@
 }
 
 .row-main strong {
-  color: #ffffff;
+  color: #0e2a1f;
   font-size: 15px;
 }
 
 .row-main small {
-  color: #8fa9bb;
+  color: #66736a;
   font-size: 12.5px;
 }
 
 .mini-btn {
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid #c9d3cc;
   background: transparent;
-  color: #d7e6ef;
+  color: #33463b;
   font-size: 13px;
   font-weight: 600;
   padding: 6px 14px;
@@ -134,7 +134,7 @@
 
 .mini-btn.danger {
   border-color: #ef4444;
-  color: #f87171;
+  color: #b3261e;
 }
 
 .form-card {
@@ -143,7 +143,7 @@
   background: #ffffff;
   border-radius: 16px;
   padding: 18px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  border: 1px solid #e4e7e1; box-shadow: 0 10px 30px rgba(5, 22, 15, 0.05);
 }
 
 .form-card h3 {
@@ -182,8 +182,8 @@
 
 .save-btn {
   border: none;
-  background: #ffc21c;
-  color: #12212f;
+  background: #177e6c;
+  color: #ffffff;
   font-weight: 700;
   font-size: 15px;
   padding: 11px 26px;
@@ -203,7 +203,7 @@
 }
 
 .empty-note {
-  color: #b9cfdd;
+  color: #66736a;
   margin: 6px 0;
 }
 
@@ -222,3 +222,25 @@
     font-size: 20px;
   }
 }
+
+/* Module 2: geography tree aur naye form fields */
+.geo-country{font-weight:900;font-size:17px;margin:6px 0 2px}
+.geo-province{font-weight:800;margin:12px 0 2px}
+.geo-division{font-weight:700;color:#5b6b60;margin:8px 0 4px 14px}
+.list-card .row{margin-left:28px}
+.check-label{flex-direction:row !important;align-items:center;gap:10px}
+.check-label input{width:auto}
+.geo-country{color:#177e6c}
+.geo-province{color:#0e2a1f}
+.geo-division{color:#66736a}
+.segment-row{margin-left:22px;border-left:3px solid #cfe3da;padding-left:14px}
+
+
+/* Hotel rooms panel (Module 4) */
+.rooms-panel { margin-top: 18px; border-top: 2px solid #eef1ee; padding-top: 16px; }
+.rooms-panel h3 { margin: 0 0 10px; font-size: 16px; }
+.room-form { margin-top: 14px; box-shadow: none; border: 1px solid #eef1ee; }
+
+/* Final design ke saath milan (Module 8) */
+.stat-card { box-shadow: 0 10px 30px rgba(5, 22, 15, 0.05); }
+.admin-head h1 { font-family: 'Montserrat', sans-serif; font-weight: 900; letter-spacing: -.4px; }

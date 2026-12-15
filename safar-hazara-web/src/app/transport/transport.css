@@ -1,0 +1,235 @@
+/* Transport page — hotels page wali shakal, fare guide aur request
+   form ke saath. Tokens hotels-shared.css se aate hain. */
+.section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+  margin: 48px 0 22px;
+}
+.section-head h2 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  margin: 10px 0 8px;
+}
+.section-head p { color: var(--muted); font-size: 15px; max-width: 620px; }
+.fare-search { min-width: 260px; }
+
+.fare-list {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(5, 22, 15, 0.05);
+}
+.fare-row {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.fare-row:last-child { border-bottom: none; }
+.fare-row:hover { background: #f7faf8; }
+.fare-route { flex: 1; min-width: 0; font-size: 16px; }
+.fare-route b { font-family: 'Montserrat', sans-serif; font-weight: 800; }
+.fare-route .arrow { color: var(--teal); font-weight: 900; margin: 0 6px; }
+.fare-route .badge { margin-left: 10px; vertical-align: 2px; }
+.fare-route small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.fare-price { text-align: right; white-space: nowrap; }
+.fare-price b { font-family: 'Montserrat', sans-serif; font-size: 17px; font-weight: 900; }
+.fare-price small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 30px rgba(5, 22, 15, 0.05);
+}
+.filters .field { min-width: 150px; }
+.filters .field.grow { flex: 1; min-width: 220px; }
+.filters .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 13.5px;
+  padding-bottom: 12px;
+  cursor: pointer;
+}
+.filters .check input { width: 18px; height: 18px; accent-color: var(--teal); }
+
+.count { color: var(--muted); font-weight: 700; font-size: 14px; margin: 28px 0 16px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  padding-bottom: 8px;
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(5, 22, 15, 0.05);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(5, 22, 15, 0.1); }
+.body { padding: 22px; display: flex; flex-direction: column; flex: 1; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.body h2 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+.loc { color: var(--teal); font-weight: 800; font-size: 13px; margin-top: 5px; }
+.desc { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.fac { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.fac span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink2);
+  background: #f2f5f2;
+  border-radius: 999px;
+  padding: 4px 11px;
+}
+.foot {
+  margin-top: auto;
+  padding-top: 18px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.price b { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 900; }
+.price small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.contact-row {
+  display: flex;
+  gap: 18px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--teal);
+}
+.contact-row a:hover { text-decoration: underline; }
+
+.empty {
+  text-align: center;
+  padding: 56px 28px;
+  background: #fff;
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+  margin-top: 28px;
+}
+.empty h2 { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 24px; }
+.empty p { color: var(--muted); margin: 12px auto 24px; max-width: 560px; }
+.empty .btn { margin: 0 6px 10px; }
+
+.request-section {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 44px;
+  padding: 72px 0 88px;
+  align-items: start;
+}
+.request-copy h2 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 38px;
+  letter-spacing: -0.8px;
+  line-height: 1.1;
+  margin: 12px 0 14px;
+}
+.request-copy h2 em {
+  font-family: 'Noto Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--teal);
+}
+.request-copy > p { color: var(--muted); font-size: 15.5px; max-width: 520px; }
+.steps { display: grid; gap: 14px; margin-top: 28px; }
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  column-gap: 14px;
+  background: #f7faf8;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+.step b {
+  grid-row: span 2;
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 14px;
+}
+.step h4 { font-size: 15px; font-weight: 800; }
+.step p { color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.operator-cta {
+  margin-top: 28px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 20px;
+  padding: 26px 28px;
+}
+.operator-cta h3 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 19px;
+  margin-bottom: 8px;
+}
+.operator-cta p { color: rgba(255, 255, 255, 0.78); font-size: 14px; line-height: 1.65; }
+.operator-cta .btn { margin-top: 16px; background: #fff; color: var(--ink); border-color: #fff; }
+.operator-cta .btn:hover { background: var(--mint); border-color: var(--mint); }
+.operator-cta .cta-note { margin-top: 10px; }
+.request-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 30px 32px 26px;
+  box-shadow: 0 18px 44px rgba(5, 22, 15, 0.08);
+}
+.request-card h3 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.4px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 980px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .request-section { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .section-head { flex-direction: column; align-items: stretch; }
+  .fare-search { min-width: 0; }
+  .fare-row { flex-wrap: wrap; gap: 12px; padding: 16px 18px; }
+  .fare-price { text-align: left; }
+  .filters .field { min-width: calc(50% - 7px); flex: 1; }
+  .filters .field.grow { min-width: 100%; }
+  .request-card { padding: 24px 20px 20px; }
+  .request-copy h2 { font-size: 30px; }
+}

@@ -1,0 +1,328 @@
+<header class="floatnav no-print">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner" class="on">Planner</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/emergency">☎ Emergency</a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="eyebrow">Manual trip planner</div>
+    <h1>Poora safar,<br><em>ek plan mein</em></h1>
+    <p>
+      Kahan se, kahan tak, kitne din aur budget kitna — bata dein. Plan
+      asal road segments, verified road status, fare guide aur hotel ki
+      indicative qeematon se banta hai. Har number ke neeche us ki bunyaad
+      likhi hai, taake andaza aur asal maloomat alag nazar aayein.
+    </p>
+  </div>
+</section>
+
+<div class="wrap planner-layout">
+  @if (!sharedView()) {
+    <form class="plan-form no-print" (submit)="$event.preventDefault(); buildPlan()">
+      <h2>Apna safar bataein</h2>
+
+      <label class="field">
+        <span>Kahan se shuru karein ge?</span>
+        <input type="text" [value]="startPlace()"
+               (input)="startPlace.set($any($event.target).value)"
+               placeholder="Mansehra, Abbottabad, Islamabad…" maxlength="80">
+      </label>
+
+      <label class="field">
+        <span>Kahan jana hai?</span>
+        <select [value]="destinationSlug()"
+                (change)="destinationSlug.set($any($event.target).value)">
+          @for (dest of destinations(); track dest.slug) {
+            <option [value]="dest.slug" [selected]="dest.slug === destinationSlug()">{{ dest.name }}</option>
+          }
+        </select>
+        @if (destinationsLoading()) { <small>Jaghein load ho rahi hain…</small> }
+      </label>
+
+      <div class="stepper-row">
+        <div class="stepper">
+          <span>Din</span>
+          <div class="step-controls">
+            <button type="button" (click)="step('days', -1)" aria-label="Din kam karein">−</button>
+            <b>{{ days() }}</b>
+            <button type="button" (click)="step('days', 1)" aria-label="Din barhaein">+</button>
+          </div>
+        </div>
+        <div class="stepper">
+          <span>Baray</span>
+          <div class="step-controls">
+            <button type="button" (click)="step('adults', -1)" aria-label="Baray kam karein">−</button>
+            <b>{{ adults() }}</b>
+            <button type="button" (click)="step('adults', 1)" aria-label="Baray barhaein">+</button>
+          </div>
+        </div>
+        <div class="stepper">
+          <span>Bachay</span>
+          <div class="step-controls">
+            <button type="button" (click)="step('children', -1)" aria-label="Bachay kam karein">−</button>
+            <b>{{ children() }}</b>
+            <button type="button" (click)="step('children', 1)" aria-label="Bachay barhaein">+</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Budget (Rs, ikhtiyari)</span>
+        <input type="number" min="0" step="5000" [value]="budgetPkr() ?? ''"
+               (input)="setBudget($event)" placeholder="Masalan 80000">
+      </label>
+
+      <div class="field">
+        <span>Gaari</span>
+        <div class="chip-row">
+          @for (opt of vehicleOptions; track opt.value) {
+            <button type="button" class="chip" [class.on]="vehicle() === opt.value"
+                    (click)="vehicle.set(opt.value)">{{ opt.label }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Safar kis ke saath hai?</span>
+        <div class="chip-row">
+          @for (opt of travelTypeOptions; track opt.value) {
+            <button type="button" class="chip" [class.on]="travelType() === opt.value"
+                    (click)="travelType.set(opt.value)">{{ opt.label }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Stay level</span>
+        <div class="chip-row">
+          @for (opt of stayLevelOptions; track opt.value) {
+            <button type="button" class="chip" [class.on]="stayLevel() === opt.value"
+                    (click)="stayLevel.set(opt.value)">{{ opt.label }}</button>
+          }
+        </div>
+      </div>
+
+      <button class="btn build" type="submit" [disabled]="planning()">
+        {{ planning() ? 'Plan ban raha hai…' : 'Mera plan banao' }}
+      </button>
+      <p class="form-note">
+        Plan rules aur asal data se banta hai, AI se nahi. Qeematein
+        indicative hain — pakki qeemat hotel aur driver confirm karega.
+      </p>
+    </form>
+  }
+
+  <div class="plan-result">
+    @if (errorMessage()) {
+      <div class="error-card">
+        <p>{{ errorMessage() }}</p>
+        @if (!sharedView()) {
+          <button type="button" class="btn small" (click)="buildPlan()">Dobara koshish karein</button>
+        }
+      </div>
+    }
+
+    @if (planning() && !plan()) {
+      <div class="loading-card">Plan ban raha hai — road, hotels aur kiraye check ho rahe hain…</div>
+    }
+
+    @if (plan(); as p) {
+      <article class="plan-card">
+        <div class="plan-head">
+          <div>
+            <div class="eyebrow">{{ p.destination.district_name || 'Hazara' }} · {{ p.inputs.days }} din</div>
+            <h2>{{ p.title }}</h2>
+            <p class="plan-sub">
+              {{ p.inputs.adults }} baray
+              @if (p.inputs.children) { · {{ p.inputs.children }} bachay }
+              · {{ levelLabel(p.budget.level) }} stay
+              @if (p.route.distance_one_way_km) {
+                · takreeban {{ p.route.distance_one_way_km | number }} km one way
+              }
+              @if (p.route.travel_minutes) {
+                · {{ travelTimeLabel(p.route.travel_minutes) }} ka rasta
+              }
+            </p>
+          </div>
+          <div class="plan-total">
+            <span>Estimated total</span>
+            <b>Rs {{ p.budget.total | number }}</b>
+            <small>per shakhs Rs {{ p.budget.per_person | number }}</small>
+          </div>
+        </div>
+
+        @if (p.over_budget) {
+          <div class="over-budget">
+            <b>Ye plan aap ke budget (Rs {{ p.budget_pkr | number }}) se zyada hai.</b>
+            <ul>
+              @for (suggestion of p.suggestions; track suggestion) {
+                <li>{{ suggestion }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (p.warnings.length) {
+          <div class="warnings">
+            <h3>Safar se pehle ye zaroor dekhein</h3>
+            @for (warning of p.warnings; track warning.title) {
+              <div class="warning" [class]="warning.level">
+                <b>{{ warning.title }}</b>
+                <p>{{ warning.detail }}</p>
+              </div>
+            }
+          </div>
+        }
+
+        @if (p.route.segments.length) {
+          <div class="route-strip">
+            <h3>Rasta aur verified road status</h3>
+            <div class="segments">
+              @for (segment of p.route.segments; track segment.id) {
+                <div class="segment">
+                  <b>{{ segment.from_place }} → {{ segment.to_place }}</b>
+                  <span>
+                    @if (segment.distance_km) { {{ segment.distance_km }} km · }
+                    <i class="dot" [class]="segment.current_status"></i>
+                    {{ statusLabel(segment.current_status) }}
+                  </span>
+                </div>
+              }
+            </div>
+            <p class="basis-note">{{ p.route.distance_basis }}
+              <a routerLink="/road-status">Road status page dekhein →</a></p>
+          </div>
+        }
+
+        <div class="itinerary">
+          <h3>Day-by-day plan</h3>
+          @for (day of p.itinerary; track day.day) {
+            <div class="day">
+              <div class="day-num">{{ day.day }}</div>
+              <div class="day-body">
+                <div class="day-head">
+                  <h4>{{ day.title }}</h4>
+                  <span class="day-cost">Rs {{ day.estimated_cost | number }}</span>
+                </div>
+                <p>{{ day.detail }}</p>
+                @if (day.places.length) {
+                  <div class="place-chips">
+                    @for (place of day.places; track place.name) {
+                      @if (place.slug) {
+                        <a class="place-chip" [routerLink]="['/destinations', place.slug]">
+                          {{ place.name }}
+                          @if (place.altitude_m) { <small>{{ place.altitude_m | number }} m</small> }
+                        </a>
+                      } @else {
+                        <span class="place-chip">{{ place.name }}</span>
+                      }
+                    }
+                  </div>
+                }
+                @for (note of day.notes; track note) {
+                  <p class="day-note">{{ note }}</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="budget-panel">
+          <h3>Budget ki tafseel</h3>
+          @for (line of p.budget.lines; track line.key) {
+            <div class="budget-line">
+              <div>
+                <b>{{ line.label }}</b>
+                <small>{{ basisLabel(line.basis) }} — {{ line.detail }}</small>
+              </div>
+              <span>Rs {{ line.amount | number }}</span>
+            </div>
+          }
+          <div class="budget-line total">
+            <div><b>Kul estimated kharcha</b>
+              <small>{{ p.budget.nights }} raat · {{ p.budget.rooms }} kamra</small></div>
+            <span>Rs {{ p.budget.total | number }}</span>
+          </div>
+        </div>
+
+        <div class="comparison">
+          <h3>Stay level ka muqabla</h3>
+          <div class="comparison-grid">
+            @for (level of comparisonLevels; track level) {
+              <button type="button" class="level-card"
+                      [class.on]="p.budget.level === level"
+                      (click)="chooseLevel(level)">
+                <span>{{ levelLabel(level) }}</span>
+                <b>Rs {{ p.comparison[level].total | number }}</b>
+                <small>per shakhs Rs {{ p.comparison[level].per_person | number }}</small>
+                @if (p.budget.level === level) { <em>Chuna hua</em> }
+              </button>
+            }
+          </div>
+          <p class="basis-note">Level dabane se plan usi level par dobara ban jata hai.</p>
+        </div>
+
+        <ul class="assumptions">
+          @for (note of p.assumptions; track note) {
+            <li>{{ note }}</li>
+          }
+        </ul>
+
+        @if (!sharedView()) {
+          <div class="plan-actions no-print">
+            @if (currentUser()) {
+              @if (!savedTripId()) {
+                <button type="button" class="btn" [disabled]="saving()" (click)="saveTrip()">
+                  {{ saving() ? 'Save ho raha hai…' : 'Plan save karein' }}
+                </button>
+              } @else {
+                <span class="saved-note">✓ Plan save hai</span>
+                @if (!shareToken()) {
+                  <button type="button" class="btn outline" [disabled]="saving()" (click)="shareTrip()">
+                    Share link banao
+                  </button>
+                }
+              }
+            } @else {
+              <a class="btn" routerLink="/login">Login karke plan save karein</a>
+            }
+            <button type="button" class="btn outline" (click)="printPlan()">Print / PDF</button>
+            <a class="btn outline" [routerLink]="['/destinations', p.destination.slug]">
+              {{ p.destination.name }} ka page
+            </a>
+          </div>
+          @if (shareUrl()) {
+            <div class="share-row no-print">
+              <input type="text" readonly [value]="shareUrl()" (click)="$any($event.target).select()">
+              <button type="button" class="btn small" (click)="copyShareLink()">Copy</button>
+            </div>
+          }
+          @if (saveMessage()) {
+            <p class="save-message no-print">{{ saveMessage() }}</p>
+          }
+        }
+      </article>
+    }
+  </div>
+</div>

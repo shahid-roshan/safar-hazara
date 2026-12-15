@@ -1,0 +1,326 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/account">Account</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <span>{{ currentUser()?.name || 'Transport Operator' }}</span>
+    <button type="button" class="ask as-button" (click)="logout()">Logout</button>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="eyebrow">Transport operator panel</div>
+    <h1>Meri gaari,<br><em>meri requests</em></h1>
+    <p>
+      Yahan sirf aap ka profile hai. Naya profile admin ki verification
+      ke baad public directory mein aata hai. Request confirm karna aap
+      ka faisla hai — kiraya musafir safar par dega.
+    </p>
+    @if (pendingCount()) {
+      <p class="pending-note">{{ pendingCount() }} transport request(s) jawab ki muntazir hain.</p>
+    }
+  </div>
+</section>
+
+<div class="wrap body">
+  @if (notice()) { <p class="notice">{{ notice() }}</p> }
+  @if (errorMessage()) { <p class="form-error">{{ errorMessage() }}</p> }
+
+  <div class="section-head">
+    <h2>Mera profile</h2>
+    <button type="button" class="btn small" (click)="newOperator()">+ Naya profile jodein</button>
+  </div>
+
+  @if (showOperatorForm()) {
+    <form id="operator-form" class="panel form-grid" [formGroup]="operatorForm" (ngSubmit)="saveOperator()">
+      <h3>{{ editingOperator() === null ? 'Naya operator profile' : 'Profile badlein' }}</h3>
+      <div class="field">
+        <label for="op-name">Business / profile ka naam</label>
+        <input id="op-name" type="text" formControlName="name" placeholder="Masalan Naran Jeep Service">
+      </div>
+      <div class="field">
+        <label for="op-driver">Driver ka naam</label>
+        <input id="op-driver" type="text" formControlName="driver_name">
+      </div>
+      <div class="field">
+        <label for="op-service">Service</label>
+        <select id="op-service" formControlName="service_type">
+          @for (option of serviceOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="op-vehicle">Gaari ki qisam</label>
+        <select id="op-vehicle" formControlName="vehicle_type">
+          @for (option of vehicleOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="op-model">Gaari ka model</label>
+        <input id="op-model" type="text" formControlName="vehicle_model" placeholder="Masalan Toyota Land Cruiser">
+      </div>
+      <div class="field">
+        <label for="op-seats">Seats (gunjaish)</label>
+        <input id="op-seats" type="number" formControlName="seats_capacity" min="1" max="60">
+      </div>
+      <div class="field">
+        <label for="op-base-place">Base jagah</label>
+        <input id="op-base-place" type="text" formControlName="base_place" placeholder="Masalan Naran bazaar">
+      </div>
+      <div class="field">
+        <label for="op-base-destination">Base destination (agar list mein hai)</label>
+        <select id="op-base-destination" formControlName="base_destination_id">
+          <option [ngValue]="null">List mein nahi / baad mein</option>
+          @for (place of destinations(); track place.id) {
+            <option [ngValue]="place.id">{{ place.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="op-phone">Phone</label>
+        <input id="op-phone" type="tel" formControlName="phone" placeholder="03xx-xxxxxxx">
+      </div>
+      <div class="field">
+        <label for="op-whatsapp">WhatsApp</label>
+        <input id="op-whatsapp" type="tel" formControlName="whatsapp" placeholder="+92 3xx xxxxxxx">
+      </div>
+      <div class="field wide">
+        <label for="op-areas">Kin ilaqon mein jate hain (comma se alag)</label>
+        <input id="op-areas" type="text" formControlName="service_areas"
+               placeholder="Naran, Lake Saif-ul-Malook, Babusar Top">
+      </div>
+      <div class="field wide">
+        <label for="op-description">Tafseel</label>
+        <textarea id="op-description" rows="3" formControlName="description"
+                  placeholder="Gaari, tajurba aur khaas baatein saade alfaaz mein."></textarea>
+      </div>
+      <div class="actions wide">
+        <button type="submit" class="btn small" [disabled]="savingOperator()">
+          {{ savingOperator() ? 'Save ho raha hai…' : 'Profile save karein' }}
+        </button>
+        <button type="button" class="btn small ghost" (click)="cancelOperatorForm()">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="state-note">Profile load ho raha hai…</p>
+  } @else if (operators().length === 0 && !showOperatorForm()) {
+    <div class="empty">
+      <h3>Abhi koi profile nahi hai</h3>
+      <p>
+        Apna profile jodein — gaari, base jagah aur raston ke takreeban
+        kiraye. Admin verify karke publish karega, phir tourist aap ko
+        directory mein dekh kar request bhej sakenge.
+      </p>
+      <p style="margin-top:18px">
+        <button type="button" class="btn" (click)="newOperator()">Profile banayein</button>
+      </p>
+    </div>
+  } @else {
+    @for (operator of operators(); track operator.id) {
+      <article class="panel">
+        <div class="hotel-head">
+          <div>
+            <h3>{{ operator.name }}</h3>
+            <div class="meta">
+              {{ serviceLabel(operator) }} · {{ vehicleLabel(operator) }}
+              @if (operator.vehicle_model) { · {{ operator.vehicle_model }} }
+              · {{ operator.seats_capacity }} seats · Base: {{ operator.base_place }}
+              @if (operator.status === 'published') {
+                · <a [routerLink]="['/transport', operator.id]">Public profile dekhein</a>
+              }
+            </div>
+            <div class="badges">
+              @if (operator.verification_status === 'verified') {
+                <span class="badge verified">✓ Verified</span>
+              } @else if (operator.verification_status === 'pending') {
+                <span class="badge pending">Verification baaki hai</span>
+              } @else {
+                <span class="badge">Unverified</span>
+              }
+              <span class="badge">{{ operator.status === 'published' ? 'Public site par hai' : 'Draft — public nahi' }}</span>
+            </div>
+          </div>
+          <div class="hotel-actions">
+            <button type="button" class="btn small outline" (click)="editOperator(operator)">Badlein</button>
+            <button type="button" class="btn small ghost" (click)="newFare(operator)">+ Fare jodein</button>
+            <button type="button" class="btn small danger" (click)="deleteOperator(operator)">Delete</button>
+          </div>
+        </div>
+
+        <div class="rooms">
+          @if (operator.fares.length === 0) {
+            <p class="muted" style="padding-top:14px">
+              Abhi koi fare nahi lagaya. Raston ke takreeban kiraye lagayein
+              taake tourist ko pehle se andaza ho.
+            </p>
+          }
+          @for (fare of operator.fares; track fare.id) {
+            <div class="room-row">
+              <div>
+                <b>{{ fare.from_place }} → {{ fare.to_place }}</b>
+                <small>
+                  {{ fareText(fare) }} · indicative
+                  @if (fare.status !== 'published') { · draft }
+                  @if (fare.season_note) { · {{ fare.season_note }} }
+                </small>
+              </div>
+              <div class="room-actions">
+                <button type="button" class="btn small ghost" (click)="editFare(operator, fare)">Badlein</button>
+                <button type="button" class="btn small ghost danger-text" (click)="deleteFare(operator, fare)">Delete</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (fareOperatorId() === operator.id) {
+          <form class="room-form form-grid" [formGroup]="fareForm" (ngSubmit)="saveFare()">
+            <h4>{{ editingFare() === null ? 'Naya fare' : 'Fare badlein' }}</h4>
+            <div class="field">
+              <label for="fare-from">Kahan se</label>
+              <input id="fare-from" type="text" formControlName="from_place">
+            </div>
+            <div class="field">
+              <label for="fare-to">Kahan tak</label>
+              <input id="fare-to" type="text" formControlName="to_place">
+            </div>
+            <div class="field">
+              <label for="fare-min">Kam kiraya (Rs, ikhtiyari)</label>
+              <input id="fare-min" type="number" formControlName="fare_min" min="0">
+            </div>
+            <div class="field">
+              <label for="fare-max">Zyada kiraya (Rs, ikhtiyari)</label>
+              <input id="fare-max" type="number" formControlName="fare_max" min="0">
+            </div>
+            <div class="field">
+              <label for="fare-type">Kiraya kis hisaab se</label>
+              <select id="fare-type" formControlName="fare_type">
+                @for (option of fareTypeOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="fare-vehicle">Gaari (ikhtiyari)</label>
+              <select id="fare-vehicle" formControlName="vehicle_type">
+                <option value="">Wahi gaari jo profile par hai</option>
+                @for (option of vehicleOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="fare-from-dest">Shuruaat destination (agar list mein hai)</label>
+              <select id="fare-from-dest" formControlName="from_destination_id">
+                <option [ngValue]="null">List mein nahi</option>
+                @for (place of destinations(); track place.id) {
+                  <option [ngValue]="place.id">{{ place.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="fare-to-dest">Manzil destination (agar list mein hai)</label>
+              <select id="fare-to-dest" formControlName="to_destination_id">
+                <option [ngValue]="null">List mein nahi</option>
+                @for (place of destinations(); track place.id) {
+                  <option [ngValue]="place.id">{{ place.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="fare-season">Season note</label>
+              <input id="fare-season" type="text" formControlName="season_note"
+                     placeholder="Masalan June se September">
+            </div>
+            <div class="field">
+              <label for="fare-status">Halat</label>
+              <select id="fare-status" formControlName="status">
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
+            <div class="field wide">
+              <label for="fare-note">Note (ikhtiyari)</label>
+              <input id="fare-note" type="text" formControlName="note"
+                     placeholder="Masalan wapsi ka intezaar shamil hai">
+            </div>
+            <div class="actions wide">
+              <button type="submit" class="btn small" [disabled]="savingFare()">
+                {{ savingFare() ? 'Save ho raha hai…' : 'Fare save karein' }}
+              </button>
+              <button type="button" class="btn small ghost" (click)="cancelFareForm()">Cancel</button>
+            </div>
+          </form>
+        }
+      </article>
+    }
+  }
+
+  <div class="section-head">
+    <h2>Aayi hui requests</h2>
+    <select class="filter-select" [value]="requestFilter()" (change)="onRequestFilter($event)"
+            aria-label="Request ki halat">
+      <option value="">Saari requests</option>
+      <option value="pending">Pending</option>
+      <option value="confirmed">Confirmed</option>
+      <option value="rejected">Rejected</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+  </div>
+
+  @if (requests().length === 0) {
+    <div class="empty">
+      <h3>Abhi koi request nahi aayi</h3>
+      <p>Tourist aap ke profile se request bheje to yahan nazar aayegi.</p>
+    </div>
+  } @else {
+    @for (req of requests(); track req.id) {
+      <article class="panel booking">
+        <div class="booking-main">
+          <div class="booking-top">
+            <b>{{ req.from_place }} → {{ req.to_place }}</b>
+            <span class="pill" [class]="req.status"><i></i>{{ statusLabel(req.status) }}</span>
+          </div>
+          <div class="meta">
+            {{ req.guest_name }} · <a [href]="'tel:' + req.guest_phone">{{ req.guest_phone }}</a>
+            · {{ req.travel_date | date: 'd MMM yyyy' }} · {{ req.passengers }} musafir
+            @if (req.operator_name) { · {{ req.operator_name }} }
+          </div>
+          @if (req.fare_estimate_min !== null || req.fare_estimate_max !== null) {
+            <div class="meta">Takreeban kiraya: {{ estimateText(req) }} (indicative)</div>
+          }
+          @if (req.message) { <p class="message">“{{ req.message }}”</p> }
+          @if (req.capacity_note) { <p class="capacity">{{ req.capacity_note }}</p> }
+          @if (req.decision_note) { <div class="meta">Aap ka note: {{ req.decision_note }}</div> }
+        </div>
+        @if (req.status === 'pending') {
+          <div class="booking-actions">
+            <button type="button" class="btn small" [disabled]="deciding() === req.id"
+                    (click)="decide(req, 'confirmed')">Confirm karein</button>
+            <button type="button" class="btn small outline" [disabled]="deciding() === req.id"
+                    (click)="decide(req, 'rejected')">Reject</button>
+          </div>
+        } @else if (req.status === 'confirmed') {
+          <div class="booking-actions">
+            <button type="button" class="btn small ghost" [disabled]="deciding() === req.id"
+                    (click)="decide(req, 'cancelled')">Cancel karein</button>
+          </div>
+        }
+      </article>
+    }
+  }
+</div>

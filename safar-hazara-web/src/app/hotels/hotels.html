@@ -1,0 +1,164 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels" class="on">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="eyebrow">Stay</div>
+    <h1>Hotels, <em>verified listings</em><br>ke saath</h1>
+    <p>
+      Hazara ke asal hotels, guest houses aur huts. Verified badge ka matlab
+      hai listing ki maujoodgi confirm hai. Qeematein indicative hain
+      (takreeban) — pakki qeemat aur kamra hotel booking request par
+      confirm karega, payment hotel par hogi.
+    </p>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="filters">
+    <div class="field grow">
+      <label for="hotel-search">Search</label>
+      <input id="hotel-search" type="search" placeholder="Hotel ka naam ya sahulat…"
+             [value]="search()" (input)="onSearch($event)">
+    </div>
+    <div class="field">
+      <label for="hotel-destination">Jagah</label>
+      <select id="hotel-destination" [value]="destination()" (change)="onDestination($event)">
+        <option value="">Saari jaghein</option>
+        @for (place of destinations(); track place.id) {
+          <option [value]="place.slug" [selected]="place.slug === destination()">{{ place.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="hotel-district">District</label>
+      <select id="hotel-district" [value]="district()" (change)="onDistrict($event)">
+        <option value="">Saare districts</option>
+        @for (d of districts(); track d.slug) {
+          <option [value]="d.slug" [selected]="d.slug === district()">{{ d.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="hotel-type">Type</label>
+      <select id="hotel-type" [value]="hotelType()" (change)="onType($event)">
+        <option value="">Sab types</option>
+        @for (option of typeOptions; track option.value) {
+          <option [value]="option.value" [selected]="option.value === hotelType()">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="hotel-price">Qeemat (per night)</label>
+      <select id="hotel-price" [value]="maxPrice()" (change)="onMaxPrice($event)">
+        <option value="">Koi hadh nahi</option>
+        <option value="5000">Rs 5,000 tak</option>
+        <option value="8000">Rs 8,000 tak</option>
+        <option value="12000">Rs 12,000 tak</option>
+        <option value="20000">Rs 20,000 tak</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="hotel-sort">Tartib</label>
+      <select id="hotel-sort" [value]="sort()" (change)="onSort($event)">
+        <option value="recommended">Recommended</option>
+        <option value="price_low">Qeemat: kam se zyada</option>
+        <option value="price_high">Qeemat: zyada se kam</option>
+        <option value="name">Naam</option>
+      </select>
+    </div>
+    <label class="check">
+      <input type="checkbox" [checked]="verifiedOnly()" (change)="onVerified($event)">
+      Sirf verified
+    </label>
+  </div>
+
+  @if (loading()) {
+    <p class="state-note">Hotels load ho rahe hain…</p>
+  } @else if (errorMessage()) {
+    <p class="state-note">{{ errorMessage() }}
+      <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
+  } @else if (hotels().length === 0) {
+    <div class="empty">
+      <h2>Is filter par koi hotel nahi mila</h2>
+      <p>Filter badal kar dekhein, ya saare hotels wapas laayein.</p>
+      <button type="button" class="btn outline" (click)="clearFilters()">Filters saaf karein</button>
+    </div>
+  } @else {
+    <p class="count">{{ total() }} hotels milay</p>
+    <div class="grid">
+      @for (hotel of hotels(); track hotel.id) {
+        <article class="card">
+          <a class="ph" [routerLink]="['/hotels', hotel.id]">
+            <img [src]="imageFor(hotel)" [alt]="hotel.name" width="800" height="600" loading="lazy" decoding="async">
+            @if (hotel.is_verified) {
+              <span class="badge verified on-photo">✓ Verified listing</span>
+            }
+          </a>
+          <div class="body">
+            <div class="badges">
+              <span class="badge type">{{ typeLabel(hotel) }}</span>
+              @if (hotel.star_category) {
+                <span class="badge">{{ hotel.star_category }}-star</span>
+              }
+            </div>
+            <h2><a [routerLink]="['/hotels', hotel.id]">{{ hotel.name }}</a></h2>
+            <div class="loc">{{ locationFor(hotel) }} · {{ ratingFor(hotel) }}</div>
+            @if (hotel.description) {
+              <p class="desc">{{ hotel.description }}</p>
+            }
+            @if (servicesList(hotel).length) {
+              <div class="fac">
+                @for (service of servicesList(hotel); track service) {
+                  <span>{{ service }}</span>
+                }
+              </div>
+            }
+            <div class="foot">
+              <div class="price">
+                <b>Rs {{ hotel.price_min | number }}</b>
+                <small>per night se · indicative, Rs {{ hotel.price_max | number }} tak</small>
+              </div>
+              <a class="btn small" [routerLink]="['/hotels', hotel.id]">Request booking</a>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <section class="how">
+    <h2>Booking request kaise kaam karti hai</h2>
+    <div class="steps">
+      <div class="step"><b>1</b><h4>Request bhejein</h4>
+        <p>Hotel chunein, tareekhein aur mehman likhein. Advance payment nahi hai.</p></div>
+      <div class="step"><b>2</b><h4>Hotel confirm karega</h4>
+        <p>Hotel kamra aur pakki qeemat confirm karke jawab dega. Tab tak booking pakki nahi.</p></div>
+      <div class="step"><b>3</b><h4>Payment hotel par</h4>
+        <p>Paisa hotel pahunchnay par dein. Platform abhi payment nahi leta.</p></div>
+    </div>
+  </section>
+</div>

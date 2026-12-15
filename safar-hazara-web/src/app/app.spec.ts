@@ -15,10 +15,12 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should show the site name', async () => {
+  it('public pages apni final nav khud laate hain, purani shell nahi', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.logo-mark')?.textContent).toContain('Safar');
+    // Root par bare layout hai: sirf router-outlet, legacy topbar nahi.
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
+    expect(compiled.querySelector('.legacy-shell')).toBeFalsy();
   });
 });

@@ -1,49 +1,96 @@
-<section class="hero">
-  <p class="hero-top">— EXPLORE • RELAX • DISCOVER —</p>
-  <h1 class="hero-title">Safar <span class="gold">Hazara</span></h1>
-  <p class="hero-tag">A Journey Through Nature's Paradise</p>
-  <button class="explore-now" type="button" (click)="scrollToList()">Explore Destinations →</button>
-</section>
-
-<div class="search-wrap">
-  <div class="search-bar">
-    <input
-      type="text"
-      placeholder="Search destinations..."
-      aria-label="Search destinations"
-      (input)="onSearch($event)"
-      (keydown.enter)="scrollToList()"
-    />
-    <button type="button" (click)="scrollToList()">Search →</button>
-  </div>
-</div>
-
-<section class="dest-head" id="destinations">
-  <h2>Destinations</h2>
-  @if (!loading() && !errorMessage()) {
-    <p>Showing {{ filtered().length }} of {{ destinations().length }} places</p>
-  }
-</section>
-
-<section class="cards">
-  @if (loading()) {
-    <p class="empty">Loading...</p>
-  } @else if (errorMessage()) {
-    <p class="empty">{{ errorMessage() }}</p>
-  } @else {
-    @for (d of filtered(); track d.id) {
-      <a class="card" [routerLink]="['/destinations', d.slug]">
-        <img [src]="d.image_url" [alt]="d.name" />
-        <div class="card-text">
-          <h3>📍 {{ d.name }}</h3>
-          @if (d.best_season) {
-            <p>Best time: {{ d.best_season }}</p>
-          }
-        </div>
-        <span class="card-arrow">View →</span>
-      </a>
-    } @empty {
-      <p class="empty">No destination found. Try another name.</p>
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar&nbsp;<small>Hazara</small>
+  </a>
+  <nav>
+    <a class="on" routerLink="/destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
     }
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Explore Hazara</div>
+      <h1>Destinations</h1>
+      <p>
+        Galiyat ke pine forests se Babusar ki chhat tak — har jagah ki
+        asal maloomat, verified road status aur musafiron ke reviews.
+      </p>
+    </div>
+    <div class="tools">
+      <input
+        type="search"
+        placeholder="Jagah search karein…"
+        aria-label="Search destinations"
+        [value]="searchText()"
+        (input)="onSearch($event)"
+      />
+      <select
+        aria-label="Filter by district"
+        [value]="activeDistrict()"
+        (change)="activeDistrict.set($any($event.target).value)"
+      >
+        <option value="all">Saare districts</option>
+        @for (district of districts(); track district.slug) {
+          <option [value]="district.slug">{{ district.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (!loading() && !errorMessage()) {
+    <p class="count">{{ filtered().length }} of {{ destinations().length }} places</p>
   }
-</section>
+
+  @if (loading()) {
+    <p class="state-note">Jagahen load ho rahi hain…</p>
+  } @else if (errorMessage()) {
+    <p class="state-note error">{{ errorMessage() }}</p>
+  } @else {
+    <section class="cards">
+      @for (d of filtered(); track d.id) {
+        <article class="card">
+          <a class="card-link" [routerLink]="['/destinations', d.slug]">
+            <div class="ph">
+              <img
+                [src]="d.image_url || '/hero.jpg'"
+                [alt]="d.name"
+                width="800" height="600" loading="lazy" decoding="async"
+              />
+            </div>
+            <h3>{{ d.name }} <span>{{ ratingFor(d) }}</span></h3>
+            <p>{{ metaFor(d) }}</p>
+          </a>
+          <app-favourite-button [destinationId]="d.id" />
+        </article>
+      } @empty {
+        <p class="state-note">Is naam ki koi jagah nahi mili. Dusra naam try karein.</p>
+      }
+    </section>
+  }
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-in">
+    <a class="logo light" routerLink="/">Safar&nbsp;<small>Hazara</small></a>
+    <p>Explore, plan, travel safely — Hazara Division, Khyber Pakhtunkhwa.</p>
+    <a class="back" routerLink="/">← Back to home</a>
+  </div>
+</footer>

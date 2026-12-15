@@ -1,0 +1,620 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { Destination, DestinationApi } from '../destinations/destination-api';
+import { HOTEL_TYPE_LABELS, Hotel } from '../hotels/hotel-api';
+import { HomeApi } from './home-api';
+import {
+  TransportApi,
+  TransportFare,
+  VEHICLE_TYPE_LABELS,
+  fareLabel,
+} from '../transport/transport-api';
+import { AuthApi } from '../auth/auth-api';
+import {
+  CurrentRoadStatus,
+  ROAD_STATUS_LABELS,
+  RoadApi,
+  RoadRoute,
+  RoadSegment,
+  VEHICLE_LABELS,
+  travelTime,
+  verifiedAgo,
+} from '../roads/road-api';
+import { Reveal } from './reveal';
+import { PlannerApi, TripPlan } from '../planner/planner-api';
+import { AdvisoryCard } from '../assistance/advisory-card';
+import { CommunityApi, ratingLabel } from '../community/community-api';
+import { NotificationBell } from '../community/notification-bell';
+import {
+  Advisory,
+  AssistanceApi,
+  EmergencyContact,
+  SEVERITY_LABELS,
+} from '../assistance/assistance-api';
+
+interface Category {
+  key: string;
+  label: string;
+  icon: string;
+}
+
+// Card par woh label jo backend mein nahi hain (best months, price label).
+// District, category, bulandi aur rating asal API se aati hain — rating
+// Module 8 ke baad asal reviews se banti hai, farzi sitaare nahi hain.
+// Baaki label slug ke hisaab se yahan hain taake design adhoora na lage.
+interface CardExtras {
+  categories: string[];
+  badge?: string;
+  meta: string;
+  months: boolean[];
+  bestTime: string;
+  priceLabel: string;
+  image: string;
+}
+
+const MONTHS = (from: number, to: number): boolean[] =>
+  Array.from({ length: 12 }, (_, i) => i + 1 >= from && i + 1 <= to);
+
+const EXTRAS: { match: string; extras: CardExtras }[] = [
+  {
+    match: 'saif',
+    extras: {
+      categories: ['lakes', 'family', 'jeep'],
+      badge: 'Guest favourite',
+      meta: 'Near Naran · Jeep required',
+      months: MONTHS(6, 9),
+      bestTime: 'Jun – Sep',
+      priceLabel: 'Jeep Rs 6,500 return',
+      image: '/saif.jpg',
+    },
+  },
+  {
+    match: 'dudipatsar',
+    extras: {
+      categories: ['lakes', 'camping'],
+      meta: 'Kaghan Valley · 2-day trek',
+      months: MONTHS(6, 9),
+      bestTime: 'Jun – Sep',
+      priceLabel: 'Guided trek Rs 15,000',
+      image: '/dudipatsar.jpg',
+    },
+  },
+  {
+    match: 'ansoo',
+    extras: {
+      categories: ['lakes', 'camping'],
+      meta: 'Near Saif-ul-Malook · Trek',
+      months: MONTHS(6, 9),
+      bestTime: 'Jun – Sep',
+      priceLabel: 'Guided trek Rs 12,000',
+      image: '/ansoo.jpg',
+    },
+  },
+  {
+    match: 'babusar',
+    extras: {
+      categories: ['passes', 'jeep'],
+      meta: 'Kaghan Valley · 4,173 m',
+      months: MONTHS(6, 9),
+      bestTime: 'Jun – Sep',
+      priceLabel: 'Jeep tour Rs 9,000',
+      image: '/babusar.jpg',
+    },
+  },
+  {
+    match: 'shogran',
+    extras: {
+      categories: ['meadows', 'family', 'jeep'],
+      meta: 'Meadows above the clouds',
+      months: MONTHS(1, 12),
+      bestTime: 'Year round',
+      priceLabel: 'Hotels from Rs 3,800 / night',
+      image: '/shogran.jpg',
+    },
+  },
+  {
+    match: 'manoor',
+    extras: {
+      categories: ['valleys', 'camping', 'family'],
+      badge: 'Hidden gem',
+      meta: 'Tehsil Balakot · Waterfalls',
+      months: MONTHS(4, 10),
+      bestTime: 'Apr – Oct',
+      priceLabel: 'Hotels from Rs 3,000 / night',
+      image: '/manoor.jpg',
+    },
+  },
+  {
+    match: 'nathia',
+    extras: {
+      categories: ['valleys', 'family', 'snow'],
+      meta: 'Galiyat · District Abbottabad',
+      months: MONTHS(1, 12),
+      bestTime: 'Year round',
+      priceLabel: 'Hotels from Rs 5,200 / night',
+      image: '/nathia.jpg',
+    },
+  },
+  {
+    match: 'ayubia',
+    extras: {
+      categories: ['valleys', 'family', 'snow'],
+      meta: 'Galiyat · Chairlift & pipeline walk',
+      months: MONTHS(1, 12),
+      bestTime: 'Year round',
+      priceLabel: 'Chairlift Rs 600',
+      image: '/ayubia.jpg',
+    },
+  },
+  {
+    match: 'thandiani',
+    extras: {
+      categories: ['meadows', 'snow', 'family'],
+      meta: 'Near Abbottabad · Snow views',
+      months: MONTHS(1, 12),
+      bestTime: 'Year round',
+      priceLabel: 'Hotels from Rs 2,800 / night',
+      image: '/thandiani.jpg',
+    },
+  },
+  {
+    match: 'kaghan',
+    extras: {
+      categories: ['valleys', 'family'],
+      meta: 'Kaghan Valley · Kunhar River',
+      months: MONTHS(5, 10),
+      bestTime: 'May – Oct',
+      priceLabel: 'Hotels from Rs 4,000 / night',
+      image: '/kaghan.jpg',
+    },
+  },
+  {
+    match: 'naran',
+    extras: {
+      categories: ['valleys', 'family', 'jeep'],
+      meta: 'Kaghan Valley · 2,409 m',
+      months: MONTHS(5, 10),
+      bestTime: 'May – Oct',
+      priceLabel: 'Hotels from Rs 4,500 / night',
+      image: '/naran.jpg',
+    },
+  },
+];
+
+const FALLBACK_EXTRAS: CardExtras = {
+  categories: ['valleys'],
+  meta: 'Hazara Division',
+  months: MONTHS(4, 10),
+  bestTime: 'Apr – Oct',
+  priceLabel: 'Hotels available',
+  image: '/hero.jpg',
+};
+
+@Component({
+  selector: 'app-home',
+  // Global design system (styles.css) ke hero/nav/footer rules isi
+  // class se homepage tak mehdood rehte hain.
+  host: { class: 'home-page' },
+  imports: [RouterLink, DecimalPipe, Reveal, AdvisoryCard, NotificationBell],
+  templateUrl: './home.html',
+  styleUrl: './home.css',
+})
+export class Home implements OnInit {
+  private destinationApi = inject(DestinationApi);
+  private homeApi = inject(HomeApi);
+  private roadApi = inject(RoadApi);
+  private auth = inject(AuthApi);
+  private transportApi = inject(TransportApi);
+  private assistanceApi = inject(AssistanceApi);
+  private plannerApi = inject(PlannerApi);
+  private community = inject(CommunityApi);
+
+  // Nav mein login ki halat: naam + Dashboard/Account, warna Log in/Register.
+  currentUser = this.auth.currentUser;
+  isAdminRole = computed(() => this.auth.isAdminRole());
+
+  logout() {
+    this.auth.logout();
+  }
+
+  destinations = signal<Destination[]>([]);
+  roadRoutes = signal<RoadRoute[]>([]);
+  roadsLoading = signal(true);
+  hotels = signal<Hotel[]>([]);
+  loading = signal(true);
+  hotelsLoading = signal(true);
+  transportFares = signal<TransportFare[]>([]);
+  faresLoading = signal(true);
+  // Module 6: asal advisories aur emergency number (API se).
+  advisories = signal<Advisory[]>([]);
+  advisoriesLoading = signal(true);
+  emergencyContacts = signal<EmergencyContact[]>([]);
+  errorMessage = signal('');
+  searchText = signal('');
+  season = signal<'summer' | 'winter'>('summer');
+  activeCategory = signal('all');
+  activeDistrict = signal('all');
+
+  // District filter ke options asal data se bante hain.
+  districts = computed(() => {
+    const seen = new Map<string, string>();
+    for (const d of this.destinations()) {
+      if (d.district) seen.set(d.district.slug, d.district.name);
+    }
+    return [...seen.entries()].map(([slug, name]) => ({ slug, name }));
+  });
+
+  categories: Category[] = [
+    { key: 'all', label: 'All places', icon: '⛰' },
+    { key: 'lakes', label: 'Lakes', icon: '💧' },
+    { key: 'valleys', label: 'Valleys', icon: '🌲' },
+    { key: 'meadows', label: 'Meadows', icon: '🌿' },
+    { key: 'passes', label: 'Passes', icon: '🏔' },
+    { key: 'family', label: 'Family', icon: '👨‍👩‍👧' },
+    { key: 'camping', label: 'Camping', icon: '⛺' },
+    { key: 'jeep', label: 'Jeep tours', icon: '🚙' },
+    { key: 'snow', label: 'Snow', icon: '❄' },
+  ];
+
+  filteredDestinations = computed(() => {
+    const text = this.searchText().trim().toLowerCase();
+    const cat = this.activeCategory();
+    const district = this.activeDistrict();
+    return this.destinations().filter((d) => {
+      const matchesText = !text || d.name.toLowerCase().includes(text);
+      const matchesDistrict = district === 'all' || d.district?.slug === district;
+      return matchesText && matchesDistrict && this.matchesCategory(d, cat);
+    });
+  });
+
+  // Lakes/Valleys/Passes/Family asal API fields se check hote hain;
+  // Meadows/Camping/Jeep/Snow tajurbe wale label hain, woh abhi card
+  // extras se aate hain.
+  private matchesCategory(d: Destination, cat: string): boolean {
+    switch (cat) {
+      case 'all':
+        return true;
+      case 'lakes':
+        return d.category === 'lake';
+      case 'valleys':
+        return d.category === 'valley' || d.category === 'town';
+      case 'passes':
+        return d.category === 'pass';
+      case 'family':
+        return d.family_suitable === true;
+      default:
+        return this.extrasFor(d).categories.includes(cat);
+    }
+  }
+
+  // ---------- Road board (asal verified data, Module 3) ----------
+  // Board par Mansehra -> Babusar Top wala route dikhta hai; status sirf
+  // moderator ki verified taaza report se aata hai, warna saaf unknown.
+  boardRoute = computed(
+    () =>
+      this.roadRoutes().find((r) => r.slug === 'mansehra-babusar-top') ??
+      this.roadRoutes()[0] ??
+      null,
+  );
+
+  boardStations = computed(() => {
+    const route = this.boardRoute();
+    if (!route || route.segments.length === 0) return [];
+    const stations = [
+      { name: route.segments[0].from_place, altitude: route.segments[0].altitude_from_m },
+    ];
+    for (const segment of route.segments) {
+      stations.push({ name: segment.to_place, altitude: segment.altitude_to_m });
+    }
+    return stations;
+  });
+
+  // Ticker asal data se banta hai: pehle active advisories (khatra
+  // sab se pehle), phir verified road status. Farzi temperature ya
+  // "live weather" kahin nahi — jo elaan hai wohi hai.
+  tickerAdvisories = computed(() => this.advisories().slice(0, 2));
+
+  severityLabel(advisory: Advisory): string {
+    return SEVERITY_LABELS[advisory.severity];
+  }
+
+  // Homepage par pehli 3 active advisories; baaki /advisories page par.
+  featuredAdvisories = computed(() => this.advisories().slice(0, 3));
+
+  // Emergency band ke number asal directory se; API na mile to sirf
+  // mashhoor qaumi number rehte hain (yehi seed bhi hai).
+  emergencyNums = computed(() => {
+    const fromApi = this.emergencyContacts()
+      .filter((c) => !c.district && !c.destination)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .slice(0, 3)
+      .map((c) => ({ phone: c.phone, label: c.name }));
+    if (fromApi.length) return fromApi;
+    return [
+      { phone: '1422', label: 'KP Tourist Helpline' },
+      { phone: '130', label: 'Motorway Police' },
+      { phone: '1122', label: 'Rescue' },
+    ];
+  });
+
+  tickerItems = computed(() => {
+    const items: { place: string; text: string; status: CurrentRoadStatus }[] = [];
+    const wanted: [string, string][] = [
+      ['mansehra-babusar-top', 'Naran'],
+      ['mansehra-babusar-top', 'Babusar Top'],
+      ['naran-saif-ul-malook', 'Lake Saif-ul-Malook'],
+      ['abbottabad-galiyat', 'Nathia Gali'],
+    ];
+    for (const [slug, place] of wanted) {
+      const route = this.roadRoutes().find((r) => r.slug === slug);
+      const segment = route?.segments.find((seg) => seg.to_place === place);
+      if (segment) {
+        items.push({
+          place,
+          status: segment.current_status,
+          text:
+            segment.current_status === 'unknown'
+              ? segment.stale
+                ? 'Verified khabar purani hai'
+                : 'Verified report nahi aayi'
+              : ROAD_STATUS_LABELS[segment.current_status],
+        });
+      }
+    }
+    return items;
+  });
+
+  routeOverall(slug: string): CurrentRoadStatus {
+    return this.roadRoutes().find((r) => r.slug === slug)?.overall_status ?? 'unknown';
+  }
+
+  statusLabel(status: CurrentRoadStatus): string {
+    return ROAD_STATUS_LABELS[status];
+  }
+
+  segmentSubLabel(segment: RoadSegment): string {
+    const parts = [VEHICLE_LABELS[segment.vehicle_suitability]];
+    const time = travelTime(segment.travel_minutes);
+    if (time) parts.push(time);
+    if (segment.current_status !== 'unknown') {
+      parts.push(verifiedAgo(segment.last_verified_at));
+    } else if (segment.stale) {
+      parts.push('khabar purani hai');
+    }
+    return parts.join(' · ');
+  }
+
+  boardUpdatedLabel = computed(() => {
+    const route = this.boardRoute();
+    const times = (route?.segments ?? [])
+      .map((s) => s.last_verified_at)
+      .filter((t): t is string => !!t)
+      .sort();
+    if (times.length === 0) return 'Abhi tak koi verified report nahi';
+    return verifiedAgo(times[times.length - 1]);
+  });
+
+  // Homepage par verified listings pehle (backend recommended tartib
+  // deta hai); pehle 6 dikhte hain, baaki /hotels page par.
+  featuredHotels = computed(() => this.hotels().slice(0, 6));
+
+  // Homepage par fare guide ke pehle 4 raste (asal API se); baaki
+  // /transport page par. Kiraye indicative hain, card par likha hai.
+  featuredFares = computed(() => this.transportFares().slice(0, 4));
+
+  fareTextFor(fare: TransportFare): string {
+    return fareLabel(fare);
+  }
+
+  fareVehicleFor(fare: TransportFare): string {
+    return fare.vehicle_type ? VEHICLE_TYPE_LABELS[fare.vehicle_type] : '';
+  }
+
+  // Planner inputs — quick version. Poora plan /planner page par hai;
+  // yahan bhi hisaab backend ke asal engine se hi aata hai.
+  planFrom = signal('Mansehra');
+  planDestination = signal('naran');
+  planDays = signal(3);
+  planTravellers = signal(4);
+  planBudget = signal(100000);
+  quickPlan = signal<TripPlan | null>(null);
+  quickPlanning = signal(false);
+  quickPlanError = signal('');
+
+  ngOnInit() {
+    this.community.ensureFavouritesLoaded();
+    this.buildPlan(false);
+    this.destinationApi.getDestinations().subscribe({
+      next: (data) => {
+        this.destinations.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.errorMessage.set('Destinations load nahi hue. Thodi der baad dobara koshish karein.');
+        this.loading.set(false);
+      },
+    });
+    this.roadApi.getRoutes().subscribe({
+      next: (data) => {
+        this.roadRoutes.set(data);
+        this.roadsLoading.set(false);
+      },
+      error: () => this.roadsLoading.set(false),
+    });
+    this.homeApi.getAllHotels().subscribe({
+      next: (data) => {
+        this.hotels.set(data);
+        this.hotelsLoading.set(false);
+      },
+      error: () => this.hotelsLoading.set(false),
+    });
+    this.transportApi.fareGuide().subscribe({
+      next: (data) => {
+        this.transportFares.set(data);
+        this.faresLoading.set(false);
+      },
+      error: () => this.faresLoading.set(false),
+    });
+    this.assistanceApi.advisories().subscribe({
+      next: (data) => {
+        this.advisories.set(data);
+        this.advisoriesLoading.set(false);
+      },
+      error: () => this.advisoriesLoading.set(false),
+    });
+    this.assistanceApi.emergencyContacts().subscribe({
+      next: (data) => this.emergencyContacts.set(data),
+      error: () => this.emergencyContacts.set([]),
+    });
+  }
+
+  onSearch(event: Event) {
+    this.searchText.set((event.target as HTMLInputElement).value);
+  }
+
+  // Dil wale button se jagah save hoti hai: login ho to account par,
+  // guest ho to isi device par — login par dono mil jate hain (Module 8).
+  isFavourite(d: Destination): boolean {
+    return this.community.isDestinationSaved(d.id);
+  }
+
+  toggleFavourite(d: Destination, event: Event) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.community.toggleDestination(d.id);
+  }
+
+  scrollToDestinations() {
+    document.getElementById('destinations')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ---------- Destination card helpers ----------
+
+  private extrasFor(d: Destination): CardExtras {
+    const key = `${d.slug} ${d.name}`.toLowerCase();
+    return EXTRAS.find((e) => key.includes(e.match))?.extras ?? FALLBACK_EXTRAS;
+  }
+
+  imageFor(d: Destination): string {
+    return d.image_url || this.extrasFor(d).image;
+  }
+
+  badgeFor(d: Destination): string | undefined {
+    return this.extrasFor(d).badge;
+  }
+
+  // Asal rating: approved reviews ka average, warna saaf khaali halat.
+  ratingFor(d: Destination): string {
+    return ratingLabel(d.rating_average, d.rating_count);
+  }
+
+  hotelRatingFor(hotel: Hotel): string {
+    return ratingLabel(hotel.rating_average, hotel.rating_count);
+  }
+
+  metaFor(d: Destination): string {
+    // Asal maloomat pehle: district, category, bulandi. Kuch na ho to
+    // purana card label.
+    const parts: string[] = [];
+    if (d.district) parts.push(`District ${d.district.name}`);
+    if (d.altitude_m) parts.push(`${d.altitude_m.toLocaleString('en-US')} m`);
+    if (d.parent) parts.push(`near ${d.parent.name}`);
+    return parts.length ? parts.join(' · ') : this.extrasFor(d).meta;
+  }
+
+  monthsFor(d: Destination): boolean[] {
+    return this.extrasFor(d).months;
+  }
+
+  bestTimeFor(d: Destination): string {
+    // API ka best_season kabhi lamba jumla hota hai; card par chhota
+    // label hi saaf lagta hai, poori tafseel detail page par hai.
+    const season = (d.best_season || '').trim();
+    return season && season.length <= 18 ? season : this.extrasFor(d).bestTime;
+  }
+
+  priceLabelFor(d: Destination): string {
+    return this.extrasFor(d).priceLabel;
+  }
+
+  // ---------- Hotel card helpers ----------
+
+  hotelImageFor(hotel: Hotel): string {
+    if (hotel.image_url) return hotel.image_url;
+    const dest = this.destinations().find((d) => d.id === hotel.destination_id);
+    return dest ? this.imageFor(dest) : '/hero.jpg';
+  }
+
+  hotelLocationFor(hotel: Hotel): string {
+    const dest = this.destinations().find((d) => d.id === hotel.destination_id);
+    return dest ? `${dest.name}, Hazara` : 'Hazara Division';
+  }
+
+  destinationSlugFor(hotel: Hotel): string {
+    return this.destinations().find((d) => d.id === hotel.destination_id)?.slug ?? 'naran';
+  }
+
+  // Asal signals hi dikhte hain: verified badge, type aur indicative
+  // qeemat. Rating/score backend mein hai hi nahi, is liye andaze ka
+  // number nahi dikhaya jata.
+  hotelTypeLabelFor(hotel: Hotel): string {
+    return HOTEL_TYPE_LABELS[hotel.hotel_type] ?? 'Hotel';
+  }
+
+  // ---------- Trip planner (quick, asal engine se) ----------
+
+  setPlanDays(event: Event) {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.planDays.set(Math.min(15, Math.max(1, value || 1)));
+  }
+
+  setPlanTravellers(event: Event) {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.planTravellers.set(Math.min(20, Math.max(1, value || 1)));
+  }
+
+  setPlanBudget(event: Event) {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.planBudget.set(Math.max(0, value || 0));
+  }
+
+  buildPlan(scroll = true) {
+    this.quickPlanning.set(true);
+    this.quickPlanError.set('');
+    this.plannerApi
+      .plan({
+        start_place: this.planFrom().trim() || 'Mansehra',
+        destination_slug: this.planDestination(),
+        days: this.planDays(),
+        adults: this.planTravellers(),
+        children: 0,
+        budget_pkr: this.planBudget() || null,
+        vehicle: 'own_car',
+        travel_type: 'family',
+        accommodation_level: 'standard',
+      })
+      .subscribe({
+        next: (plan) => {
+          this.quickPlan.set(plan);
+          this.quickPlanning.set(false);
+        },
+        error: () => {
+          this.quickPlanning.set(false);
+          this.quickPlanError.set(
+            'Plan abhi nahi ban saka. Planner page par dobara koshish karein.',
+          );
+        },
+      });
+    if (scroll) {
+      document.getElementById('planner')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  budgetLineAmount(key: string): number {
+    return (
+      this.quickPlan()?.budget.lines.find((line) => line.key === key)
+        ?.amount ?? 0
+    );
+  }
+}

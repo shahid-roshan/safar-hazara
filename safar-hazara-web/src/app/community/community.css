@@ -1,0 +1,159 @@
+/* Module 8 community hisse: bell, reviews, favourite button.
+   Rang aur andaz homepage ke design system se hi hain. */
+:host {
+  --ink: #0e2a1f;
+  --ink2: #33463b;
+  --muted: #66736a;
+  --teal: #177e6c;
+  --mint: #35c4a8;
+  --line: #e4e7e1;
+  --amber: #f5a623;
+  font-family: 'Noto Sans', Arial, sans-serif;
+  color: var(--ink);
+}
+
+/* ---------- Notification bell ---------- */
+.bell-wrap { position: relative; display: inline-flex; }
+.bell {
+  position: relative; width: 42px; height: 42px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: #fff; cursor: pointer;
+  font-size: 17px; line-height: 1;
+}
+.bell:hover { border-color: var(--teal); }
+.bell-count {
+  position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px;
+  padding: 0 5px; border-radius: 999px; background: #d64545; color: #fff;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center;
+  justify-content: center;
+}
+.bell-panel {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 60;
+  width: min(360px, calc(100vw - 32px)); background: #fff;
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(5, 22, 15, .22); padding: 14px;
+  max-height: 70vh; overflow: auto; text-align: left;
+}
+.bell-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 6px 10px;
+}
+.bell-head button {
+  border: none; background: none; color: var(--teal); font-weight: 800;
+  font-size: 12.5px; cursor: pointer;
+}
+.bell-item {
+  display: block; width: 100%; text-align: left; border: none;
+  background: #fff; border-radius: 12px; padding: 11px 12px; cursor: pointer;
+  font-family: inherit;
+}
+.bell-item:hover { background: #f4f8f5; }
+.bell-item.unread { background: #eef7f2; }
+.bell-item b { display: block; font-size: 14px; color: var(--ink); }
+.bell-item span {
+  display: block; font-size: 13px; color: var(--ink2); margin-top: 2px;
+  line-height: 1.45;
+}
+.bell-item small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+.bell-empty { font-size: 13.5px; color: var(--muted); padding: 10px 12px; line-height: 1.55; }
+.bell-all {
+  display: block; text-align: center; padding: 11px; margin-top: 6px;
+  border-top: 1px solid var(--line); color: var(--teal); font-weight: 800;
+  font-size: 13.5px; text-decoration: none;
+}
+
+/* ---------- Favourite button ---------- */
+.fav-btn {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 999px;
+  border: 1.5px solid var(--ink); background: #fff; color: var(--ink);
+  font-weight: 800; font-size: 14px; padding: 11px 22px; cursor: pointer;
+  font-family: inherit;
+}
+.fav-btn span { font-size: 17px; line-height: 1; }
+.fav-btn.saved { background: #fdecec; border-color: #d64545; color: #b02a2a; }
+
+/* ---------- Reviews ---------- */
+.reviews { padding: 64px 0 8px; }
+.reviews-head {
+  display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+.reviews .eyebrow {
+  font-size: 11.5px; font-weight: 800; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--teal);
+}
+.reviews h2 {
+  font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 34px;
+  letter-spacing: -.6px; line-height: 1.15; margin: 10px 0 0;
+}
+.reviews-score { margin-left: auto; text-align: right; }
+.reviews-score b {
+  display: block; font-family: 'Montserrat', sans-serif; font-size: 30px;
+  font-weight: 900; color: var(--ink);
+}
+.reviews-score span { font-size: 13px; color: var(--muted); }
+.review-card {
+  border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px;
+  margin-bottom: 14px; background: #fff;
+}
+.review-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.review-stars { color: var(--amber); letter-spacing: 2px; font-size: 15px; }
+.review-top small { color: var(--muted); margin-left: auto; }
+.review-card h3 { font-size: 17px; margin: 10px 0 4px; }
+.review-card p, .my-review p { color: var(--ink2); line-height: 1.65; margin: 6px 0 0; }
+.reviews-note { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.reviews-note a { color: var(--teal); font-weight: 800; }
+.my-review {
+  border: 1.5px dashed var(--mint); border-radius: 18px; padding: 20px 24px;
+  margin: 18px 0; background: #f6fbf8;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+  padding: 4px 12px; font-size: 12px; font-weight: 800;
+}
+.pill.pending { background: #fff4de; color: #7a5410; }
+.pill.open { background: #e6f4ec; color: #0e5c3f; }
+.pill.closed { background: #fdecec; color: #b02a2a; }
+.review-actions { display: flex; gap: 10px; margin-top: 6px; }
+.review-actions button {
+  border: 1.5px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 8px 18px; font-weight: 800; font-size: 13px; cursor: pointer;
+  font-family: inherit; color: var(--ink);
+}
+.review-actions button.danger { color: #b02a2a; border-color: #f0caca; }
+.review-form {
+  border: 1px solid var(--line); border-radius: 18px; padding: 24px;
+  margin-top: 22px; display: flex; flex-direction: column; gap: 14px;
+  background: #fbfcfb;
+}
+.review-form h3 { margin: 0; font-size: 18px; }
+.star-row { display: flex; align-items: center; gap: 4px; }
+.star-row .star {
+  border: none; background: none; font-size: 30px; line-height: 1;
+  color: #d8ded8; cursor: pointer; padding: 2px;
+}
+.star-row .star.on { color: var(--amber); }
+.star-row span { margin-left: 10px; font-weight: 800; color: var(--ink2); }
+.review-form input, .review-form textarea {
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 13px 16px;
+  font-family: inherit; font-size: 14.5px; width: 100%; box-sizing: border-box;
+  background: #fff; color: var(--ink);
+}
+.review-form input:focus, .review-form textarea:focus {
+  outline: none; border-color: var(--teal);
+}
+.review-form .btn {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
+  border-radius: 999px; font-weight: 800; font-size: 14px; padding: 13px 28px;
+  border: none; cursor: pointer; font-family: inherit;
+}
+.review-form .btn.teal { background: var(--teal); color: #fff; }
+.review-form .btn:disabled { opacity: .6; cursor: wait; }
+.form-error { color: #b02a2a; font-weight: 700; font-size: 14px; margin: 0; }
+.form-ok { color: #0e5c3f; font-weight: 700; font-size: 14px; margin: 0; }
+
+@media (max-width: 640px) {
+  .reviews h2 { font-size: 27px; }
+  .reviews-score { margin-left: 0; text-align: left; }
+  .bell-panel { right: -70px; }
+}

@@ -1,22 +1,53 @@
-<section class="login-wrap">
-  <form class="login-card" [formGroup]="form" (ngSubmit)="submit()">
-    <h1>Admin Login</h1>
-    <p class="login-sub">Safar Hazara dashboard ke liye login karein.</p>
+<div class="auth-page">
+  <div class="floatnav">
+    <a class="logo" routerLink="/"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg></span>Safar Hazara <small>سفر ہزارہ</small></a>
+    <nav><a routerLink="/" fragment="destinations">Destinations</a><a routerLink="/" fragment="road-status">Road Status</a><a routerLink="/planner">Planner</a><a routerLink="/hotels">Hotels</a><a routerLink="/transport">Transport</a><a routerLink="/map">Map</a></nav>
+    <div class="right"><a routerLink="/register">Register</a><a class="ask" routerLink="/planner">✦ Ask Safar</a></div>
+  </div>
 
-    <label>
-      Email
-      <input type="email" formControlName="email" autocomplete="username" placeholder="admin@example.com" />
-    </label>
+  <div class="auth-shell">
+    <div class="auth-photo">
+      <div class="caption">
+        <div class="eyebrow">Hazara Division · Khyber Pakhtunkhwa</div>
+        <h2>Start your story<br><em>in Hazara</em></h2>
+        <p>Verified roads, honest prices aur local jeeps — apna safar plan karne ke liye login karein.</p>
+      </div>
+    </div>
 
-    <label>
-      Password
-      <input type="password" formControlName="password" autocomplete="current-password" placeholder="Password" />
-    </label>
+    <div class="auth-card">
+      <div class="eyebrow">Welcome back</div>
+      <h1>Login karein</h1>
+      <p class="sub">Tourist, hotel owner ya admin — sab ke liye ek hi login hai.</p>
 
-    @if (errorMessage()) {
-      <p class="field-error">{{ errorMessage() }}</p>
-    }
+      <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          Email
+          <input type="email" formControlName="email" autocomplete="username" placeholder="aap@example.com"
+                 [class.invalid]="form.controls.email.touched && form.controls.email.invalid" />
+        </label>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="field-error">Sahi email likhein.</p>
+        }
 
-    <button type="submit" [disabled]="busy()">Login</button>
-  </form>
-</section>
+        <label>
+          Password
+          <input type="password" formControlName="password" autocomplete="current-password" placeholder="Password"
+                 [class.invalid]="form.controls.password.touched && form.controls.password.invalid" />
+        </label>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <p class="field-error">Password likhein.</p>
+        }
+
+        @if (errorMessage()) {
+          <p class="form-error">{{ errorMessage() }}</p>
+        }
+
+        <button class="btn teal" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Login ho raha hai…' : 'Login' }}
+        </button>
+      </form>
+
+      <p class="switch-line">Account nahi hai? <a routerLink="/register">Register karein</a></p>
+    </div>
+  </div>
+</div>

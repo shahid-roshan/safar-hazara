@@ -1,0 +1,280 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar Hazara <small>سفر ہزارہ</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels" class="on">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name || 'Account' }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
+@if (loading()) {
+  <div class="wrap"><p class="state-note">Hotel load ho raha hai…</p></div>
+} @else if (errorMessage()) {
+  <div class="wrap">
+    <p class="state-note">{{ errorMessage() }}
+      <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
+    <a class="btn outline" routerLink="/hotels">Saare hotels dekhein</a>
+  </div>
+} @else if (hotel(); as h) {
+  <section class="hero">
+    <img [src]="h.image_url || '/naran.jpg'" [alt]="h.name">
+    <div class="shade"></div>
+    <div class="wrap hero-body">
+      <a class="crumb" routerLink="/hotels">← Saare hotels</a>
+      <div class="badges">
+        <span class="badge type">{{ typeLabel(h) }}</span>
+        @if (h.is_verified) {
+          <span class="badge verified">✓ Verified listing</span>
+        }
+        @if (h.star_category) {
+          <span class="badge">{{ h.star_category }}-star</span>
+        }
+      </div>
+      <h1>{{ h.name }}</h1>
+      <p class="loc">
+        @if (h.destination) {
+          <a [routerLink]="['/destinations', h.destination.slug]">{{ h.destination.name }}</a>
+        }
+        @if (h.district) { <span> · {{ h.district.name }} district</span> }
+        @if (h.address) { <span> · {{ h.address }}</span> }
+      </p>
+      @if (h.image_is_destination) {
+        <p class="photo-note">Tasveer {{ h.destination?.name }} ki hai, hotel ki apni tasveer abhi nahi lagi.</p>
+      }
+      <p class="loc">{{ ratingText(h) }}</p>
+      <app-favourite-button [hotelId]="h.id" />
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <main>
+      @if (h.description) {
+        <section class="block">
+          <h2>Hotel ke baare mein</h2>
+          <p>{{ h.description }}</p>
+        </section>
+      }
+
+      @if (servicesList(h).length) {
+        <section class="block">
+          <h2>Sahulatein</h2>
+          <div class="fac">
+            @for (service of servicesList(h); track service) {
+              <span>{{ service }}</span>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="block">
+        <h2>Kamray aur indicative qeematein</h2>
+        <p class="muted">
+          Qeematein takreeban hain (season par badalti hain). Pakki qeemat
+          hotel booking request par confirm karega.
+        </p>
+        @for (room of h.rooms; track room.id) {
+          <article class="room">
+            <div class="room-main">
+              <h3>{{ room.name }}
+                @if (room.is_indicative) { <span class="badge pending">Indicative</span> }
+              </h3>
+              <div class="room-meta">
+                <span>{{ room.capacity_adults }} baray</span>
+                @if (room.capacity_children) { <span>· {{ room.capacity_children }} bachay</span> }
+                @if (room.beds) { <span>· {{ room.beds }}</span> }
+                @if (room.total_units) { <span>· {{ room.total_units }} kamray</span> }
+              </div>
+              @if (amenitiesList(room).length) {
+                <div class="fac small">
+                  @for (item of amenitiesList(room); track item) {
+                    <span>{{ item }}</span>
+                  }
+                </div>
+              }
+            </div>
+            <div class="room-price">
+              <b>Rs {{ room.price_normal | number }}</b>
+              <small>per night (indicative)</small>
+              @if (room.price_weekend) {
+                <small>Weekend Rs {{ room.price_weekend | number }}</small>
+              }
+              @if (room.price_peak) {
+                <small>Peak season Rs {{ room.price_peak | number }}</small>
+              }
+              <button type="button" class="btn small" (click)="chooseRoom(room)">Ye kamra chunein</button>
+            </div>
+          </article>
+        } @empty {
+          <p class="muted">
+            Kamron ki tafseel abhi nahi lagi. Indicative qeemat
+            Rs {{ h.price_min | number }} – {{ h.price_max | number }} per night hai;
+            booking request mein apni zaroorat likh dein, hotel jawab dega.
+          </p>
+        }
+      </section>
+
+      @if (h.check_in_time || h.check_out_time || h.family_policy || h.cancellation_policy) {
+        <section class="block">
+          <h2>Policies</h2>
+          <div class="rows">
+            @if (h.check_in_time) {
+              <div class="row"><span>Check-in</span><span>{{ h.check_in_time }} se</span></div>
+            }
+            @if (h.check_out_time) {
+              <div class="row"><span>Check-out</span><span>{{ h.check_out_time }} tak</span></div>
+            }
+            @if (h.family_policy) {
+              <div class="row"><span>Family</span><span>{{ h.family_policy }}</span></div>
+            }
+            @if (h.cancellation_policy) {
+              <div class="row"><span>Cancellation</span><span>{{ h.cancellation_policy }}</span></div>
+            }
+          </div>
+        </section>
+      }
+      <app-reviews [hotelId]="h.id" />
+    </main>
+
+    <aside id="booking">
+      <div class="booking-card">
+        @if (submitted(); as b) {
+          <div class="success">
+            <div class="tick">✓</div>
+            <h2>Request chali gayi</h2>
+            <p>
+              <b>{{ b.hotel_name }}</b> ko aap ki booking request mil gayi hai.
+              Hotel kamra aur pakki qeemat confirm karega — <b>abhi booking
+              pakki nahi hai aur payment bhi nahi hui</b>, payment hotel par hogi.
+            </p>
+            <div class="rows">
+              <div class="row"><span>Tareekhein</span>
+                <span>{{ b.check_in | date: 'd MMM' }} – {{ b.check_out | date: 'd MMM yyyy' }} ({{ b.nights }} raatein)</span></div>
+              <div class="row"><span>Mehman</span><span>{{ b.guests }} · {{ b.rooms_requested }} kamra</span></div>
+              @if (b.estimated_total) {
+                <div class="row"><span>Andaza</span><span>Rs {{ b.estimated_total | number }} (indicative)</span></div>
+              }
+              <div class="row"><span>Halat</span>
+                <span class="pill pending"><i></i>{{ statusLabel(b.status) }}</span></div>
+            </div>
+            @if (b.capacity_note) { <p class="note">{{ b.capacity_note }}</p> }
+            @if (currentUser()) {
+              <a class="btn outline" routerLink="/account">Meri requests dekhein</a>
+            }
+            <button type="button" class="btn ghost" (click)="newRequest()">Ek aur request</button>
+          </div>
+        } @else {
+          <h2>Booking request</h2>
+          <p class="muted small">
+            Ye sirf request hai — hotel confirm karega, payment hotel par
+            hogi. Advance nahi dena.
+          </p>
+          <form [formGroup]="form" (ngSubmit)="submit()">
+            @if (h.rooms.length) {
+              <div class="field">
+                <label for="bk-room">Kamra</label>
+                <select id="bk-room" formControlName="room_id">
+                  <option [ngValue]="null">Koi bhi munasib kamra</option>
+                  @for (room of h.rooms; track room.id) {
+                    <option [ngValue]="room.id">
+                      {{ room.name }} — Rs {{ room.price_normal | number }}/night
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="two">
+              <div class="field">
+                <label for="bk-in">Check-in</label>
+                <input id="bk-in" type="date" formControlName="check_in" [min]="today">
+              </div>
+              <div class="field">
+                <label for="bk-out">Check-out</label>
+                <input id="bk-out" type="date" formControlName="check_out" [min]="today">
+              </div>
+            </div>
+            <div class="two">
+              <div class="field">
+                <label for="bk-guests">Mehman</label>
+                <input id="bk-guests" type="number" formControlName="guests" min="1" max="50">
+              </div>
+              <div class="field">
+                <label for="bk-rooms">Kamray</label>
+                <input id="bk-rooms" type="number" formControlName="rooms_requested" min="1" max="20">
+              </div>
+            </div>
+            <div class="field">
+              <label for="bk-name">Aap ka naam</label>
+              <input id="bk-name" type="text" formControlName="guest_name" autocomplete="name">
+              @if (form.controls.guest_name.touched && form.controls.guest_name.invalid) {
+                <span class="error">Naam likhein (kam se kam 2 haroof).</span>
+              }
+            </div>
+            <div class="field">
+              <label for="bk-phone">Mobile number</label>
+              <input id="bk-phone" type="tel" formControlName="guest_phone" placeholder="03xx-xxxxxxx" autocomplete="tel">
+              @if (form.controls.guest_phone.touched && form.controls.guest_phone.invalid) {
+                <span class="error">Phone number theek likhein, masalan 0341-1234567.</span>
+              }
+              <span class="hint">Hotel isi number par confirm karega.</span>
+            </div>
+            <div class="field">
+              <label for="bk-email">Email (ikhtiyari)</label>
+              <input id="bk-email" type="email" formControlName="guest_email" autocomplete="email">
+              @if (form.controls.guest_email.touched && form.controls.guest_email.invalid) {
+                <span class="error">Email ka format theek nahi hai.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="bk-msg">Paigham (ikhtiyari)</label>
+              <textarea id="bk-msg" rows="3" formControlName="message"
+                        placeholder="Masalan: family ke saath aa rahe hain, ground floor kamra chahiye."></textarea>
+            </div>
+
+            @if (nights() > 0 && estimate()) {
+              <div class="estimate">
+                <span>{{ nights() }} raatein · andaza (indicative)</span>
+                <b>Rs {{ estimate() | number }}</b>
+              </div>
+            }
+            @if (submitError()) {
+              <p class="form-error">{{ submitError() }}</p>
+            }
+            <button type="submit" class="btn wide" [disabled]="submitting()">
+              {{ submitting() ? 'Request ja rahi hai…' : 'Booking request bhejein' }}
+            </button>
+          </form>
+
+          @if (h.phone || h.whatsapp) {
+            <div class="contact">
+              <span>Seedha baat karni hai?</span>
+              @if (h.phone) {
+                <a class="btn outline small" [href]="'tel:' + h.phone">Call hotel</a>
+              }
+              @if (h.whatsapp) {
+                <a class="btn outline small" target="_blank" rel="noopener"
+                   [href]="'https://wa.me/' + h.whatsapp.replace('+', '').replaceAll('-', '').replaceAll(' ', '')">WhatsApp</a>
+              }
+            </div>
+          }
+        }
+      </div>
+    </aside>
+  </div>
+}

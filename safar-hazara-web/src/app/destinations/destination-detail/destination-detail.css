@@ -1,296 +1,180 @@
-.detail-hero {
-  margin: 14px 18px 0;
-  border-radius: 24px;
-  overflow: hidden;
-  position: relative;
-  height: 340px;
-}
+/* Detail page — homepage wali hi design zaban: floating pill nav, bara
+   hero, saaf cards. Rang aur font homepage se liye gaye hain taake poori
+   site ek hi lagay. */
+*{margin:0;padding:0;box-sizing:border-box}
+:host{--ink:#0E2A1F;--ink2:#33463B;--muted:#66736A;--teal:#177E6C;--mint:#35C4A8;--line:#E4E7E1;display:block;overflow-x:clip;font-family:'Noto Sans',Arial,sans-serif;background:#fff;color:var(--ink);font-size:15.5px;line-height:1.65}
+.wrap{max-width:1180px;margin:0 auto;padding:0 36px}
+a{color:inherit;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;font-weight:800;font-size:14px;padding:12px 26px;border:none;cursor:pointer}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.teal:disabled{opacity:.55;cursor:not-allowed}
+.btn.outline{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.eyebrow{font-size:11.5px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--teal)}
+h2{font-family:'Montserrat',sans-serif;font-weight:900;font-size:34px;letter-spacing:-.6px;line-height:1.15;margin-top:10px}
+section{padding:64px 0 0}
+.empty{color:var(--muted);padding:40px 0}
+.empty a{color:var(--teal);font-weight:800}
 
-.detail-hero img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
+/* floating pill nav (homepage jaisa) */
+.floatnav{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:50;width:min(1160px,calc(100% - 40px));
+  background:rgba(255,255,255,.97);border-radius:999px;box-shadow:0 14px 38px rgba(5,22,15,.28);
+  display:flex;align-items:center;gap:32px;padding:10px 12px 10px 28px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Montserrat',sans-serif;font-weight:900;font-size:20px;letter-spacing:-.3px;white-space:nowrap}
+.logo .mark{width:30px;height:30px;border-radius:9px;background:var(--teal);display:flex;align-items:center;justify-content:center}
+.logo small{color:var(--teal);font-size:14px}
+.logo.light{color:#fff}
+.logo.light small{color:#A8DCCB}
+.floatnav nav{display:flex;gap:27px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.floatnav .right{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.ask{background:var(--ink);color:#fff;border-radius:999px;padding:12px 22px;font-weight:800}
 
-.detail-title {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 26px 30px;
-  background: linear-gradient(transparent, rgba(4, 16, 26, 0.88));
-  color: #ffffff;
-}
+/* hero */
+.hero{position:relative;min-height:640px;display:flex;align-items:flex-end;padding:0}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,22,15,.45) 0%,transparent 36%,transparent 46%,rgba(5,22,15,.78) 100%)}
+.hero-inner{position:relative;z-index:2;width:100%;padding-top:150px;padding-bottom:64px;color:#fff}
+.crumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:700;color:#DCEAE1;margin-bottom:22px}
+.crumbs i{font-style:normal;opacity:.6}
+.crumbs a{border-bottom:1.5px solid var(--mint)}
+.hero .eyebrow{color:#A8DCCB}
+.hero h1{font-family:'Montserrat',sans-serif;font-weight:900;font-size:72px;line-height:1.02;letter-spacing:-1.5px;margin:14px 0 16px;max-width:900px}
+.hero p{color:#EDF3EE;font-size:17px;max-width:720px}
 
-.detail-title h1 {
-  margin: 0;
-  font-size: 36px;
-}
+/* road status */
+.status-banner{margin-top:36px;display:flex;align-items:center;gap:18px;background:#F7FAF8;border:1px solid var(--line);border-radius:18px;padding:22px 26px}
+.status-banner .btn{margin-left:auto;white-space:nowrap}
+.status-dot{width:16px;height:16px;border-radius:50%;background:#9AA79D;flex:none}
+.status-banner[data-status="open"] .status-dot{background:#1E7A3C}
+.status-banner[data-status="difficult"] .status-dot{background:#B07D2B}
+.status-banner[data-status="closed"] .status-dot{background:#B3372B}
+.status-banner strong{font-size:17px}
+.status-banner p{color:var(--muted);font-size:14px}
 
-.detail-title p {
-  margin: 6px 0 0;
-  color: #d7e6ef;
-  max-width: 640px;
-  line-height: 1.5;
-}
+/* info grid */
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.info-box{background:#F7FAF8;border:1px solid var(--line);border-radius:16px;padding:24px}
+.info-box h3{font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--teal);margin-bottom:8px}
+.info-box p{color:var(--ink2);font-size:15px}
 
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
-  padding: 20px 26px 4px;
-}
+.history p{max-width:760px;color:var(--ink2);margin-top:16px;font-size:16.5px}
 
-.info-box {
-  background: rgba(10, 28, 43, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  padding: 16px 18px;
-}
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.gallery figure{border-radius:16px;overflow:hidden}
+.gallery img{width:100%;height:240px;object-fit:cover;display:block}
+.gallery figcaption{color:var(--muted);font-size:13px;padding:8px 2px 0}
 
-.info-box h3 {
-  margin: 0 0 6px;
-  color: #ffc21c;
-  font-size: 15px;
-}
+/* attraction chips */
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.chip{background:var(--ink);color:#fff;border-radius:999px;padding:12px 22px;font-weight:800;font-size:14px}
 
-.info-box p {
-  margin: 0;
-  color: #d7e6ef;
-  font-size: 14px;
-  line-height: 1.55;
-}
+/* hotels */
+.hotels{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:30px}
+.hotel-card{border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:8px}
+.hotel-card h3{font-size:18px;font-weight:800}
+.hotel-card p{color:var(--muted);font-size:14.5px}
+.hotel-card .price{color:var(--ink);font-weight:800;font-size:16px}
+.hotel-card .price span{color:var(--muted);font-weight:400;font-size:13px}
+.hotel-card .btn{align-self:flex-start;margin-top:8px}
 
-.section-title {
-  color: #ffffff;
-  font-size: 23px;
-  margin: 26px 26px 4px;
-  border-left: 4px solid #ffc21c;
-  padding-left: 12px;
-}
+/* reports */
+.reports{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-top:30px;align-items:start}
+.report-list{display:flex;flex-direction:column;gap:14px}
+.report-item{border:1px solid var(--line);border-left:5px solid #9AA79D;border-radius:14px;padding:18px 20px}
+.report-item[data-status="open"]{border-left-color:#1E7A3C}
+.report-item[data-status="difficult"]{border-left-color:#B07D2B}
+.report-item[data-status="closed"]{border-left-color:#B3372B}
+.report-top{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.report-top span{color:var(--muted);font-size:13px}
+.report-item p{color:var(--ink2);margin-top:6px}
+.report-form{background:#F7FAF8;border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.report-form h3{font-size:19px;font-weight:800}
+.report-form label{display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:14px}
+.report-form input,.report-form select,.report-form textarea{font:inherit;font-weight:400;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.report-form input:focus,.report-form select:focus,.report-form textarea:focus{outline:2px solid var(--mint);border-color:transparent}
+.field-error{color:#B3372B;font-size:13px}
+.form-message{color:var(--teal);font-weight:700;font-size:14px}
 
-.hotels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-  padding: 14px 26px 4px;
-}
+/* map + nearby */
+#map{height:420px;overflow:hidden;border-radius:18px;margin-top:30px;z-index:0}
+.nearby-sec{padding-bottom:84px}
+.nearby-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:30px}
+.ncard .ph{height:210px;border-radius:16px;overflow:hidden}
+.ncard img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}
+.ncard:hover img{transform:scale(1.05)}
+.ncard h3{font-size:16.5px;font-weight:800;margin-top:14px}
+.ncard p{color:var(--muted);font-size:13.5px;margin-top:2px}
 
-.hotel-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 18px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-}
+/* footer */
+.footer{background:var(--ink);color:#DCEAE1;padding:52px 0}
+.foot-in{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.foot-in p{color:#A9BDB0;font-size:14px}
+.foot-in .back{margin-left:auto;font-weight:800;color:#fff;border-bottom:2px solid var(--mint)}
 
-.hotel-card h3 {
-  margin: 0 0 6px;
-  color: #0d2818;
-  font-size: 17px;
+@media (max-width:900px){
+  .info-grid,.hotels,.gallery{grid-template-columns:repeat(2,1fr)}
+  .nearby-grid{grid-template-columns:repeat(2,1fr)}
+  .reports{grid-template-columns:1fr}
+  .hero h1{font-size:52px}
 }
-
-.hotel-card p {
-  margin: 0 0 6px;
-  color: #5b6b60;
-  font-size: 14px;
-  line-height: 1.5;
+@media (max-width:640px){
+  .wrap{padding:0 20px}
+  .floatnav{gap:14px;padding:8px 8px 8px 18px;width:calc(100% - 24px);top:12px}
+  .floatnav nav{display:none}
+  .logo{font-size:17px}
+  .ask{padding:10px 16px}
+  .hero{min-height:560px}
+  .hero-inner{padding-top:120px;padding-bottom:44px}
+  .hero h1{font-size:40px;letter-spacing:-.8px}
+  .hero p{font-size:15.5px}
+  h2{font-size:27px}
+  section{padding-top:48px}
+  .info-grid,.hotels,.gallery,.nearby-grid{grid-template-columns:1fr}
+  .status-banner{flex-wrap:wrap}
+  .status-banner .btn{margin-left:0}
+  #map{height:320px}
+  .foot-in .back{margin-left:0}
 }
+.status-banner[data-status="restricted"] .status-dot{background:#B07D2B}
+.report-item[data-status="restricted"]{border-left-color:#B07D2B}
+.verified-tag{color:#177E6C;font-weight:800;font-size:12px}
+.verify-note{display:block;color:#66736A;font-size:13px;margin:-6px 0 14px}
 
-.hotel-card .price {
-  color: #16a34a;
-  font-weight: 700;
-}
 
-.hotel-card .services {
-  color: #7a8a80;
-  font-size: 13px;
-}
-
-#map {
-  height: 320px;
-  margin: 14px 26px 6px;
-  border-radius: 18px;
-  overflow: hidden;
-}
-
-.back-btn {
+/* Hotel card ke naye hisse (Module 4) */
+.hotel-card h3 a { color: inherit; text-decoration: none; }
+.verified-badge {
   display: inline-block;
-  margin: 16px 26px 10px;
-  color: #ffc21c;
-  border: 1.5px solid #ffc21c;
-  padding: 9px 20px;
+  background: #e6f4ec;
+  color: #1e7a3c;
   border-radius: 999px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 14px;
+  padding: 3px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+  vertical-align: middle;
+  margin-left: 8px;
 }
+.hotel-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 
-.empty {
-  color: #b9cfdd;
-}
+/* transport fares (Module 5) */
+.fare-list{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:30px}
+.fare-row{display:flex;align-items:center;gap:18px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fare-row:last-child{border-bottom:none}
+.fare-route{flex:1;min-width:200px}
+.fare-route b{font-weight:800}
+.fare-route span{color:var(--teal);font-weight:900;margin:0 6px}
+.fare-route small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.fare-price{text-align:right}
+.fare-price b{font-weight:900}
+.fare-price small{display:block;color:var(--muted);font-size:11.5px;font-weight:700}
+.fare-note{color:var(--muted);font-size:13.5px;margin-top:14px}
+.fare-note a{color:var(--teal);font-weight:800}
+@media (max-width:640px){.fare-price{text-align:left}}
 
-.status-banner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 16px 26px 0;
-  padding: 14px 20px;
-  border-radius: 16px;
-  background: rgba(10, 28, 43, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.status-banner p {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: #b9cfdd;
-}
-
-.status-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #8fa9bb;
-  flex-shrink: 0;
-}
-
-.status-banner[data-status='open'] { border-color: #16a34a; }
-.status-banner[data-status='open'] .status-dot { background: #16a34a; }
-.status-banner[data-status='difficult'] { border-color: #f59e0b; }
-.status-banner[data-status='difficult'] .status-dot { background: #f59e0b; }
-.status-banner[data-status='closed'] { border-color: #ef4444; }
-.status-banner[data-status='closed'] .status-dot { background: #ef4444; }
-
-.reports {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 18px;
-  padding: 14px 26px 4px;
-  align-items: start;
-}
-
-.report-list {
-  display: grid;
-  gap: 12px;
-}
-
-.report-item {
-  background: rgba(10, 28, 43, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 4px solid #8fa9bb;
-  border-radius: 12px;
-  padding: 12px 16px;
-  color: #d7e6ef;
-}
-
-.report-item[data-status='open'] { border-left-color: #16a34a; }
-.report-item[data-status='difficult'] { border-left-color: #f59e0b; }
-.report-item[data-status='closed'] { border-left-color: #ef4444; }
-
-.report-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.report-top span {
-  font-size: 12px;
-  color: #8fa9bb;
-}
-
-.report-item p {
-  margin: 6px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.report-form {
-  display: grid;
-  gap: 10px;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 18px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-}
-
-.report-form h3 {
-  margin: 0;
-  color: #0d2818;
-}
-
-.report-form label {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #3b4a40;
-}
-
-.report-form input,
-.report-form select,
-.report-form textarea {
-  font-family: inherit;
-  font-size: 14px;
-  padding: 9px 12px;
-  border: 1px solid #c9d3cc;
-  border-radius: 10px;
-}
-
-.report-form button {
-  border: none;
-  background: #ffc21c;
-  color: #12212f;
-  font-weight: 700;
-  font-size: 15px;
-  padding: 11px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.report-form button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.field-error {
-  color: #dc2626;
-  font-size: 12px;
-}
-
-.form-message {
-  margin: 0;
-  font-size: 13px;
-  color: #166534;
-}
-
-
-/* Mobile (responsive) */
-@media (max-width: 640px) {
-  .detail-hero {
-    margin: 10px 10px 0;
-    height: 240px;
-    border-radius: 18px;
-  }
-  .detail-title { padding: 18px; }
-  .detail-title h1 { font-size: 27px; }
-  .info-grid,
-  .hotels,
-  .reports {
-    grid-template-columns: 1fr;
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .section-title {
-    margin: 20px 12px 4px;
-    font-size: 20px;
-  }
-  #map {
-    margin: 12px 12px 6px;
-    height: 260px;
-  }
-  .status-banner { margin: 12px 12px 0; }
-  .back-btn { margin: 12px 12px 8px; }
-}
+/* Module 6: jagah par laagu advisories */
+.advisories{margin:28px 0 8px}
+.advisories h2{font-size:24px;margin-bottom:16px}
+.adv-stack{display:grid;gap:14px}
+.adv-more{margin-top:14px;font-size:14px}
+.adv-more a{color:var(--teal,#177e6c);font-weight:800;text-decoration:none}
+.adv-more a:hover{text-decoration:underline}

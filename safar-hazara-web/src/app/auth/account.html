@@ -1,0 +1,266 @@
+<div class="auth-page">
+  <div class="floatnav">
+    <a class="logo" routerLink="/"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg></span>Safar Hazara <small>سفر ہزارہ</small></a>
+    <nav><a routerLink="/destinations">Destinations</a><a routerLink="/road-status">Road Status</a><a routerLink="/planner">Planner</a><a routerLink="/hotels">Hotels</a><a routerLink="/map">Map</a></nav>
+    <div class="right"><app-notification-bell /><a class="ask" routerLink="/planner">✦ Ask Safar</a></div>
+  </div>
+
+  @if (user(); as u) {
+    <div class="account-card">
+      <div class="account-head">
+        <div class="avatar">{{ initials() }}</div>
+        <div>
+          <h1>{{ u.name || 'Safar Hazara User' }}</h1>
+          <span class="role-pill">{{ roleLabel() }}</span>
+        </div>
+      </div>
+
+      <div class="account-rows">
+        <div class="account-row"><span>Email</span><span>{{ u.email }}</span></div>
+        <div class="account-row"><span>Mobile</span><span>{{ u.phone || '—' }}</span></div>
+        <div class="account-row"><span>Role</span><span>{{ roleLabel() }}</span></div>
+        <div class="account-row"><span>Account bana</span><span>{{ u.created_at | date: 'd MMMM yyyy' }}</span></div>
+        <div class="account-row"><span>Status</span><span>{{ u.is_active ? 'Active' : 'Suspended' }}</span></div>
+      </div>
+
+      <div class="account-actions">
+        @if (isAdmin()) {
+          <a class="btn teal" routerLink="/admin">Dashboard kholein</a>
+        }
+        @if (isHotelOwner()) {
+          <a class="btn teal" routerLink="/owner">Mere hotels ka panel</a>
+        }
+        @if (isTransportOperator()) {
+          <a class="btn teal" routerLink="/operator">Mera operator panel</a>
+        }
+        <a class="btn outline" routerLink="/planner">Trip plan karein</a>
+        <a class="btn outline" routerLink="/" fragment="destinations">Destinations dekhein</a>
+        <a class="btn outline" routerLink="/hotels">Hotels dekhein</a>
+        <a class="btn outline" routerLink="/transport">Transport dekhein</a>
+        <button class="btn outline" type="button" (click)="logout()">Logout</button>
+      </div>
+    </div>
+
+
+    <div class="account-card bookings-card" id="favourites">
+      <h2>♥ Meri save ki jagahen</h2>
+      <p class="bookings-note">
+        Dil wale button se save ki jagahen aur hotels yahan rehte hain.
+        In jaghon par advisory aaye to khabar bhi milti hai.
+      </p>
+      @if (favouritesLoading()) {
+        <p class="bookings-note">Load ho raha hai…</p>
+      } @else if (favourites().length === 0) {
+        <p class="bookings-note">
+          Abhi kuch save nahi kiya.
+          <a routerLink="/destinations">Jagahen dekhein</a> aur dil dabakar save karein.
+        </p>
+      } @else {
+        <div class="fav-grid">
+          @for (fav of favourites(); track fav.id) {
+            <div class="fav-card">
+              <img
+                [src]="fav.destination_image || fav.hotel_image || '/hero.jpg'"
+                [alt]="fav.destination_name || fav.hotel_name || ''"
+                width="400" height="300" loading="lazy" decoding="async"
+              />
+              <div class="fav-body">
+                @if (fav.destination_slug) {
+                  <a [routerLink]="['/destinations', fav.destination_slug]"><b>{{ fav.destination_name }}</b></a>
+                } @else if (fav.hotel_id) {
+                  <a [routerLink]="['/hotels', fav.hotel_id]"><b>{{ fav.hotel_name }}</b></a>
+                }
+                <small>{{ fav.destination_id ? 'Destination' : 'Hotel' }} · {{ fav.created_at | date: 'd MMM yyyy' }}</small>
+                <button type="button" class="btn outline small" (click)="removeFavourite(fav)">Hatayein</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="account-card bookings-card" id="notifications">
+      <h2>🔔 Meri khabrein</h2>
+      @if (notifications().length === 0) {
+        <p class="bookings-note">
+          Abhi koi khabar nahi. Booking ka faisla ya apni save ki jagah
+          par advisory aaye to yahan nazar aayegi.
+        </p>
+      } @else {
+        @for (note of notifications(); track note.id) {
+          <div class="booking-row">
+            <div class="booking-main">
+              <b>{{ note.title }}</b>
+              @if (!note.is_read) { <span class="pill pending"><i></i>Nayi</span> }
+              <small>{{ note.body }}</small>
+              <small>{{ note.created_at | date: 'd MMM yyyy, h:mm a' }}</small>
+            </div>
+            @if (note.link) {
+              <a class="btn outline small" [routerLink]="note.link">Kholein</a>
+            }
+          </div>
+        }
+        <p class="bookings-note"><a routerLink="/notifications">Saari khabrein dekhein →</a></p>
+      }
+    </div>
+
+    <div class="account-card bookings-card" id="my-reviews">
+      <h2>★ Mere reviews</h2>
+      @if (myReviews().length === 0) {
+        <p class="bookings-note">
+          Abhi koi review nahi likha. Jis jagah ya hotel gaye hon, wahan
+          apna asal tajurba likhein — dusre musafiron ke kaam aayega.
+        </p>
+      } @else {
+        @for (review of myReviews(); track review.id) {
+          <div class="booking-row">
+            <div class="booking-main">
+              <b>
+                @if (review.destination_slug) {
+                  <a [routerLink]="['/destinations', review.destination_slug]">{{ review.destination_name }}</a>
+                } @else if (review.hotel_id) {
+                  <a [routerLink]="['/hotels', review.hotel_id]">{{ review.hotel_name }}</a>
+                }
+              </b>
+              <span class="pill" [class.confirmed]="review.status === 'approved'"
+                    [class.pending]="review.status === 'pending'"
+                    [class.rejected]="review.status === 'rejected'">
+                <i></i>{{ reviewStatusLabel(review) }}
+              </span>
+              <small>{{ stars(review.rating) }} · {{ review.created_at | date: 'd MMM yyyy' }}</small>
+              <small>{{ review.body }}</small>
+              @if (review.status === 'rejected' && review.rejection_reason) {
+                <small class="capacity">Wajah: {{ review.rejection_reason }}</small>
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="account-card bookings-card">
+      <h2>Meri booking requests</h2>
+      <p class="bookings-note">
+        Request pakki booking tab hoti hai jab hotel confirm kare.
+        Payment hotel par hogi, advance nahi.
+      </p>
+      @if (bookingsLoading()) {
+        <p class="bookings-note">Requests load ho rahi hain…</p>
+      } @else if (bookingsError()) {
+        <p class="bookings-error">{{ bookingsError() }}
+          <button type="button" class="retry" (click)="loadBookings()">Dobara koshish</button></p>
+      } @else if (bookings().length === 0) {
+        <p class="bookings-note">
+          Abhi koi booking request nahi bheji.
+          <a routerLink="/hotels">Hotels dekhein</a> aur request bhejein.
+        </p>
+      } @else {
+        @for (b of bookings(); track b.id) {
+          <div class="booking-row">
+            <div class="booking-main">
+              <b><a [routerLink]="['/hotels', b.hotel_id]">{{ b.hotel_name }}</a></b>
+              <span class="pill" [class]="b.status"><i></i>{{ statusLabel(b.status) }}</span>
+              <small>
+                {{ b.check_in | date: 'd MMM' }} – {{ b.check_out | date: 'd MMM yyyy' }}
+                ({{ b.nights }} raatein) · {{ b.guests }} mehman · {{ b.rooms_requested }} kamra
+                @if (b.estimated_total) { · andaza Rs {{ b.estimated_total | number }} }
+              </small>
+              @if (b.decision_note) { <small>Hotel ka note: {{ b.decision_note }}</small> }
+              @if (b.capacity_note) { <small class="capacity">{{ b.capacity_note }}</small> }
+            </div>
+            @if (b.status === 'pending' || b.status === 'confirmed') {
+              <button type="button" class="btn outline small" [disabled]="cancelling() === b.id"
+                      (click)="cancelBooking(b)">Cancel karein</button>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="account-card bookings-card">
+      <h2>Meri transport requests</h2>
+      <p class="bookings-note">
+        Request pakki booking tab hoti hai jab operator confirm kare.
+        Payment safar par driver ko hogi, advance nahi.
+      </p>
+      @if (transportLoading()) {
+        <p class="bookings-note">Requests load ho rahi hain…</p>
+      } @else if (transportError()) {
+        <p class="bookings-error">{{ transportError() }}
+          <button type="button" class="retry" (click)="loadTransportRequests()">Dobara koshish</button></p>
+      } @else if (transportRequests().length === 0) {
+        <p class="bookings-note">
+          Abhi koi transport request nahi bheji.
+          <a routerLink="/transport">Fare guide dekhein</a> aur request bhejein.
+        </p>
+      } @else {
+        @for (r of transportRequests(); track r.id) {
+          <div class="booking-row">
+            <div class="booking-main">
+              <b>
+                @if (r.operator_id) {
+                  <a [routerLink]="['/transport', r.operator_id]">{{ r.from_place }} → {{ r.to_place }}</a>
+                } @else {
+                  {{ r.from_place }} → {{ r.to_place }}
+                }
+              </b>
+              <span class="pill" [class]="r.status"><i></i>{{ transportStatusLabel(r.status) }}</span>
+              <small>
+                {{ r.travel_date | date: 'd MMM yyyy' }} · {{ r.passengers }} musafir
+                @if (r.operator_name) { · {{ r.operator_name }} }
+                @if (r.fare_estimate_min !== null || r.fare_estimate_max !== null) {
+                  · takreeban {{ estimateLabel(r) }}
+                }
+              </small>
+              @if (r.decision_note) { <small>Operator ka note: {{ r.decision_note }}</small> }
+              @if (r.capacity_note) { <small class="capacity">{{ r.capacity_note }}</small> }
+            </div>
+            @if (r.status === 'pending' || r.status === 'confirmed') {
+              <button type="button" class="btn outline small" [disabled]="cancellingTransport() === r.id"
+                      (click)="cancelTransportRequest(r)">Cancel karein</button>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="account-card bookings-card">
+      <h2>Mere trip plans</h2>
+      <p class="bookings-note">
+        Save kiye hue plans yahan rehte hain — wahi hisaab jo save karte
+        waqt tha. Naya plan <a routerLink="/planner">planner page</a> se banta hai.
+      </p>
+      @if (tripsLoading()) {
+        <p class="bookings-note">Plans load ho rahe hain…</p>
+      } @else if (tripsError()) {
+        <p class="bookings-error">{{ tripsError() }}
+          <button type="button" class="retry" (click)="loadTrips()">Dobara koshish</button></p>
+      } @else if (trips().length === 0) {
+        <p class="bookings-note">
+          Abhi koi trip plan save nahi kiya.
+          <a routerLink="/planner">Pehla plan banao</a> aur save kar lo.
+        </p>
+      } @else {
+        @for (trip of trips(); track trip.id) {
+          <div class="booking-row">
+            <div class="booking-main">
+              <b><a routerLink="/planner" [queryParams]="{ trip: trip.id }">{{ trip.title }}</a></b>
+              @if (trip.share_token) {
+                <span class="pill confirmed"><i></i>Share link on hai</span>
+              }
+              <small>
+                {{ trip.inputs.days }} din · {{ trip.inputs.adults }} baray
+                @if (trip.inputs.children) { · {{ trip.inputs.children }} bachay }
+                · andaza Rs {{ trip.total_estimated | number }}
+                · {{ trip.created_at | date: 'd MMM yyyy' }}
+              </small>
+            </div>
+            <a class="btn outline small" routerLink="/planner" [queryParams]="{ trip: trip.id }">Kholein</a>
+            <button type="button" class="btn outline small" [disabled]="deletingTrip() === trip.id"
+                    (click)="deleteTrip(trip)">Delete</button>
+          </div>
+        }
+      }
+    </div>
+  }
+</div>

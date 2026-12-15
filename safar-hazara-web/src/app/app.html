@@ -1,21 +1,28 @@
-<header class="topbar">
-  <a class="logo" routerLink="/">
-    <span class="logo-mark">Safar <span class="gold">Hazara</span></span>
-    <span class="logo-sub">EXPLORE • PLAN • TRAVEL</span>
-  </a>
-
-  <nav class="nav">
-    <a class="nav-btn" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-    <a class="nav-btn" routerLink="/login" routerLinkActive="active">Admin</a>
-    <a class="nav-btn primary" routerLink="/" fragment="destinations">Destinations</a>
-  </nav>
-</header>
-
-<main class="page">
+@if (bareLayout()) {
   <router-outlet />
-</main>
+} @else {
+  <div class="legacy-shell">
+    <header class="topbar">
+      <a class="logo" routerLink="/">
+        <span class="logo-mark">Safar <span class="gold">Hazara</span></span>
+        <span class="logo-sub">EXPLORE • PLAN • TRAVEL</span>
+      </a>
 
-<footer class="footer">
-  <p class="foot-script">Let's Explore <span class="gold">Hazara Together</span></p>
-  <p>Safar Hazara is a travel guide for the Hazara region of Khyber Pakhtunkhwa — destinations, local hotels and maps, all in one place.</p>
-</footer>
+      <nav class="nav">
+        <a class="nav-btn" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+        <a class="nav-btn" routerLink="/admin" routerLinkActive="active">Dashboard</a>
+        <a class="nav-btn" routerLink="/map" routerLinkActive="active">Map</a>
+        <a class="nav-btn primary" routerLink="/destinations" routerLinkActive="active">Destinations</a>
+      </nav>
+    </header>
+
+    <main class="page">
+      <router-outlet />
+    </main>
+
+    <footer class="footer">
+      <p class="foot-script">Let's Explore <span class="gold">Hazara Together</span></p>
+      <p>Safar Hazara is a travel guide for the Hazara region of Khyber Pakhtunkhwa — destinations, local hotels and maps, all in one place.</p>
+    </footer>
+  </div>
+}

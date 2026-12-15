@@ -1,0 +1,91 @@
+<form class="report-card" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="eyebrow">Community reporting</div>
+  <h3>Report a road</h3>
+  <p class="hint">
+    Jo halat aap ne khud dekhi hai woh batayein. Report pehle moderator
+    verify karega, phir sab ko nazar aayegi.
+  </p>
+
+  <label>
+    Road ka hissa
+    <select formControlName="segment_id">
+      <option value="" disabled>— Hissa chunein —</option>
+      @for (route of routes(); track route.id) {
+        <optgroup [label]="route.name">
+          @for (segment of route.segments; track segment.id) {
+            <option [value]="segment.id">
+              {{ segment.from_place }} → {{ segment.to_place }}
+            </option>
+          }
+        </optgroup>
+      }
+    </select>
+  </label>
+  @if (form.controls.segment_id.touched && form.controls.segment_id.invalid) {
+    <small class="field-error">Pehle road ka hissa chunein.</small>
+  }
+
+  <label>
+    Aap ka naam
+    <input type="text" formControlName="reporter_name" autocomplete="name" placeholder="Masalan Ali Raza">
+  </label>
+  @if (form.controls.reporter_name.touched && form.controls.reporter_name.invalid) {
+    <small class="field-error">Naam likhein (2 se 50 haroof).</small>
+  }
+
+  <fieldset class="status-pick">
+    <legend>Rasta kaisa hai?</legend>
+    <div class="pills">
+      <label class="pill open">
+        <input type="radio" formControlName="status" value="open"> Open
+      </label>
+      <label class="pill difficult">
+        <input type="radio" formControlName="status" value="difficult"> Difficult
+      </label>
+      <label class="pill restricted">
+        <input type="radio" formControlName="status" value="restricted"> Restricted
+      </label>
+      <label class="pill closed">
+        <input type="radio" formControlName="status" value="closed"> Closed
+      </label>
+    </div>
+  </fieldset>
+
+  @if (needsClosureReason()) {
+    <label>
+      Wajah kya hai?
+      <select formControlName="closure_reason">
+        <option value="">— Wajah chunein (ikhtiyari) —</option>
+        <option value="snowfall">Snowfall / baraf</option>
+        <option value="landslide">Landslide</option>
+        <option value="flooding">Flooding / paani</option>
+        <option value="maintenance">Maintenance ka kaam</option>
+        <option value="other">Koi aur wajah</option>
+      </select>
+    </label>
+  }
+
+  <label>
+    Road ki halat (ikhtiyari)
+    <select formControlName="condition">
+      <option value="">— Na batayein —</option>
+      <option value="good">Achi halat mein hai</option>
+      <option value="damaged">Tooti hui / damaged</option>
+      <option value="under_construction">Kaam chal raha hai</option>
+    </select>
+  </label>
+
+  <label>
+    Note (ikhtiyari)
+    <textarea formControlName="note" rows="3" maxlength="300"
+      placeholder="Masalan: Lulusar ke paas baraf hai, sirf jeep ja rahi hai"></textarea>
+  </label>
+
+  <button class="btn teal" type="submit" [disabled]="submitting()">
+    {{ submitting() ? 'Bhej rahe hain…' : 'Send report' }}
+  </button>
+
+  @if (message()) {
+    <p class="form-message" [class.error]="isError()">{{ message() }}</p>
+  }
+</form>

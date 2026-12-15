@@ -1,112 +1,340 @@
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar&nbsp;<small>Hazara</small>
+  </a>
+  <nav>
+    <a routerLink="/" fragment="destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/transport">Transport</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <app-notification-bell />
+    @if (currentUser(); as user) {
+      <a routerLink="/account">{{ user.name }}</a>
+    } @else {
+      <a routerLink="/login">Log in</a>
+    }
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
 @if (errorMessage()) {
-  <p class="empty">{{ errorMessage() }}</p>
+  <div class="wrap"><p class="empty">{{ errorMessage() }} <a routerLink="/">Wapas home par jayein</a></p></div>
 }
 
 @if (destination(); as d) {
-  <section class="detail-hero">
-    <img [src]="d.image_url" [alt]="d.name" />
-    <div class="detail-title">
-      <h1>📍 {{ d.name }}</h1>
-      <p>{{ d.description }}</p>
-    </div>
-  </section>
-
-  <section class="status-banner" [attr.data-status]="currentStatus()">
-    <span class="status-dot"></span>
-    <div>
-      <strong>Road status: {{ statusLabel[currentStatus()] }}</strong>
-      @if (currentStatus() === 'unknown') {
-        <p>No report in the last 48 hours. Please check before you travel.</p>
-      } @else {
-        <p>Based on the newest report from the last 48 hours.</p>
-      }
-    </div>
-  </section>
-
-  <section class="info-grid">
-    <div class="info-box">
-      <h3>🌤 Best Season</h3>
-      <p>{{ d.best_season }}</p>
-    </div>
-    <div class="info-box">
-      <h3>🚌 Transport</h3>
-      <p>{{ d.transport }}</p>
-    </div>
-    <div class="info-box">
-      <h3>🎒 Packing Tips</h3>
-      <p>{{ d.packing_tips }}</p>
-    </div>
-    <div class="info-box">
-      <h3>💡 Local Tips</h3>
-      <p>{{ d.local_tips }}</p>
-    </div>
-  </section>
-
-  <h2 class="section-title">Hotels in {{ d.name }}</h2>
-  <section class="hotels">
-    @for (h of hotels(); track h.id) {
-      <article class="hotel-card">
-        <h3>{{ h.name }}</h3>
-        <p>{{ h.description }}</p>
-        <p class="price">Rs {{ h.price_min }} – Rs {{ h.price_max }} / night</p>
-        <p class="services">{{ h.services }}</p>
-      </article>
-    } @empty {
-      <p class="empty">No hotels added yet.</p>
-    }
-  </section>
-
-  <h2 class="section-title">Road reports</h2>
-  <section class="reports">
-    <div class="report-list">
-      @for (r of reports(); track r.id) {
-        <article class="report-item" [attr.data-status]="r.status">
-          <div class="report-top">
-            <strong>{{ statusLabel[r.status] }}</strong>
-            <span>{{ r.reporter_name }} · {{ r.created_at | date: 'd MMM, h:mm a' }}</span>
-          </div>
-          @if (r.note) {
-            <p>{{ r.note }}</p>
+  <section class="hero">
+    <img [src]="d.image_url || '/hero.jpg'" [alt]="d.name">
+    <div class="wrap hero-inner">
+      @if (d.district; as district) {
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <span>{{ district.country }}</span><i>›</i>
+          <span>{{ district.province }}</span><i>›</i>
+          <span>{{ district.division }}</span><i>›</i>
+          <span>District {{ district.name }}</span>
+          @if (d.parent; as parent) {
+            <i>›</i><a [routerLink]="['/destinations', parent.slug]">{{ parent.name }}</a>
           }
-        </article>
-      } @empty {
-        <p class="empty">No reports yet. Be the first to report the road.</p>
+        </nav>
       }
+      <div class="eyebrow">{{ categoryLabel[d.category] || d.category }}@if (d.altitude_m) { · {{ d.altitude_m | number }} m } · {{ ratingText(d) }}</div>
+      <h1>{{ d.name }}</h1>
+      <p>{{ d.description }}</p>
+      <app-favourite-button [destinationId]="d.id" />
     </div>
-
-    <form class="report-form" [formGroup]="form" (ngSubmit)="submitReport()">
-      <h3>Report the road</h3>
-
-      <label>
-        Your name
-        <input type="text" formControlName="reporter_name" />
-      </label>
-      @if (form.controls.reporter_name.touched && form.controls.reporter_name.invalid) {
-        <small class="field-error">Please write your name (2 to 50 letters).</small>
-      }
-
-      <label>
-        The road is
-        <select formControlName="status">
-          <option value="open">Open</option>
-          <option value="difficult">Difficult</option>
-          <option value="closed">Closed</option>
-        </select>
-      </label>
-
-      <label>
-        Note (optional)
-        <textarea formControlName="note" rows="3" maxlength="300"></textarea>
-      </label>
-
-      <button type="submit" [disabled]="form.invalid || submitting()">Send report</button>
-      @if (formMessage()) {
-        <p class="form-message">{{ formMessage() }}</p>
-      }
-    </form>
   </section>
 
-  <h2 class="section-title">Location Map</h2>
+  <div class="wrap">
+    <section class="status-banner" [attr.data-status]="currentStatus()">
+      <span class="status-dot"></span>
+      <div>
+        <strong>Road status: {{ statusLabel[currentStatus()] }}</strong>
+        @if (currentStatus() === 'unknown') {
+          @if (statusStale()) {
+            <p>Aakhri verified khabar purani ho chuki hai. Safar se pehle dobara check karein.</p>
+          } @else {
+            <p>Abhi tak koi verified report nahi aayi. Safar se pehle check kar lein.</p>
+          }
+        } @else {
+          <p>Moderator ki verified report par mabni hai · {{ verifiedAgo(lastVerifiedAt()) }}.</p>
+        }
+      </div>
+      <a class="btn outline" href="#report-road">Report the road</a>
+      <a class="btn teal" routerLink="/planner" [queryParams]="{ destination: d.slug }">
+        Plan this trip
+      </a>
+    </section>
+
+    @if (advisories().length) {
+      <section class="advisories">
+        <h2>⚠ {{ d.name }} ke liye advisories</h2>
+        <div class="adv-stack">
+          @for (advisory of advisories(); track advisory.id) {
+            <app-advisory-card [advisory]="advisory" />
+          }
+        </div>
+        <p class="adv-more"><a routerLink="/advisories">Saari advisories dekhein →</a></p>
+      </section>
+    }
+
+    <section class="info-grid">
+      @if (d.best_season) {
+        <div class="info-box"><h3>Best season</h3><p>{{ d.best_season }}</p></div>
+      }
+      @if (d.altitude_m) {
+        <div class="info-box"><h3>Altitude</h3><p>{{ d.altitude_m | number }} metres</p></div>
+      }
+      @if (d.entry_fee) {
+        <div class="info-box"><h3>Entry fee</h3><p>{{ d.entry_fee }}</p></div>
+      }
+      @if (d.family_suitable !== null) {
+        <div class="info-box"><h3>Family suitable</h3><p>{{ d.family_suitable ? 'Yes — families ke liye theek hai' : 'No — sakht safar hai, tajurba chahiye' }}</p></div>
+      }
+      @if (d.transport) {
+        <div class="info-box"><h3>How to reach</h3><p>{{ d.transport }}</p></div>
+      }
+      @if (d.accessibility) {
+        <div class="info-box"><h3>Accessibility</h3><p>{{ d.accessibility }}</p></div>
+      }
+      @if (d.facilities) {
+        <div class="info-box"><h3>Facilities</h3><p>{{ d.facilities }}</p></div>
+      }
+      @if (d.mobile_coverage) {
+        <div class="info-box"><h3>Mobile coverage</h3><p>{{ d.mobile_coverage }}</p></div>
+      }
+      @if (d.restrictions) {
+        <div class="info-box"><h3>Restrictions</h3><p>{{ d.restrictions }}</p></div>
+      }
+      @if (d.packing_tips) {
+        <div class="info-box"><h3>Packing tips</h3><p>{{ d.packing_tips }}</p></div>
+      }
+      @if (d.local_tips) {
+        <div class="info-box"><h3>Local tips</h3><p>{{ d.local_tips }}</p></div>
+      }
+    </section>
+
+    @if (d.history) {
+      <section class="history">
+        <div class="eyebrow">History</div>
+        <h2>Is jagah ki kahani</h2>
+        <p>{{ d.history }}</p>
+      </section>
+    }
+
+    @if (d.gallery.length > 1) {
+      <section>
+        <div class="eyebrow">Gallery</div>
+        <h2>{{ d.name }} in pictures</h2>
+        <div class="gallery">
+          @for (img of d.gallery; track img.id) {
+            <figure>
+              <img [src]="img.image_url" [alt]="img.caption || d.name" loading="lazy">
+              @if (img.caption) { <figcaption>{{ img.caption }}</figcaption> }
+            </figure>
+          }
+        </div>
+      </section>
+    }
+
+    @if (d.attractions.length) {
+      <section>
+        <div class="eyebrow">Attractions</div>
+        <h2>{{ d.name }} se aage</h2>
+        <div class="chips">
+          @for (a of d.attractions; track a.id) {
+            <a class="chip" [routerLink]="['/destinations', a.slug]">{{ a.name }} →</a>
+          }
+        </div>
+      </section>
+    }
+
+    <section>
+      <div class="eyebrow">Stay</div>
+      <h2>Hotels in {{ d.name }}</h2>
+      <div class="hotels">
+        @for (h of hotels(); track h.id) {
+          <article class="hotel-card">
+            <h3><a [routerLink]="['/hotels', h.id]">{{ h.name }}</a>
+              @if (h.is_verified) { <span class="verified-badge">✓ Verified</span> }
+            </h3>
+            <p>{{ h.description }}</p>
+            <p class="price">Rs {{ h.price_min | number }} – Rs {{ h.price_max | number }} <span>/ night (indicative)</span></p>
+            <p class="services">{{ h.services }}</p>
+            <div class="hotel-actions">
+              <a class="btn outline" [routerLink]="['/hotels', h.id]">Request booking</a>
+              @if (h.phone) {
+                <a class="btn outline" [href]="'tel:' + h.phone">Call hotel</a>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="empty">No hotels added yet for this place.</p>
+        }
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">Local transport</div>
+      <h2>Jeep aur gaari — {{ d.name }}</h2>
+      @if (transportFares().length) {
+        <div class="fare-list">
+          @for (fare of transportFares(); track fare.id) {
+            <div class="fare-row">
+              <div class="fare-route">
+                <b>{{ fare.from_place }}</b><span>→</span><b>{{ fare.to_place }}</b>
+                @if (fare.vehicle_type) { <small>{{ fareVehicle(fare) }} · {{ fare.season_note }}</small> }
+              </div>
+              <div class="fare-price">
+                <b>{{ fareText(fare) }}</b>
+                <small>indicative · takreeban</small>
+              </div>
+              <a class="btn outline" routerLink="/transport"
+                 [queryParams]="{ from: fare.from_place, to: fare.to_place }">Request karein</a>
+            </div>
+          }
+        </div>
+        <p class="fare-note">Kiraye sirf andaze ke liye hain. Pakka kiraya operator request par confirm karega, payment safar par driver ko hogi.</p>
+      }
+      @if (transportOperators().length) {
+        <div class="hotels">
+          @for (op of transportOperators(); track op.id) {
+            <article class="hotel-card">
+              <h3><a [routerLink]="['/transport', op.id]">{{ op.name }}</a>
+                @if (op.is_verified) { <span class="verified-badge">✓ Verified</span> }
+              </h3>
+              <p>{{ vehicleLabel(op) }} · {{ op.seats_capacity }} seats · Base: {{ op.base_place }}</p>
+              @if (op.service_areas) { <p class="services">{{ op.service_areas }}</p> }
+              <div class="hotel-actions">
+                <a class="btn outline" [routerLink]="['/transport', op.id]">Request karein</a>
+                @if (op.phone) {
+                  <a class="btn outline" [href]="'tel:' + op.phone">Call karein</a>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else if (!transportFares().length) {
+        <p class="empty">
+          Is jagah ke kiraye aur operators abhi directory mein nahi hain.
+          <a routerLink="/transport" [queryParams]="{ to: d.name }">Transport request bhej dein</a>,
+          hum munasib operator se rabta karwayenge.
+        </p>
+      }
+      <p class="fare-note">
+        <a routerLink="/transport" [queryParams]="{ base: d.slug }">Saara fare guide aur operators dekhein →</a>
+      </p>
+    </section>
+
+    <section id="report-road">
+      <div class="eyebrow">Road reports</div>
+      <h2>Rasta ki khabar</h2>
+      <div class="reports">
+        <div class="report-list">
+          @if (segments().length > 0) {
+            @for (r of segmentReports(); track r.id) {
+              <article class="report-item" [attr.data-status]="r.status">
+                <div class="report-top">
+                  <strong>{{ statusLabel[r.status] }}</strong>
+                  <span>{{ r.segmentLabel }} · {{ r.reporter_name }} · {{ r.created_at | date: 'd MMM, h:mm a' }}</span>
+                </div>
+                @if (r.note) { <p>{{ r.note }}</p> }
+                <small class="verified-tag">✓ Moderator verified</small>
+              </article>
+            } @empty {
+              <p class="empty">Abhi tak koi verified report nahi. Pehle aap report karein — moderator verify karke publish karega.</p>
+            }
+          } @else {
+            @for (r of reports(); track r.id) {
+              <article class="report-item" [attr.data-status]="r.status">
+                <div class="report-top">
+                  <strong>{{ statusLabel[r.status] }}</strong>
+                  <span>{{ r.reporter_name }} · {{ r.created_at | date: 'd MMM, h:mm a' }}</span>
+                </div>
+                @if (r.note) { <p>{{ r.note }}</p> }
+              </article>
+            } @empty {
+              <p class="empty">No reports yet. Be the first to report the road.</p>
+            }
+          }
+        </div>
+
+        <form class="report-form" [formGroup]="form" (ngSubmit)="submitReport()">
+          <h3>Report the road</h3>
+          <label>
+            Your name
+            <input type="text" formControlName="reporter_name" autocomplete="name">
+          </label>
+          @if (form.controls.reporter_name.touched && form.controls.reporter_name.invalid) {
+            <small class="field-error">Please write your name (2 to 50 letters).</small>
+          }
+          @if (segments().length > 0) {
+            <label>
+              Road ka hissa
+              <select formControlName="segment_id">
+                @for (segment of segments(); track segment.id) {
+                  <option [value]="segment.id">{{ segment.from_place }} → {{ segment.to_place }}</option>
+                }
+              </select>
+            </label>
+          }
+          <label>
+            The road is
+            <select formControlName="status">
+              <option value="open">Open</option>
+              <option value="difficult">Difficult</option>
+              <option value="restricted">Restricted</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+          @if (segments().length > 0) {
+            <small class="verify-note">Report moderator verification ke baad publish hogi.</small>
+          }
+          <label>
+            Note (optional)
+            <textarea formControlName="note" rows="3" maxlength="300"></textarea>
+          </label>
+          <button class="btn teal" type="submit" [disabled]="form.invalid || submitting()">Send report</button>
+          @if (formMessage()) { <p class="form-message">{{ formMessage() }}</p> }
+        </form>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">Location</div>
+      <h2>Map par dekhein</h2>
+      <div id="map"></div>
+    </section>
+
+    <app-reviews [destinationSlug]="d.slug" />
+
+    @if (d.nearby.length) {
+      <section class="nearby-sec">
+        <div class="eyebrow">Nearby</div>
+        <h2>Qareebi jaghein</h2>
+        <div class="nearby-grid">
+          @for (n of d.nearby; track n.id) {
+            <a class="ncard" [routerLink]="['/destinations', n.slug]">
+              <div class="ph"><img [src]="n.image_url || '/hero.jpg'" [alt]="n.name" loading="lazy"></div>
+              <h3>{{ n.name }}</h3>
+              <p>{{ categoryLabel[n.category] || n.category }} · {{ n.distance_km }} km away</p>
+            </a>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <footer class="footer">
+    <div class="wrap foot-in">
+      <a class="logo light" routerLink="/">Safar&nbsp;<small>Hazara</small></a>
+      <p>Explore, plan, travel safely — Hazara Division, Khyber Pakhtunkhwa.</p>
+      <a class="back" routerLink="/">← Back to home</a>
+    </div>
+  </footer>
 }
-<div id="map"></div>
-<a class="back-btn" routerLink="/">← Back to Home</a>

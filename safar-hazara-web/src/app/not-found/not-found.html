@@ -1,6 +1,33 @@
-<section class="not-found">
-  <p class="code">404</p>
+<header class="floatnav">
+  <a class="logo" routerLink="/">
+    <span class="mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
+    </span>
+    Safar&nbsp;<small>Hazara</small>
+  </a>
+  <nav>
+    <a routerLink="/destinations">Destinations</a>
+    <a routerLink="/road-status">Road Status</a>
+    <a routerLink="/planner">Planner</a>
+    <a routerLink="/hotels">Hotels</a>
+    <a routerLink="/map">Map</a>
+  </nav>
+  <div class="right">
+    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+  </div>
+</header>
+
+<main class="wrap not-found">
+  <img src="/babusar.jpg" alt="Babusar Pass, Hazara" width="1200" height="700" />
+  <div class="eyebrow">404 · Rasta bhatak gaya</div>
   <h1>Yeh page nahi mila</h1>
-  <p class="note">Jo address aap ne khola, wo Safar Hazara mein maujood nahi hai.</p>
-  <a class="home-btn" routerLink="/">Home par wapas jayein</a>
-</section>
+  <p>
+    Jo address aap ne khola, woh Safar Hazara mein maujood nahi hai.
+    Shayad link purana hai — neeche se sahi raste par wapas chalein.
+  </p>
+  <div class="actions">
+    <a class="btn teal" routerLink="/">Home par wapas jayein</a>
+    <a class="btn outline" routerLink="/destinations">Destinations dekhein</a>
+    <a class="btn outline" routerLink="/map">Map kholein</a>
+  </div>
+</main>

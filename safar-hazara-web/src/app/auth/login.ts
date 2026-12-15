@@ -1,13 +1,13 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from './auth-api';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  styleUrl: './auth.css',
 })
 export class Login implements OnInit {
   private auth = inject(AuthApi);
@@ -28,9 +28,10 @@ export class Login implements OnInit {
   });
 
   ngOnInit() {
-    // Pehle se login ho to seedha dashboard
-    if (this.auth.token()) {
-      this.router.navigate(['/admin']);
+    // Pehle se login ho to seedha apni jagah (dashboard ya account).
+    const user = this.auth.currentUser();
+    if (user) {
+      this.router.navigate([this.auth.homeRouteFor(user)]);
     }
   }
 
@@ -42,14 +43,18 @@ export class Login implements OnInit {
     this.busy.set(true);
     this.errorMessage.set('');
     const { email, password } = this.form.getRawValue();
-    this.auth.login(email, password).subscribe({
-      next: () => {
+    this.auth.login(email.trim(), password).subscribe({
+      next: (user) => {
         this.busy.set(false);
-        this.router.navigate(['/admin']);
+        this.router.navigate([this.auth.homeRouteFor(user)]);
       },
-      error: () => {
+      error: (err) => {
         this.busy.set(false);
-        this.errorMessage.set('Email ya password ghalat hai.');
+        this.errorMessage.set(
+          err?.status === 429
+            ? 'Bohat zyada koshishen ho gayi hain. Thodi dair baad dobara koshish karein.'
+            : 'Email ya password ghalat hai.',
+        );
       },
     });
   }

@@ -1,47 +1,81 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DestinationApi, Destination } from './destination-api';
+import { AuthApi } from '../auth/auth-api';
+import { CommunityApi, ratingLabel } from '../community/community-api';
+import { FavouriteButton } from '../community/favourite-button';
+import { NotificationBell } from '../community/notification-bell';
 
+// Saari jagahon ki list — homepage wale final design mein. Search,
+// district filter aur asal review rating ke saath.
 @Component({
   selector: 'app-destinations',
-  imports: [RouterLink],
+  imports: [RouterLink, FavouriteButton, NotificationBell],
   templateUrl: './destinations.html',
   styleUrl: './destinations.css',
 })
 export class Destinations implements OnInit {
   private destinationApi = inject(DestinationApi);
+  private auth = inject(AuthApi);
+  private community = inject(CommunityApi);
 
+  currentUser = this.auth.currentUser;
   destinations = signal<Destination[]>([]);
   searchText = signal('');
+  activeDistrict = signal('all');
   loading = signal(true);
   errorMessage = signal('');
 
-  // Jab bhi destinations ya searchText badlay, yeh list khud dobara ban jati hai
+  districts = computed(() => {
+    const seen = new Map<string, string>();
+    for (const d of this.destinations()) {
+      if (d.district) seen.set(d.district.slug, d.district.name);
+    }
+    return [...seen.entries()].map(([slug, name]) => ({ slug, name }));
+  });
+
   filtered = computed(() => {
-    const text = this.searchText().toLowerCase();
-    return this.destinations().filter((d) => d.name.toLowerCase().includes(text));
+    const text = this.searchText().trim().toLowerCase();
+    const district = this.activeDistrict();
+    return this.destinations().filter((d) => {
+      const matchesText =
+        !text ||
+        d.name.toLowerCase().includes(text) ||
+        (d.district?.name.toLowerCase().includes(text) ?? false);
+      const matchesDistrict = district === 'all' || d.district?.slug === district;
+      return matchesText && matchesDistrict;
+    });
   });
 
   ngOnInit() {
+    this.community.ensureFavouritesLoaded();
     this.destinationApi.getDestinations().subscribe({
       next: (data) => {
         this.destinations.set(data);
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Server se data nahi aaya. Backend chal raha hai?');
+        this.errorMessage.set(
+          'Jagahen abhi load nahi hueen. Thodi dair baad dobara koshish karein.',
+        );
         this.loading.set(false);
       },
     });
   }
 
-  // Hero button aur Search button isay chalate hain: neeche cards tak scroll
-  scrollToList() {
-    document.getElementById('destinations')?.scrollIntoView({ behavior: 'smooth' });
+  onSearch(event: Event) {
+    this.searchText.set((event.target as HTMLInputElement).value);
   }
 
-  onSearch(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.searchText.set(input.value);
+  ratingFor(d: Destination): string {
+    return ratingLabel(d.rating_average, d.rating_count);
+  }
+
+  metaFor(d: Destination): string {
+    const parts: string[] = [];
+    if (d.district) parts.push(`District ${d.district.name}`);
+    if (d.altitude_m) parts.push(`${d.altitude_m.toLocaleString('en-US')} m`);
+    if (d.best_season && d.best_season.length <= 24) parts.push(d.best_season);
+    return parts.join(' · ') || 'Hazara Division';
   }
 }
