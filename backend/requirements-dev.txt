@@ -1,3 +1,4 @@
+# Test chalane ke liye. Asli server ke liye sirf requirements.txt hai.
 -r requirements.txt
-pytest>=8
-httpx>=0.27
+pytest==9.2.0
+httpx==0.29.0

@@ -6,7 +6,7 @@ ensure_admin() live server par env variables se banata hai).
 import pytest
 
 from main import hash_password
-from models import User
+from models import Role, User
 
 ADMIN_EMAIL = "admin@test.com"
 ADMIN_PASSWORD = "test-pass-123"
@@ -14,7 +14,14 @@ ADMIN_PASSWORD = "test-pass-123"
 
 @pytest.fixture
 def admin_client(client, db_session):
-    db_session.add(User(email=ADMIN_EMAIL, password_hash=hash_password(ADMIN_PASSWORD)))
+    db_session.add(
+        User(
+            name="Admin",
+            email=ADMIN_EMAIL,
+            password_hash=hash_password(ADMIN_PASSWORD),
+            role=Role.SUPER_ADMIN.value,
+        )
+    )
     db_session.commit()
     return client
 

@@ -10,6 +10,11 @@ from sqlalchemy import select
 
 from database import Base, engine, SessionLocal
 from models import Destination, Hotel
+from places import ensure_geography
+from roads import ensure_routes
+from hotels import ensure_hotels
+from transport import ensure_transport
+from assistance import ensure_assistance
 
 # 1. Tables banao (agar pehle se hain to kuch nahi hota)
 Base.metadata.create_all(engine)
@@ -214,6 +219,22 @@ def main():
                 ))
                 print("added:", name)
         db.commit()
+        # Geography (Pakistan -> KP -> Hazara -> districts) aur har jagah
+        # ko us ke district se jodna. Dobara chalane par kuch nahi bigarta.
+        ensure_geography(db)
+        # Routes aur un ke hisse (segments). Status seed se nahi banta,
+        # woh sirf verified reports se aata hai.
+        ensure_routes(db)
+        # Curated hotels ki type/verified listing aur ek indicative
+        # Standard Room (maujooda price range se). Dobara chalane par
+        # owner/admin ki tabdeeli nahi badalti.
+        ensure_hotels(db)
+        # Fare guide: mashhoor raston ke takreeban kiraye, bina kisi
+        # operator ke naam ke. Farzi operator kabhi seed nahi hota.
+        ensure_transport(db)
+        # Emergency directory ke sirf pakke mashhoor number (1122, 15,
+        # 130, 1422). Local number admin tasdeeq karke jodega.
+        ensure_assistance(db)
     print("DONE")
 
 

@@ -1,44 +1,75 @@
-import hashlib
-import hmac
 import os
-import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-import jwt
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, inspect, select, text
 from sqlalchemy.orm import Session
 
+from auth import (
+    admin_router as admin_users_router,
+    get_current_user,
+    get_db,
+    hash_password,
+    require_roles,
+    router as auth_router,
+    verify_password,
+)
 from database import Base, SessionLocal, engine
-from models import Destination, Hotel, Report, User
+from models import (
+    ADMIN_ROLES,
+    Advisory,
+    AuditLog,
+    BookingRequest,
+    Destination,
+    District,
+    EmergencyContact,
+    Favourite,
+    Hotel,
+    Notification,
+    Report,
+    Review,
+    Role,
+    TransportOperator,
+    TransportRequest,
+    Trip,
+    User,
+)
+from places import admin_router as places_admin_router
+from places import ensure_geography, router as places_router
+from roads import admin_router as roads_admin_router
+from roads import ensure_routes, report_limiter
+from roads import router as roads_router
+from auth import client_ip
+from hotels import admin_router as hotels_admin_router
+from hotels import ensure_hotels
+from hotels import owner_router as hotels_owner_router
+from hotels import router as hotels_router
+from transport import admin_router as transport_admin_router
+from transport import ensure_transport
+from transport import me_router as transport_me_router
+from transport import operator_router as transport_operator_router
+from transport import router as transport_router
+from assistance import admin_router as assistance_admin_router
+from assistance import ensure_assistance, is_active
+from assistance import router as assistance_router
+from planner import router as planner_router
+from planner import trips_router
+from community import admin_router as community_admin_router
+from community import router as community_router
+
+# Tests aur purana code hash_password yahin se lete hain.
+__all__ = ["app", "get_db", "hash_password"]
 
 # Kin websites ko API se baat karne ki ijazat hai. Live site ka address Render ke
 # environment variable CORS_ORIGINS mein likhte hain (comma se alag karke).
 ALLOWED_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(",")
-
-
-# ---------- Password hashing ----------
-# Password seedha kabhi save nahi hota. Har password ke saath ek random "salt"
-# mila kar PBKDF2 hash banta hai; database mein sirf "salt$hash" save hota hai.
-
-def hash_password(password: str) -> str:
-    salt = secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000).hex()
-    return f"{salt}${digest}"
-
-
-def verify_password(password: str, stored: str) -> bool:
-    try:
-        salt, digest = stored.split("$")
-    except ValueError:
-        return False
-    new_digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000).hex()
-    return hmac.compare_digest(new_digest, digest)
 
 
 def ensure_admin() -> None:
@@ -55,21 +86,207 @@ def ensure_admin() -> None:
     try:
         user = db.scalar(select(User).where(User.email == email))
         if user is None:
-            db.add(User(email=email, password_hash=hash_password(password)))
+            db.add(
+                User(
+                    name="Admin",
+                    email=email,
+                    password_hash=hash_password(password),
+                    role=Role.SUPER_ADMIN.value,
+                    is_active=True,
+                )
+            )
             db.commit()
-        elif not verify_password(password, user.password_hash):
+            return
+        changed = False
+        if not verify_password(password, user.password_hash):
             # Setting (environment variable) mein password badla gaya ho
             # to purana admin bhi naye password par aa jata hai.
             user.password_hash = hash_password(password)
+            changed = True
+        # Purana single-admin record Module 1 ke baad super admin hai.
+        if user.role != Role.SUPER_ADMIN.value:
+            user.role = Role.SUPER_ADMIN.value
+            changed = True
+        if not user.is_active:
+            user.is_active = True
+            changed = True
+        if not user.name:
+            user.name = "Admin"
+            changed = True
+        if changed:
             db.commit()
     finally:
         db.close()
+
+
+# Module 1 mein users table mein jo naye columns aaye. Live database (Neon)
+# par ye sirf ADD hote hain, purana data bilkul mehfooz rehta hai — is liye
+# har column ka default bhi diya hai taake purani rows khaali na rahein.
+USER_NEW_COLUMNS = {
+    "name": "VARCHAR(100) DEFAULT ''",
+    "phone": "VARCHAR(30)",
+    "role": "VARCHAR(30) DEFAULT 'tourist'",
+    "is_active": "BOOLEAN DEFAULT true",
+    "updated_at": "TIMESTAMP",
+}
+
+
+# Module 2 mein destinations table mein jo naye columns aaye. Wahi usool:
+# sirf ADD, purana data mehfooz, har column ka default maujood.
+DESTINATION_NEW_COLUMNS = {
+    "district_id": "INTEGER",
+    "parent_id": "INTEGER",
+    "category": "VARCHAR(30) DEFAULT 'valley'",
+    "altitude_m": "INTEGER",
+    "history": "TEXT",
+    "entry_fee": "VARCHAR(120)",
+    "accessibility": "TEXT",
+    "family_suitable": "BOOLEAN",
+    "facilities": "TEXT",
+    "mobile_coverage": "VARCHAR(200)",
+    "restrictions": "TEXT",
+    "is_featured": "BOOLEAN DEFAULT false",
+    "status": "VARCHAR(20) DEFAULT 'published'",
+    "updated_at": "TIMESTAMP",
+    "deleted_at": "TIMESTAMP",
+}
+
+
+# Module 3 mein reports table mein jo naye columns aaye. verification_status
+# ka default 'approved' hai kyun ke purani reports pehle se publish shuda
+# theen; nayi segment reports code mein hamesha 'pending' se banti hain.
+REPORT_NEW_COLUMNS = {
+    "segment_id": "INTEGER",
+    "condition": "VARCHAR(25)",
+    "closure_reason": "VARCHAR(20)",
+    "submitted_by": "INTEGER",
+    "source": "VARCHAR(30) DEFAULT 'tourist'",
+    "evidence_url": "VARCHAR(500)",
+    "verification_status": "VARCHAR(15) DEFAULT 'approved'",
+    "moderator_id": "INTEGER",
+    "moderated_at": "TIMESTAMP",
+    "rejection_reason": "VARCHAR(300)",
+    "expires_at": "TIMESTAMP",
+}
+
+
+# Module 4 mein hotels table mein jo naye columns aaye. verification_status
+# ka default 'unverified' hai: purani curated listings ko ensure_hotels()
+# verified karta hai, har purani row ko andaze se badge nahi milta.
+HOTEL_NEW_COLUMNS = {
+    "owner_id": "INTEGER",
+    "hotel_type": "VARCHAR(20) DEFAULT 'hotel'",
+    "verification_status": "VARCHAR(15) DEFAULT 'unverified'",
+    "star_category": "INTEGER",
+    "address": "VARCHAR(300)",
+    "latitude": "FLOAT",
+    "longitude": "FLOAT",
+    "whatsapp": "VARCHAR(30)",
+    "check_in_time": "VARCHAR(10)",
+    "check_out_time": "VARCHAR(10)",
+    "family_policy": "TEXT",
+    "cancellation_policy": "TEXT",
+    "status": "VARCHAR(20) DEFAULT 'published'",
+    "updated_at": "TIMESTAMP",
+    "deleted_at": "TIMESTAMP",
+}
+
+
+# Module 8 mein emergency_contacts mein map pin ke coordinates aaye.
+EMERGENCY_NEW_COLUMNS = {
+    "latitude": "FLOAT",
+    "longitude": "FLOAT",
+}
+
+
+def migrate_columns(table: str, columns: dict, bind=None) -> None:
+    bind = bind or engine
+    inspector = inspect(bind)
+    if table not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns(table)}
+    missing = {name: ddl for name, ddl in columns.items() if name not in existing}
+    if not missing:
+        return
+    with bind.begin() as connection:
+        for name, ddl in missing.items():
+            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
+def migrate_user_columns() -> None:
+    """users table mein Module 1 ke columns hain ya nahi, check karke add karta hai.
+
+    create_all sirf nayi tables banata hai, purani table mein column nahi
+    jodta — ye chhota sa qadam wahi kami poori karta hai. SQLite (tests) aur
+    PostgreSQL (Neon) dono par chalta hai.
+    """
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns("users")}
+    missing = {name: ddl for name, ddl in USER_NEW_COLUMNS.items() if name not in existing}
+    if not missing:
+        return
+    with engine.begin() as connection:
+        for name, ddl in missing.items():
+            connection.execute(text(f"ALTER TABLE users ADD COLUMN {name} {ddl}"))
+
+
+def migrate_reports_destination_nullable(bind=None) -> None:
+    """Purani reports table mein destination_id lazmi (NOT NULL) tha.
+
+    Segment wali report mein destination khaali ho sakta hai (Balakot ya
+    Kiwai platform par destination nahi hain), is liye ye pabandi hatani
+    hai. PostgreSQL par seedha ALTER chal jata hai; SQLite par table
+    dobara banani parti hai — data pehle nayi table mein copy hota hai,
+    kuch delete nahi hota.
+    """
+    bind = bind or engine
+    inspector = inspect(bind)
+    if "reports" not in inspector.get_table_names():
+        return
+    columns = {c["name"]: c for c in inspector.get_columns("reports")}
+    destination_column = columns.get("destination_id")
+    if destination_column is None or destination_column["nullable"]:
+        return
+    if bind.dialect.name == "postgresql":
+        with bind.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE reports ALTER COLUMN destination_id DROP NOT NULL")
+            )
+        return
+    # SQLite: purani table ka data mehfooz rakh kar nayi shakal banate hain.
+    from models import Report
+
+    column_names = [c["name"] for c in inspector.get_columns("reports")]
+    shared = [name for name in column_names if name in Report.__table__.columns]
+    with bind.begin() as connection:
+        connection.execute(text("ALTER TABLE reports RENAME TO reports_old_module3"))
+        Report.__table__.create(connection)
+        cols = ", ".join(shared)
+        connection.execute(
+            text(f"INSERT INTO reports ({cols}) SELECT {cols} FROM reports_old_module3")
+        )
+        connection.execute(text("DROP TABLE reports_old_module3"))
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Jo table database mein nahi, wo ban jati hai. Purani tables ko kuch nahi hota.
     Base.metadata.create_all(engine)
+    migrate_user_columns()
+    migrate_columns("destinations", DESTINATION_NEW_COLUMNS)
+    migrate_columns("reports", REPORT_NEW_COLUMNS)
+    migrate_columns("hotels", HOTEL_NEW_COLUMNS)
+    migrate_columns("emergency_contacts", EMERGENCY_NEW_COLUMNS)
+    migrate_reports_destination_nullable()
+    # Geography + routes seed (safe, idempotent; admin ki tabdeeli nahi badalta).
+    with SessionLocal() as db:
+        ensure_geography(db)
+        ensure_routes(db)
+        ensure_hotels(db)
+        ensure_transport(db)
+        ensure_assistance(db)
     ensure_admin()
     yield
 
@@ -78,54 +295,87 @@ app = FastAPI(title="Safar Hazara API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS],
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    # Sirf woh headers jo frontend waqai bhejta hai.
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+# ---------- Hifazati headers aur request ki hadh (Module 8 hardening) ----------
+# Har jawab ke saath ye headers jate hain: browser content ki qisam ka
+# andaza na lagaye, API kisi aur site ke frame mein na khule, aur referrer
+# mein poora address bahar na jaye. HSTS yahan nahi lagaya gaya kyun ke
+# woh hosting (Vercel/Netlify) ki zimmedari hai aur ghalat HSTS site ko
+# band kar sakta hai.
+MAX_REQUEST_BYTES = 1_000_000  # 1 MB — form data is se bara hota hi nahi
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > MAX_REQUEST_BYTES:
+        return JSONResponse(
+            status_code=413,
+            content={"detail": "Request bohat bari hai"},
+        )
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
+
+
+# Ghalti ka jawab har jagah ek hi shakal mein: {"detail": "..."}.
+# Server ki andar ki ghalti (500) par stack trace kabhi client ko nahi
+# jata — woh sirf server log mein rehta hai.
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    first = exc.errors()[0] if exc.errors() else {}
+    message = first.get("msg", "Data theek nahi hai")
+    return JSONResponse(status_code=422, content={"detail": message})
+
+
+@app.exception_handler(Exception)
+async def server_error(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Server par kuch masla ho gaya hai. Thodi dair baad koshish karein."},
+    )
+
+
+app.include_router(auth_router)
+app.include_router(admin_users_router)
+app.include_router(places_router)
+app.include_router(places_admin_router)
+app.include_router(roads_router)
+app.include_router(roads_admin_router)
+app.include_router(hotels_router)
+app.include_router(hotels_owner_router)
+app.include_router(hotels_admin_router)
+app.include_router(transport_router)
+app.include_router(transport_me_router)
+app.include_router(transport_operator_router)
+app.include_router(transport_admin_router)
+app.include_router(assistance_router)
+app.include_router(assistance_admin_router)
+app.include_router(planner_router)
+app.include_router(trips_router)
+app.include_router(community_router)
+app.include_router(community_admin_router)
 
 
 # Report ko rasta ka taaza haal tab tak maana jata hai jab tak yeh ghante guzar na jayen
 RECENT_HOURS = 48
 
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-class DestinationOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    name: str
-    slug: str
-    description: str
-    latitude: float
-    longitude: float
-    best_season: str | None = None
-    transport: str | None = None
-    packing_tips: str | None = None
-    local_tips: str | None = None
-    image_url: str | None = None
-
-
-class HotelOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    destination_id: int
-    name: str
-    description: str | None = None
-    price_min: int
-    price_max: int
-    services: str | None = None
-    phone: str | None = None
-    image_url: str | None = None
-
-
-RoadStatus = Literal["open", "difficult", "closed"]
+RoadStatus = Literal["open", "difficult", "restricted", "closed"]
 
 
 class ReportIn(BaseModel):
@@ -148,12 +398,18 @@ class ReportOut(BaseModel):
 
 
 class ReportsOut(BaseModel):
-    current_status: Literal["open", "difficult", "closed", "unknown"]
+    current_status: Literal["open", "difficult", "restricted", "closed", "unknown"]
     reports: list[ReportOut]
 
 
 def find_destination(slug: str, db: Session) -> Destination:
-    destination = db.scalar(select(Destination).where(Destination.slug == slug))
+    destination = db.scalar(
+        select(Destination).where(
+            Destination.slug == slug,
+            Destination.status == "published",
+            Destination.deleted_at.is_(None),
+        )
+    )
     if destination is None:
         raise HTTPException(status_code=404, detail="Destination not found")
     return destination
@@ -164,24 +420,19 @@ def home():
     return {"message": "Safar Hazara API chal rahi hai"}
 
 
-@app.get("/destinations", response_model=list[DestinationOut])
-def list_destinations(db: Session = Depends(get_db)):
-    return db.scalars(select(Destination)).all()
-
-
-@app.get("/destinations/{slug}", response_model=DestinationOut)
-def get_destination(slug: str, db: Session = Depends(get_db)):
-    return find_destination(slug, db)
-
-
 @app.get("/destinations/{slug}/reports", response_model=ReportsOut)
 def list_reports(slug: str, db: Session = Depends(get_db)):
     destination = find_destination(slug, db)
 
     # Aakhri 10 reports, nayi sab se pehle
+    # Public list mein sirf verified (approved) reports aati hain; pending
+    # report moderator ke faisle tak kisi ko nazar nahi aati.
     reports = db.scalars(
         select(Report)
-        .where(Report.destination_id == destination.id)
+        .where(
+            Report.destination_id == destination.id,
+            Report.verification_status == "approved",
+        )
         .order_by(Report.created_at.desc(), Report.id.desc())
         .limit(10)
     ).all()
@@ -190,7 +441,11 @@ def list_reports(slug: str, db: Session = Depends(get_db)):
     since = datetime.now(timezone.utc) - timedelta(hours=RECENT_HOURS)
     latest_recent = db.scalar(
         select(Report)
-        .where(Report.destination_id == destination.id, Report.created_at >= since)
+        .where(
+            Report.destination_id == destination.id,
+            Report.verification_status == "approved",
+            Report.created_at >= since,
+        )
         .order_by(Report.created_at.desc(), Report.id.desc())
         .limit(1)
     )
@@ -200,222 +455,131 @@ def list_reports(slug: str, db: Session = Depends(get_db)):
 
 
 @app.post("/destinations/{slug}/reports", response_model=ReportOut, status_code=201)
-def create_report(slug: str, data: ReportIn, db: Session = Depends(get_db)):
+def create_report(
+    slug: str, data: ReportIn, request: Request, db: Session = Depends(get_db)
+):
+    # Purana destination-level rasta purani app ke liye rakha hai taake woh
+    # toote nahi. Nayi reports segment par jati hain aur verification se
+    # guzarti hain (POST /segments/{id}/reports); frontend wahi istemal
+    # karta hai jahan segment maujood ho.
+    report_limiter.check(f"report:{client_ip(request)}")
     destination = find_destination(slug, db)
-    report = Report(destination_id=destination.id, **data.model_dump())
+    report = Report(
+        destination_id=destination.id, verification_status="approved", **data.model_dump()
+    )
     db.add(report)
     db.commit()
     db.refresh(report)
     return report
 
 
-@app.get("/hotels", response_model=list[HotelOut])
-def list_hotels(destination_id: int | None = None, db: Session = Depends(get_db)):
-    query = select(Hotel)
-    if destination_id is not None:
-        query = query.where(Hotel.destination_id == destination_id)
-    return db.scalars(query).all()
-
-
-@app.get("/hotels/{hotel_id}", response_model=HotelOut)
-def get_hotel(hotel_id: int, db: Session = Depends(get_db)):
-    hotel = db.get(Hotel, hotel_id)
-    if hotel is None:
-        raise HTTPException(status_code=404, detail="Hotel not found")
-    return hotel
-
-
-# ---------- Admin login (JWT token) ----------
-# Login par server ek signed token (JWT) deta hai. Dashboard ki har request ke
-# saath yehi token wapas aata hai; token na ho ya ghalat ho to kaam ruk jata hai.
-# Token ki chabi (secret) bhi server ki mehfooz setting se aati hai.
-
-JWT_SECRET = os.getenv("JWT_SECRET") or os.getenv("DATABASE_URL", "safar-hazara-local-secret")
-TOKEN_HOURS = 24
-
-bearer_scheme = HTTPBearer()
-
-
-def create_token(email: str) -> str:
-    payload = {
-        "sub": email,
-        "exp": datetime.now(timezone.utc) + timedelta(hours=TOKEN_HOURS),
-    }
-    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
-
-
-def get_current_admin(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-) -> str:
-    """Har admin request se pehle chalta hai. Token ghalat/expired ho to 401."""
-    try:
-        payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=["HS256"])
-    except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
-    return payload["sub"]
-
-
-class LoginIn(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    email: str = Field(min_length=3, max_length=100)
-    password: str = Field(min_length=1, max_length=100)
-
-
-@app.post("/auth/login")
-def login(data: LoginIn, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == data.email))
-    if user is None or not verify_password(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Email ya password ghalat hai")
-    return {"access_token": create_token(user.email), "token_type": "bearer"}
-
-
 # ---------- Admin dashboard ke kaam (sirf login ke baad) ----------
 
-class DestinationIn(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    name: str = Field(min_length=2, max_length=100)
-    slug: str = Field(min_length=2, max_length=100, pattern=r"^[a-z0-9-]+$")
-    description: str = Field(min_length=5)
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
-    best_season: str | None = Field(default=None, max_length=100)
-    transport: str | None = None
-    packing_tips: str | None = None
-    local_tips: str | None = None
-    image_url: str | None = Field(default=None, max_length=500)
-
-
-class HotelIn(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    destination_id: int
-    name: str = Field(min_length=2, max_length=150)
-    description: str | None = None
-    price_min: int = Field(ge=0)
-    price_max: int = Field(ge=0)
-    services: str | None = None
-    phone: str | None = Field(default=None, max_length=30)
-    image_url: str | None = Field(default=None, max_length=500)
-
-
 class AdminReportOut(ReportOut):
-    destination_id: int
-    destination_name: str
+    destination_id: int | None = None
+    destination_name: str | None = None
+    segment_id: int | None = None
+    verification_status: str = "approved"
 
 
 @app.get("/admin/stats")
-def admin_stats(admin: str = Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_stats(admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session = Depends(get_db)):
     return {
-        "destinations": db.scalar(select(func.count()).select_from(Destination)),
-        "hotels": db.scalar(select(func.count()).select_from(Hotel)),
+        "destinations": db.scalar(
+            select(func.count()).select_from(Destination).where(Destination.deleted_at.is_(None))
+        ),
+        "hotels": db.scalar(
+            select(func.count()).select_from(Hotel).where(Hotel.deleted_at.is_(None))
+        ),
+        "pending_bookings": db.scalar(
+            select(func.count())
+            .select_from(BookingRequest)
+            .where(BookingRequest.status == "pending")
+        ),
         "reports": db.scalar(select(func.count()).select_from(Report)),
+        "users": db.scalar(select(func.count()).select_from(User)),
+        "transport_operators": db.scalar(
+            select(func.count())
+            .select_from(TransportOperator)
+            .where(TransportOperator.deleted_at.is_(None))
+        ),
+        "pending_transport_requests": db.scalar(
+            select(func.count())
+            .select_from(TransportRequest)
+            .where(TransportRequest.status == "pending")
+        ),
+        "active_advisories": sum(
+            1
+            for advisory in db.scalars(
+                select(Advisory).where(
+                    Advisory.status == "published", Advisory.deleted_at.is_(None)
+                )
+            ).all()
+            if is_active(advisory)
+        ),
+        "emergency_contacts": db.scalar(
+            select(func.count())
+            .select_from(EmergencyContact)
+            .where(EmergencyContact.deleted_at.is_(None))
+        ),
+        "pending_reports": db.scalar(
+            select(func.count())
+            .select_from(Report)
+            .where(Report.verification_status == "pending")
+        ),
+        # Module 7: kitne trip plans save hue (asal count, farzi chart nahi).
+        "saved_trips": db.scalar(select(func.count()).select_from(Trip)),
+        # Module 8: dashboard ke chart asal data se bante hain.
+        "pending_reviews": db.scalar(
+            select(func.count()).select_from(Review).where(Review.status == "pending")
+        ),
+        "reviews": db.scalar(
+            select(func.count()).select_from(Review).where(Review.status == "approved")
+        ),
+        "favourites": db.scalar(select(func.count()).select_from(Favourite)),
+        "destinations_by_district": [
+            {"district": name or "District nahi", "count": count}
+            for name, count in db.execute(
+                select(District.name, func.count())
+                .outerjoin(Destination, Destination.district_id == District.id)
+                .where(
+                    (Destination.deleted_at.is_(None)) | (Destination.id.is_(None))
+                )
+                .group_by(District.name)
+                .order_by(func.count().desc())
+            ).all()
+        ],
+        "booking_requests_by_status": {
+            status: count
+            for status, count in db.execute(
+                select(BookingRequest.status, func.count()).group_by(
+                    BookingRequest.status
+                )
+            ).all()
+        },
+        "transport_requests_by_status": {
+            status: count
+            for status, count in db.execute(
+                select(TransportRequest.status, func.count()).group_by(
+                    TransportRequest.status
+                )
+            ).all()
+        },
+        "users_by_role": {
+            role: count
+            for role, count in db.execute(
+                select(User.role, func.count()).group_by(User.role)
+            ).all()
+        },
     }
 
 
-@app.post("/admin/destinations", response_model=DestinationOut, status_code=201)
-def admin_create_destination(
-    data: DestinationIn, admin: str = Depends(get_current_admin), db: Session = Depends(get_db)
-):
-    if db.scalar(select(Destination).where(Destination.slug == data.slug)) is not None:
-        raise HTTPException(status_code=400, detail="Is slug ki jagah pehle se maujood hai")
-    destination = Destination(**data.model_dump())
-    db.add(destination)
-    db.commit()
-    db.refresh(destination)
-    return destination
-
-
-@app.put("/admin/destinations/{destination_id}", response_model=DestinationOut)
-def admin_update_destination(
-    destination_id: int,
-    data: DestinationIn,
-    admin: str = Depends(get_current_admin),
-    db: Session = Depends(get_db),
-):
-    destination = db.get(Destination, destination_id)
-    if destination is None:
-        raise HTTPException(status_code=404, detail="Destination not found")
-    clash = db.scalar(
-        select(Destination).where(
-            Destination.slug == data.slug, Destination.id != destination_id
-        )
-    )
-    if clash is not None:
-        raise HTTPException(status_code=400, detail="Is slug ki jagah pehle se maujood hai")
-    for field, value in data.model_dump().items():
-        setattr(destination, field, value)
-    db.commit()
-    db.refresh(destination)
-    return destination
-
-
-@app.delete("/admin/destinations/{destination_id}", status_code=204)
-def admin_delete_destination(
-    destination_id: int, admin: str = Depends(get_current_admin), db: Session = Depends(get_db)
-):
-    destination = db.get(Destination, destination_id)
-    if destination is None:
-        raise HTTPException(status_code=404, detail="Destination not found")
-    # Pehle is jagah ke hotels aur reports, phir jagah - warna database rok dega
-    db.execute(delete(Report).where(Report.destination_id == destination_id))
-    db.execute(delete(Hotel).where(Hotel.destination_id == destination_id))
-    db.delete(destination)
-    db.commit()
-    return None
-
-
-@app.post("/admin/hotels", response_model=HotelOut, status_code=201)
-def admin_create_hotel(
-    data: HotelIn, admin: str = Depends(get_current_admin), db: Session = Depends(get_db)
-):
-    if db.get(Destination, data.destination_id) is None:
-        raise HTTPException(status_code=404, detail="Destination not found")
-    hotel = Hotel(**data.model_dump())
-    db.add(hotel)
-    db.commit()
-    db.refresh(hotel)
-    return hotel
-
-
-@app.put("/admin/hotels/{hotel_id}", response_model=HotelOut)
-def admin_update_hotel(
-    hotel_id: int,
-    data: HotelIn,
-    admin: str = Depends(get_current_admin),
-    db: Session = Depends(get_db),
-):
-    hotel = db.get(Hotel, hotel_id)
-    if hotel is None:
-        raise HTTPException(status_code=404, detail="Hotel not found")
-    if db.get(Destination, data.destination_id) is None:
-        raise HTTPException(status_code=404, detail="Destination not found")
-    for field, value in data.model_dump().items():
-        setattr(hotel, field, value)
-    db.commit()
-    db.refresh(hotel)
-    return hotel
-
-
-@app.delete("/admin/hotels/{hotel_id}", status_code=204)
-def admin_delete_hotel(
-    hotel_id: int, admin: str = Depends(get_current_admin), db: Session = Depends(get_db)
-):
-    hotel = db.get(Hotel, hotel_id)
-    if hotel is None:
-        raise HTTPException(status_code=404, detail="Hotel not found")
-    db.delete(hotel)
-    db.commit()
-    return None
-
-
 @app.get("/admin/reports", response_model=list[AdminReportOut])
-def admin_list_reports(admin: str = Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_list_reports(admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session = Depends(get_db)):
     # Saari reports (purani bhi), jagah ke naam ke saath, nayi sab se pehle
     rows = db.execute(
         select(Report, Destination.name)
-        .join(Destination, Report.destination_id == Destination.id)
+        .outerjoin(Destination, Report.destination_id == Destination.id)
         .order_by(Report.created_at.desc(), Report.id.desc())
         .limit(100)
     ).all()
@@ -428,6 +592,8 @@ def admin_list_reports(admin: str = Depends(get_current_admin), db: Session = De
             "created_at": report.created_at,
             "destination_id": report.destination_id,
             "destination_name": destination_name,
+            "segment_id": report.segment_id,
+            "verification_status": report.verification_status,
         }
         for report, destination_name in rows
     ]
@@ -435,7 +601,7 @@ def admin_list_reports(admin: str = Depends(get_current_admin), db: Session = De
 
 @app.delete("/admin/reports/{report_id}", status_code=204)
 def admin_delete_report(
-    report_id: int, admin: str = Depends(get_current_admin), db: Session = Depends(get_db)
+    report_id: int, admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session = Depends(get_db)
 ):
     report = db.get(Report, report_id)
     if report is None:
