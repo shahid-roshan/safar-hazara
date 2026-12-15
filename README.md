@@ -1,18 +1,47 @@
 # Safar Hazara
 
-**Is the road open right now?** A small full-stack travel website for the Hazara region of
-Khyber Pakhtunkhwa, Pakistan. Roads to places like Naran and Babusar often close because of snow or
-landslides, and the latest news is scattered across social media. On Safar Hazara, anyone can report the
-current road condition of a place, and every destination shows its latest status next to the usual
-travel guide (tips, hotels, map).
+**Explore, Plan, Travel Safely.** A tourism management and travel planning platform for the
+Hazara Division of Khyber Pakhtunkhwa, Pakistan — built because the hardest question before a
+trip to Naran, Shogran or Babusar is simple: *is the road open right now, and what will the
+trip actually cost?*
 
-## Features
+Safar Hazara answers that from verified local data instead of scattered social media posts:
+route-segment road status checked by moderators, real hotels and jeep operators with
+indicative prices, a manual trip planner with a budget calculator, official-style travel
+advisories, and an emergency directory — all on one map.
 
-- **Destinations list + search** — all places on one page, filtered by name as you type
-- **Destination detail** — best season, transport, packing tips and local tips
-- **Hotels** — local hotels of that destination with price range and services
-- **Ground reports** — a visitor reports the road as Open, Difficult or Closed with a short note; the page shows the current status (the newest report from the last 48 hours, otherwise "unknown") and the recent reports
-- **Map** — the destination's location on an OpenStreetMap map (Leaflet)
+## What is inside (Phase 1)
+
+- **Accounts and roles** — register/login with short-lived JWT access tokens and rotating
+  refresh tokens. Nine roles (tourist, local contributor, verified reporter, hotel owner,
+  transport operator, tour guide, moderator, regional admin, super admin) with role-based
+  access enforced on the API and in the UI.
+- **Destination management** — geography hierarchy (country → province → division → district →
+  destination → attraction), so nothing is hardcoded to Hazara. Gallery, categories,
+  altitude, entry fees, family suitability, accessibility, mobile coverage and restrictions.
+- **Road and route status** — routes split into segments (e.g. Balakot → Kaghan → Naran →
+  Babusar Top) with status, condition, vehicle suitability, closure reason and alternative
+  routes. Community reports go through moderator verification before they are published, and
+  stale reports expire instead of misleading travellers.
+- **Hotels** — directory with rooms, indicative price ranges, verified-listing badge and
+  booking *requests*. The hotel confirms the final price; payment happens at the hotel.
+  No online payments in Phase 1.
+- **Local transport** — jeep and vehicle operators with routes, indicative fares and
+  transport requests, confirmed by the operator.
+- **Trip planner and budget calculator** — day-by-day plan from templates and database
+  filtering (no AI yet), with fuel, stay, food, local transport, tickets and toll estimates
+  in economy / standard / premium tiers. Plans can be saved and shared by link.
+- **Advisories and emergency help** — manually published weather/travel advisories (never
+  fake live weather) and an emergency directory: KP tourist helpline 1422, NHMP 130,
+  Rescue 1122, hospitals, police, mechanics and fuel stations.
+- **Interactive map** — Leaflet/OpenStreetMap with switchable layers for destinations,
+  hotels, road-segment status colours and emergency contacts.
+- **Community** — moderated reviews with real rating averages (no invented stars),
+  favourites that follow your account, and in-app notifications when a booking request,
+  transport request, road report, review or advisory concerns you.
+- **Admin dashboard** — verification queues, request handling, user/role management, real
+  platform statistics and an audit log of every important action.
+
 ## Screenshots
 
 **Home — all destinations**
@@ -28,30 +57,38 @@ travel guide (tips, hotels, map).
 
 | Part | Technology |
 | --- | --- |
-| Frontend | Angular, TypeScript |
-| Backend | Python, FastAPI |
-| Database | PostgreSQL |
-| ORM | SQLAlchemy |
+| Frontend | Angular (standalone components, lazy routes), TypeScript |
+| Backend | Python, FastAPI (modular monolith, one module per domain) |
+| Database | PostgreSQL (Neon), SQLAlchemy |
+| Auth | JWT access + rotating refresh tokens, PBKDF2 password hashing, RBAC |
 | Map | Leaflet + OpenStreetMap |
+| Tests | pytest (backend), Vitest (frontend) |
 
 ## Project structure
 
 ```
 backend/                 FastAPI server
-  main.py                API endpoints
-  models.py              database tables (Destination, Hotel)
-  database.py            database connection
-  seed.py                puts the starting data into the database
-  tests/                 pytest tests for the reports API
+  main.py                app, middleware, legacy report endpoints, admin stats
+  auth.py                accounts, tokens, roles, audit helper
+  places.py              geography and destinations
+  roads.py               routes, segments, verified road reports
+  hotels.py              hotels, rooms, booking requests
+  transport.py           operators, fares, transport requests
+  assistance.py          advisories and emergency directory
+  planner.py             trip planner and budget calculator
+  community.py           reviews, favourites, notifications, map layers, audit log
+  models.py              database tables
+  seed.py                starting data (idempotent)
+  tests/                 pytest suite (SQLite, never touches the real database)
 safar-hazara-web/        Angular app
   src/app/config.ts      backend address
-  src/app/destinations/  list page, detail page, API services
-docs/                    requirements, scope, database design, API list
+  src/app/               one folder per feature (home, map, planner, hotels, ...)
+docs/                    requirements, scope, database, API, changes log
 ```
 
 ## How to run
 
-**1. Backend** (runs on http://127.0.0.1:8000)
+**1. Backend** (http://127.0.0.1:8000)
 
 ```
 cd backend
@@ -59,13 +96,13 @@ python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env        (then write your real DATABASE_URL inside .env)
-python seed.py                (creates tables and adds the data)
+python seed.py                (creates tables and adds the starting data)
 uvicorn main:app --reload
 ```
 
-API docs open automatically at http://127.0.0.1:8000/docs
+API docs: http://127.0.0.1:8000/docs
 
-**2. Frontend** (runs on http://localhost:4200)
+**2. Frontend** (http://localhost:4200)
 
 ```
 cd safar-hazara-web
@@ -75,21 +112,28 @@ npm start
 
 **3. Tests**
 
-Backend (pytest, uses an in-memory SQLite database, never your real one):
-
 ```
 cd backend
 pip install -r requirements-dev.txt
 pytest
 ```
 
-Frontend:
-
 ```
 cd safar-hazara-web
 npm test
 ```
 
-## Not included (yet)
+## Honest scope
 
-Login/admin, report moderation, trip planner, weather, AI assistant (it will answer questions such as "Can I go to Naran tomorrow?" from the reports and travel tips). These are planned for later versions.
+Phase 1 is the verified-data platform. Deliberately **not** included yet:
+
+- **No online payments or confirmed bookings** — requests only, payment at the hotel.
+  (Phase 3: payment gateways, commissions, cancellations.)
+- **No AI assistant** — the planner is manual and rule-based. AI comes in Phase 4, on top
+  of this verified data, so it can never invent a road condition or a hotel price.
+- **No live weather feed** — advisories are published manually by admins.
+- **No email/SMS/WhatsApp notifications** — notifications are in-app only.
+  (Phase 2: vendor self-registration, offline guides/PWA, more notification channels.)
+
+Roadmap: Phase 2 community and marketplace → Phase 3 commercial platform →
+Phase 4 AI-powered tourism (recommendations, conversational planning, RAG over verified data).
