@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/emergency">☎ Emergency</a>
+    <a class="ask" routerLink="/emergency"><app-icon name="phone" /> Emergency</a>
   </div>
 </header>
 
@@ -44,7 +44,7 @@
         <a class="quick" [href]="telHref(contact)">
           <span class="quick-num">{{ contact.phone }}</span>
           <span class="quick-name">{{ contact.name }}</span>
-          <span class="quick-call">☎ Call karein</span>
+          <span class="quick-call"><app-icon name="phone" /> Call karein</span>
         </a>
       }
     </div>
@@ -52,13 +52,13 @@
     <!-- Directory load na ho tab bhi mashhoor number maujood hain -->
     <div class="quick-grid">
       <a class="quick" href="tel:1122"><span class="quick-num">1122</span>
-        <span class="quick-name">Rescue 1122</span><span class="quick-call">☎ Call karein</span></a>
+        <span class="quick-name">Rescue 1122</span><span class="quick-call"><app-icon name="phone" /> Call karein</span></a>
       <a class="quick" href="tel:15"><span class="quick-num">15</span>
-        <span class="quick-name">Police Emergency</span><span class="quick-call">☎ Call karein</span></a>
+        <span class="quick-name">Police Emergency</span><span class="quick-call"><app-icon name="phone" /> Call karein</span></a>
       <a class="quick" href="tel:130"><span class="quick-num">130</span>
-        <span class="quick-name">Motorway Police (NHMP)</span><span class="quick-call">☎ Call karein</span></a>
+        <span class="quick-name">Motorway Police (NHMP)</span><span class="quick-call"><app-icon name="phone" /> Call karein</span></a>
       <a class="quick" href="tel:1422"><span class="quick-num">1422</span>
-        <span class="quick-name">KP Tourist Helpline</span><span class="quick-call">☎ Call karein</span></a>
+        <span class="quick-name">KP Tourist Helpline</span><span class="quick-call"><app-icon name="phone" /> Call karein</span></a>
     </div>
   }
 
@@ -86,7 +86,7 @@
       <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
   } @else if (totalContacts() === 0) {
     <div class="empty-card">
-      <div class="empty-ic">☎</div>
+      <div class="empty-ic"><app-icon name="phone" /></div>
       <h2>Is search se koi number nahi mila</h2>
       <p>Naam ya number badal kar dobara dekhein, ya district filter
         saaf kar dein. Upar wale qaumi number har jagah kaam karte hain.</p>
@@ -94,7 +94,7 @@
   } @else {
     @for (group of groups(); track group.category) {
       <section class="emg-group">
-        <h2>{{ categoryIcon(group.category) }} {{ categoryLabel(group.category) }}</h2>
+        <h2><app-icon [name]="categoryIcon(group.category)" /> {{ categoryLabel(group.category) }}</h2>
         <div class="emg-list">
           @for (contact of group.contacts; track contact.id) {
             <article class="emg-row">
@@ -102,13 +102,13 @@
                 <b>{{ contact.name }}</b>
                 @if (contact.is_24h) { <span class="badge verified">24 ghante</span> }
                 <small>
-                  📍 {{ contact.scope_label }}
+                  <app-icon name="pin" /> {{ contact.scope_label }}
                   @if (contact.address) { · {{ contact.address }} }
                 </small>
                 @if (contact.notes) { <small>{{ contact.notes }}</small> }
               </div>
               <div class="emg-actions">
-                <a class="btn small" [href]="telHref(contact)">☎ {{ contact.phone }}</a>
+                <a class="btn small" [href]="telHref(contact)"><app-icon name="phone" /> {{ contact.phone }}</a>
                 @if (contact.whatsapp) {
                   <a class="btn small outline" [href]="whatsappHref(contact)"
                      target="_blank" rel="noopener">WhatsApp</a>

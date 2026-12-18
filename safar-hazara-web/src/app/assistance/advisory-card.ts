@@ -7,24 +7,26 @@ import {
   publishedLabel,
   validityLabel,
 } from './assistance-api';
+import { Icon, IconName } from '../shared/icon';
 
 // Ek advisory ka card — homepage, advisories page, destination page
 // aur road-status page sab yahi istemal karte hain taake har jagah
 // ek jaisi saaf shakal mile. Rang severity batata hai: danger laal,
 // warning narangi, caution peela, info hara.
 @Component({
+  imports: [Icon],
   selector: 'app-advisory-card',
   template: `
     <article class="adv" [class]="advisory().severity">
       <div class="adv-top">
         <span class="sev"><i></i>{{ severityLabel() }}</span>
-        <span class="kind">{{ typeIcon() }} {{ typeLabel() }}</span>
-        <span class="scope">📍 {{ advisory().scope_label }}</span>
+        <span class="kind"><app-icon [name]="typeIcon()" /> {{ typeLabel() }}</span>
+        <span class="scope"><app-icon name="pin" /> {{ advisory().scope_label }}</span>
       </div>
       <h3>{{ advisory().title }}</h3>
       <p>{{ advisory().body }}</p>
       <div class="adv-meta">
-        <span>🕐 {{ validity() }}</span>
+        <span><app-icon name="clock" /> {{ validity() }}</span>
         @if (advisory().source) {
           <span>Source: {{ advisory().source }}</span>
         }
@@ -113,7 +115,7 @@ export class AdvisoryCard {
     return ADVISORY_TYPE_LABELS[this.advisory().advisory_type];
   }
 
-  typeIcon(): string {
+  typeIcon(): IconName {
     return ADVISORY_TYPE_ICONS[this.advisory().advisory_type];
   }
 

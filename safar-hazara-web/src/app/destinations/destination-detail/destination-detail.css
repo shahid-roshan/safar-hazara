@@ -178,3 +178,13 @@ section{padding:64px 0 0}
 .adv-more{margin-top:14px;font-size:14px}
 .adv-more a{color:var(--teal,#177e6c);font-weight:800;text-decoration:none}
 .adv-more a:hover{text-decoration:underline}
+
+/* Leaflet pin (SVG) — map page wale pin jaisa. */
+:host ::ng-deep .dest-pin-wrap { background: none; border: none; }
+:host ::ng-deep .dest-pin {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg); background: #177e6c; color: #fff;
+  box-shadow: 0 6px 16px rgba(5,22,15,.35); border: 2px solid #fff;
+}
+:host ::ng-deep .dest-pin svg { width: 16px; height: 16px; transform: rotate(45deg); }

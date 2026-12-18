@@ -16,6 +16,8 @@ import {
   TripVehicle,
   VEHICLE_OPTIONS,
 } from './planner-api';
+import { Icon } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
 
 // Manual Trip Planner — flagship page. Form bharein, backend ke rules
 // asal data (route segments, fare guide, hotel qeematein) se day-by-day
@@ -23,9 +25,19 @@ import {
 // us ki bunyaad likhi hoti hai.
 import { NotificationBell } from '../community/notification-bell';
 
+// Safar ka waqt saade alfaaz mein: "45 minute", "2 ghante", "2 ghante 30 minute".
+export function formatTravelMinutes(minutes: number | null): string {
+  if (!minutes || minutes < 0) return '';
+  const hours = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  if (!hours) return `${mins} minute`;
+  const hourText = `${hours} ${hours === 1 ? 'ghanta' : 'ghante'}`;
+  return mins ? `${hourText} ${mins} minute` : hourText;
+}
+
 @Component({
   selector: 'app-planner',
-  imports: [RouterLink, DecimalPipe, NotificationBell],
+  imports: [Icon, RouterLink, DecimalPipe, NotificationBell],
   templateUrl: './planner.html',
   styleUrls: ['../hotels/hotels-shared.css', './planner.css'],
 })
@@ -194,7 +206,7 @@ export class Planner implements OnInit {
       error: (e) => {
         this.planning.set(false);
         this.errorMessage.set(
-          e?.error?.detail || 'Plan nahi ban saka. Thodi der baad dobara koshish karein.',
+          apiErrorMessage(e, 'Plan nahi ban saka. Thodi der baad dobara koshish karein.'),
         );
       },
     });
@@ -219,7 +231,7 @@ export class Planner implements OnInit {
       },
       error: (e) => {
         this.saving.set(false);
-        this.saveMessage.set(e?.error?.detail || 'Plan save nahi hua.');
+        this.saveMessage.set(apiErrorMessage(e, 'Plan save nahi hua.'));
       },
     });
   }
@@ -244,7 +256,11 @@ export class Planner implements OnInit {
   copyShareLink() {
     const url = this.shareUrl();
     if (!url) return;
-    navigator.clipboard?.writeText(url).then(
+    if (!navigator.clipboard) {
+      this.saveMessage.set('Link upar se haath se copy kar lein.');
+      return;
+    }
+    navigator.clipboard.writeText(url).then(
       () => this.saveMessage.set('Link copy ho gaya hai.'),
       () => this.saveMessage.set('Link copy nahi hua — upar se haath se copy kar lein.'),
     );
@@ -263,9 +279,6 @@ export class Planner implements OnInit {
   }
 
   travelTimeLabel(minutes: number | null): string {
-    if (!minutes) return '';
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return hours ? `${hours} ghante ${mins} minute` : `${mins} minute`;
+    return formatTravelMinutes(minutes);
   }
 }

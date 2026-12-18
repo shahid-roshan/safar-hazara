@@ -8,6 +8,7 @@ import { HotelApi, Hotel } from '../hotel-api';
 import { ReportApi, Report } from '../report-api';
 import {
   CurrentRoadStatus,
+  ROAD_STATUS_LABELS,
   RoadApi,
   RoadSegment,
   RoadStatus,
@@ -29,10 +30,13 @@ import { Reviews } from '../../community/reviews';
 import { FavouriteButton } from '../../community/favourite-button';
 import { NotificationBell } from '../../community/notification-bell';
 import { ratingLabel } from '../../community/community-api';
+import { Icon, iconSvg } from '../../shared/icon';
+import { escapeHtml } from '../../shared/escape-html';
+import { apiErrorMessage } from '../../shared/error-message';
 
 @Component({
   selector: 'app-destination-detail',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, AdvisoryCard, Reviews, FavouriteButton, NotificationBell],
+  imports: [Icon, RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, AdvisoryCard, Reviews, FavouriteButton, NotificationBell],
   templateUrl: './destination-detail.html',
   // Leaflet ki CSS bundle ke saath aati hai — bahar ke server par nirbhar nahi.
   styleUrls: ['./destination-detail.css', '../../../../node_modules/leaflet/dist/leaflet.css'],
@@ -79,13 +83,7 @@ export class DestinationDetail implements OnInit, OnDestroy {
   private marker: L.Marker | null = null;
   private routeSub: Subscription | null = null;
 
-  statusLabel: Record<CurrentRoadStatus, string> = {
-    open: 'Open',
-    difficult: 'Difficult',
-    restricted: 'Restricted',
-    closed: 'Closed',
-    unknown: 'No verified report',
-  };
+  statusLabel = ROAD_STATUS_LABELS;
 
   verifiedAgo = verifiedAgo;
 
@@ -126,10 +124,14 @@ export class DestinationDetail implements OnInit, OnDestroy {
     this.map?.remove();
   }
 
+  private loadSequence = 0;
+
   private load(slug: string) {
+    const sequence = ++this.loadSequence;
     this.errorMessage.set('');
     this.destinationApi.getDestination(slug).subscribe({
       next: (data) => {
+        if (sequence !== this.loadSequence) return;
         this.destination.set(data);
         window.scrollTo({ top: 0 });
         // Map wala div data aane ke baad banta hai; ek pal ruk kar lagate hain.
@@ -140,9 +142,14 @@ export class DestinationDetail implements OnInit, OnDestroy {
         this.loadSegments(data.slug);
         this.loadAdvisories(data.id);
       },
-      error: () => {
+      error: (e) => {
+        if (sequence !== this.loadSequence) return;
         this.destination.set(null);
-        this.errorMessage.set('Yeh jagah nahi mili.');
+        this.errorMessage.set(
+          e?.status === 404
+            ? 'Yeh jagah nahi mili.'
+            : 'Jagah load nahi hui. Server se rabta nahi ho raha.',
+        );
       },
     });
   }
@@ -156,7 +163,9 @@ export class DestinationDetail implements OnInit, OnDestroy {
 
   submitReport() {
     const slug = this.destination()?.slug;
-    if (this.form.invalid || !slug) {
+    if (this.submitting() || !slug) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
     const value = this.form.getRawValue();
@@ -183,7 +192,7 @@ export class DestinationDetail implements OnInit, OnDestroy {
           },
           error: (err) => {
             this.formMessage.set(
-              err?.error?.detail || 'Report nahi bheji ja saki. Dobara koshish karein.',
+              apiErrorMessage(err, 'Report nahi bheji ja saki. Dobara koshish karein.'),
             );
             this.submitting.set(false);
           },
@@ -200,12 +209,14 @@ export class DestinationDetail implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.form.patchValue({ note: '' });
-          this.formMessage.set('Thank you! Your report was added.');
+          this.formMessage.set(
+            'Shukriya! Report mil gayi hai — moderator verification ke baad publish hogi.',
+          );
           this.submitting.set(false);
           this.loadReports(slug);
         },
         error: () => {
-          this.formMessage.set('The report could not be sent. Please try again.');
+          this.formMessage.set('Report nahi bheji ja saki. Dobara koshish karein.');
           this.submitting.set(false);
         },
       });
@@ -330,17 +341,15 @@ export class DestinationDetail implements OnInit, OnDestroy {
       }).addTo(this.map);
     }
     this.map.setView([lat, lng], 11);
-    // Leaflet ka default marker Angular ke saath tootta hai, isliye icon haath se diya hai
-    const icon = L.icon({
-      iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-      shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-      popupAnchor: [1, -34],
-      shadowSize: [41, 41],
+    // Apna SVG pin — bahar ke server se marker tasveer nahi mangwate.
+    const icon = L.divIcon({
+      className: 'dest-pin-wrap',
+      html: `<span class="dest-pin">${iconSvg('mountain')}</span>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 28],
+      popupAnchor: [0, -26],
     });
     this.marker?.remove();
-    this.marker = L.marker([lat, lng], { icon }).addTo(this.map).bindPopup(name);
+    this.marker = L.marker([lat, lng], { icon }).addTo(this.map).bindPopup(escapeHtml(name));
   }
 }

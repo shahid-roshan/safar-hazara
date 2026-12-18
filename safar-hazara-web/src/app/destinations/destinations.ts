@@ -5,12 +5,13 @@ import { AuthApi } from '../auth/auth-api';
 import { CommunityApi, ratingLabel } from '../community/community-api';
 import { FavouriteButton } from '../community/favourite-button';
 import { NotificationBell } from '../community/notification-bell';
+import { Icon } from '../shared/icon';
 
 // Saari jagahon ki list — homepage wale final design mein. Search,
 // district filter aur asal review rating ke saath.
 @Component({
   selector: 'app-destinations',
-  imports: [RouterLink, FavouriteButton, NotificationBell],
+  imports: [Icon, RouterLink, FavouriteButton, NotificationBell],
   templateUrl: './destinations.html',
   styleUrl: './destinations.css',
 })

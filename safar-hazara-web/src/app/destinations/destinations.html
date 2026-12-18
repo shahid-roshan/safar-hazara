@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -75,7 +75,7 @@
                 width="800" height="600" loading="lazy" decoding="async"
               />
             </div>
-            <h3>{{ d.name }} <span>{{ ratingFor(d) }}</span></h3>
+            <h3>{{ d.name }} <span>@if (d.rating_count) {<app-icon name="star" [filled]="true" />} {{ ratingFor(d) }}</span></h3>
             <p>{{ metaFor(d) }}</p>
           </a>
           <app-favourite-button [destinationId]="d.id" />

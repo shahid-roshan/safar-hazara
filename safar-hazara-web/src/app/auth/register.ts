@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from './auth-api';
+import { Icon } from '../shared/icon';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [Icon, ReactiveFormsModule, RouterLink],
   templateUrl: './register.html',
   styleUrl: './auth.css',
 })
@@ -36,6 +37,7 @@ export class Register {
   });
 
   submit() {
+    if (this.busy()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

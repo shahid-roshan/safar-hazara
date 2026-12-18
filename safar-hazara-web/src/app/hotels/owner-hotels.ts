@@ -16,13 +16,15 @@ import {
   HotelType,
   RoomForm,
 } from './hotel-api';
+import { Icon } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
 
 // Hotel owner ka panel: sirf apne hotels, un ke kamray aur un par aayi
 // booking requests. Dusre owner ka data yahan nazar hi nahi aata —
 // backend har request par ownership check karta hai.
 @Component({
   selector: 'app-owner-hotels',
-  imports: [RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule],
+  imports: [Icon, RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule],
   templateUrl: './owner-hotels.html',
   styleUrls: ['./hotels-shared.css', './owner-hotels.css'],
 })
@@ -104,7 +106,7 @@ export class OwnerHotels implements OnInit {
       },
       error: (e) => {
         this.loading.set(false);
-        this.errorMessage.set(e?.error?.detail || 'Hotels load nahi hue.');
+        this.errorMessage.set(apiErrorMessage(e, 'Hotels load nahi hue.'));
       },
     });
     this.loadBookings();
@@ -114,7 +116,7 @@ export class OwnerHotels implements OnInit {
     const filter = this.bookingFilter();
     this.hotelApi.ownerBookingRequests(filter || undefined).subscribe({
       next: (b) => this.bookings.set(b),
-      error: () => this.bookings.set([]),
+      error: () => this.errorMessage.set('Booking requests load nahi hueen.'),
     });
   }
 
@@ -172,6 +174,7 @@ export class OwnerHotels implements OnInit {
   }
 
   saveHotel() {
+    if (this.savingHotel()) return;
     if (this.hotelForm.invalid) {
       this.hotelForm.markAllAsTouched();
       return;
@@ -196,10 +199,13 @@ export class OwnerHotels implements OnInit {
       check_out_time: v.check_out_time.trim() || null,
       family_policy: v.family_policy.trim() || null,
       cancellation_policy: v.cancellation_policy.trim() || null,
-      image_url: null,
-      star_category: null,
-      latitude: null,
-      longitude: null,
+      // Form mein na hone wale khaane purani value par rahein, mitein nahi.
+      image_url: this.hotels().find((h) => h.id === this.editingHotel())?.image_url ?? null,
+      star_category:
+        this.hotels().find((h) => h.id === this.editingHotel())?.star_category ?? null,
+      latitude: this.hotels().find((h) => h.id === this.editingHotel())?.latitude ?? null,
+      longitude:
+        this.hotels().find((h) => h.id === this.editingHotel())?.longitude ?? null,
     };
     const id = this.editingHotel();
     this.savingHotel.set(true);
@@ -218,7 +224,7 @@ export class OwnerHotels implements OnInit {
       },
       error: (e) => {
         this.savingHotel.set(false);
-        this.errorMessage.set(e?.error?.detail || 'Hotel save nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Hotel save nahi hua.'));
       },
     });
   }
@@ -254,6 +260,7 @@ export class OwnerHotels implements OnInit {
   }
 
   saveRoom() {
+    if (this.savingRoom()) return;
     const hotelId = this.roomHotelId();
     if (hotelId === null || this.roomForm.invalid) {
       this.roomForm.markAllAsTouched();
@@ -271,7 +278,10 @@ export class OwnerHotels implements OnInit {
       amenities: v.amenities.trim() || null,
       total_units: v.total_units,
       status: v.status,
-      sort_order: 0,
+      sort_order:
+        this.hotels()
+          .flatMap((h) => h.rooms)
+          .find((r) => r.id === this.editingRoom())?.sort_order ?? 0,
     };
     const roomId = this.editingRoom();
     this.savingRoom.set(true);
@@ -286,7 +296,7 @@ export class OwnerHotels implements OnInit {
       },
       error: (e) => {
         this.savingRoom.set(false);
-        this.errorMessage.set(e?.error?.detail || 'Kamra save nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Kamra save nahi hua.'));
       },
     });
   }
@@ -295,7 +305,7 @@ export class OwnerHotels implements OnInit {
     if (!confirm(`"${room.name}" delete karein? Purani booking requests mehfooz rahengi.`)) return;
     this.hotelApi.ownerDeleteRoom(hotel.id, room.id).subscribe({
       next: () => this.done('Kamra delete ho gaya.'),
-      error: (e) => this.errorMessage.set(e?.error?.detail || 'Kamra delete nahi hua.'),
+      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'Kamra delete nahi hua.')),
     });
   }
 
@@ -316,7 +326,7 @@ export class OwnerHotels implements OnInit {
       },
       error: (e) => {
         this.deciding.set(null);
-        this.errorMessage.set(e?.error?.detail || 'Faisla save nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
       },
     });
   }

@@ -15,19 +15,16 @@ import { Reviews } from '../community/reviews';
 import { FavouriteButton } from '../community/favourite-button';
 import { NotificationBell } from '../community/notification-bell';
 import { ratingLabel } from '../community/community-api';
-
-function isoDate(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
-}
+import { Icon } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
+import { isoDate } from '../shared/date';
 
 // Hotel detail: kamray indicative qeematon ke saath, aur booking request
 // form. Request pakki booking nahi — hotel confirm karega, payment
 // hotel par hogi. Ye baat form ke upar saaf likhi hai.
 @Component({
   selector: 'app-hotel-detail',
-  imports: [RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule, Reviews, FavouriteButton, NotificationBell],
+  imports: [Icon, RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule, Reviews, FavouriteButton, NotificationBell],
   templateUrl: './hotel-detail.html',
   styleUrls: ['./hotels-shared.css', './hotel-detail.css'],
 })
@@ -104,6 +101,11 @@ export class HotelDetailPage implements OnInit {
 
   load() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      this.loading.set(false);
+      this.errorMessage.set('Ye hotel nahi mila.');
+      return;
+    }
     this.loading.set(true);
     this.errorMessage.set('');
     this.hotelApi.getHotel(id).subscribe({
@@ -148,8 +150,12 @@ export class HotelDetailPage implements OnInit {
 
   submit() {
     const hotel = this.hotel();
-    if (!hotel) return;
+    if (!hotel || this.submitting()) return;
     this.submitError.set('');
+    if (this.form.getRawValue().check_in < this.today) {
+      this.submitError.set('Check-in aaj se pehle nahi ho sakta.');
+      return;
+    }
     if (this.nights() <= 0) {
       this.submitError.set('Check-out check-in ke baad hona chahiye.');
       return;
@@ -181,11 +187,11 @@ export class HotelDetailPage implements OnInit {
         },
         error: (e) => {
           this.submitting.set(false);
-          const detail = e?.error?.detail;
           this.submitError.set(
-            typeof detail === 'string'
-              ? detail
-              : 'Request nahi gayi. Dobara koshish karein ya hotel ko call kar lein.',
+            apiErrorMessage(
+              e,
+              'Request nahi gayi. Dobara koshish karein ya hotel ko call kar lein.',
+            ),
           );
         },
       });

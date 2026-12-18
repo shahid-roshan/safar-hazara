@@ -4,13 +4,15 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from '../auth/auth-api';
 import { NotificationBell } from '../community/notification-bell';
 import { AppNotification, CommunityApi } from '../community/community-api';
+import { Icon, IconName } from '../shared/icon';
+import { isInternalLink } from '../shared/error-message';
 
 // Saari khabrein ek page par: booking/transport ka faisla, advisory,
 // road report aur review ki moderation. Sirf app ke andar ki khabrein
 // hain — email/SMS ka dawa platform nahi karta.
 @Component({
   selector: 'app-notifications',
-  imports: [DatePipe, RouterLink, NotificationBell],
+  imports: [Icon, DatePipe, RouterLink, NotificationBell],
   template: `
     <header class="floatnav">
       <a class="logo" routerLink="/">
@@ -29,7 +31,7 @@ import { AppNotification, CommunityApi } from '../community/community-api';
       <div class="right">
         <app-notification-bell />
         <a routerLink="/account">{{ currentUser()?.name || 'Account' }}</a>
-        <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+        <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
       </div>
     </header>
 
@@ -62,7 +64,7 @@ import { AppNotification, CommunityApi } from '../community/community-api';
             [class.unread]="!note.is_read"
             (click)="openNote(note)"
           >
-            <span class="note-icon">{{ iconFor(note.type) }}</span>
+            <span class="note-icon"><app-icon [name]="iconFor(note.type)" /></span>
             <span class="note-body">
               <b>{{ note.title }}</b>
               <span>{{ note.body }}</span>
@@ -111,20 +113,20 @@ export class Notifications implements OnInit {
     });
   }
 
-  iconFor(type: string): string {
+  iconFor(type: string): IconName {
     switch (type) {
       case 'booking_decided':
-        return '🎫';
+        return 'ticket';
       case 'transport_decided':
-        return '🚙';
+        return 'car';
       case 'advisory_published':
-        return '⚠';
+        return 'warning';
       case 'report_moderated':
-        return '🛣';
+        return 'road';
       case 'review_moderated':
-        return '★';
+        return 'star';
       default:
-        return '🔔';
+        return 'bell';
     }
   }
 
@@ -137,14 +139,15 @@ export class Notifications implements OnInit {
         rows.map((row) => (row.id === note.id ? { ...row, is_read: true } : row)),
       );
     }
-    if (note.link) this.router.navigateByUrl(note.link);
+    if (isInternalLink(note.link)) this.router.navigateByUrl(note.link);
   }
 
   markAll() {
     this.community.markAllNotificationsRead().subscribe({
       next: () =>
         this.notes.update((rows) => rows.map((row) => ({ ...row, is_read: true }))),
-      error: () => undefined,
+      error: () =>
+        this.errorMessage.set('Khabrein parhi hui nahi hueen. Dobara koshish karein.'),
     });
   }
 }

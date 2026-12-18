@@ -32,11 +32,12 @@ import {
   EmergencyContact,
   SEVERITY_LABELS,
 } from '../assistance/assistance-api';
+import { Icon, IconName } from '../shared/icon';
 
 interface Category {
   key: string;
   label: string;
-  icon: string;
+  icon: IconName;
 }
 
 // Card par woh label jo backend mein nahi hain (best months, price label).
@@ -65,7 +66,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Near Naran · Jeep required',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Jeep Rs 6,500 return',
+      priceLabel: 'Takreeban Jeep Rs 6,500 return',
       image: '/saif.jpg',
     },
   },
@@ -76,7 +77,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · 2-day trek',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Guided trek Rs 15,000',
+      priceLabel: 'Takreeban Guided trek Rs 15,000',
       image: '/dudipatsar.jpg',
     },
   },
@@ -87,7 +88,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Near Saif-ul-Malook · Trek',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Guided trek Rs 12,000',
+      priceLabel: 'Takreeban Guided trek Rs 12,000',
       image: '/ansoo.jpg',
     },
   },
@@ -98,7 +99,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · 4,173 m',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Jeep tour Rs 9,000',
+      priceLabel: 'Takreeban Jeep tour Rs 9,000',
       image: '/babusar.jpg',
     },
   },
@@ -109,7 +110,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Meadows above the clouds',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Hotels from Rs 3,800 / night',
+      priceLabel: 'Takreeban Hotels from Rs 3,800 / night',
       image: '/shogran.jpg',
     },
   },
@@ -121,7 +122,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Tehsil Balakot · Waterfalls',
       months: MONTHS(4, 10),
       bestTime: 'Apr – Oct',
-      priceLabel: 'Hotels from Rs 3,000 / night',
+      priceLabel: 'Takreeban Hotels from Rs 3,000 / night',
       image: '/manoor.jpg',
     },
   },
@@ -132,7 +133,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Galiyat · District Abbottabad',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Hotels from Rs 5,200 / night',
+      priceLabel: 'Takreeban Hotels from Rs 5,200 / night',
       image: '/nathia.jpg',
     },
   },
@@ -143,7 +144,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Galiyat · Chairlift & pipeline walk',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Chairlift Rs 600',
+      priceLabel: 'Takreeban Chairlift Rs 600',
       image: '/ayubia.jpg',
     },
   },
@@ -154,7 +155,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Near Abbottabad · Snow views',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Hotels from Rs 2,800 / night',
+      priceLabel: 'Takreeban Hotels from Rs 2,800 / night',
       image: '/thandiani.jpg',
     },
   },
@@ -165,7 +166,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · Kunhar River',
       months: MONTHS(5, 10),
       bestTime: 'May – Oct',
-      priceLabel: 'Hotels from Rs 4,000 / night',
+      priceLabel: 'Takreeban Hotels from Rs 4,000 / night',
       image: '/kaghan.jpg',
     },
   },
@@ -176,7 +177,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · 2,409 m',
       months: MONTHS(5, 10),
       bestTime: 'May – Oct',
-      priceLabel: 'Hotels from Rs 4,500 / night',
+      priceLabel: 'Takreeban Hotels from Rs 4,500 / night',
       image: '/naran.jpg',
     },
   },
@@ -196,7 +197,7 @@ const FALLBACK_EXTRAS: CardExtras = {
   // Global design system (styles.css) ke hero/nav/footer rules isi
   // class se homepage tak mehdood rehte hain.
   host: { class: 'home-page' },
-  imports: [RouterLink, DecimalPipe, Reveal, AdvisoryCard, NotificationBell],
+  imports: [Icon, RouterLink, DecimalPipe, Reveal, AdvisoryCard, NotificationBell],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -246,15 +247,15 @@ export class Home implements OnInit {
   });
 
   categories: Category[] = [
-    { key: 'all', label: 'All places', icon: '⛰' },
-    { key: 'lakes', label: 'Lakes', icon: '💧' },
-    { key: 'valleys', label: 'Valleys', icon: '🌲' },
-    { key: 'meadows', label: 'Meadows', icon: '🌿' },
-    { key: 'passes', label: 'Passes', icon: '🏔' },
-    { key: 'family', label: 'Family', icon: '👨‍👩‍👧' },
-    { key: 'camping', label: 'Camping', icon: '⛺' },
-    { key: 'jeep', label: 'Jeep tours', icon: '🚙' },
-    { key: 'snow', label: 'Snow', icon: '❄' },
+    { key: 'all', label: 'All places', icon: 'mountain' },
+    { key: 'lakes', label: 'Lakes', icon: 'drop' },
+    { key: 'valleys', label: 'Valleys', icon: 'tree' },
+    { key: 'meadows', label: 'Meadows', icon: 'leaf' },
+    { key: 'passes', label: 'Passes', icon: 'mountain' },
+    { key: 'family', label: 'Family', icon: 'family' },
+    { key: 'camping', label: 'Camping', icon: 'tent' },
+    { key: 'jeep', label: 'Jeep tours', icon: 'car' },
+    { key: 'snow', label: 'Snow', icon: 'snow' },
   ];
 
   filteredDestinations = computed(() => {
@@ -264,9 +265,28 @@ export class Home implements OnInit {
     return this.destinations().filter((d) => {
       const matchesText = !text || d.name.toLowerCase().includes(text);
       const matchesDistrict = district === 'all' || d.district?.slug === district;
-      return matchesText && matchesDistrict && this.matchesCategory(d, cat);
+      return (
+        matchesText &&
+        matchesDistrict &&
+        this.matchesCategory(d, cat) &&
+        this.matchesSeason(d)
+      );
     });
   });
+
+  // Season toggle asal filter hai: summer mein Jun–Aug khuli jagahen,
+  // winter mein Dec–Feb wali (card ke best months se).
+  private matchesSeason(d: Destination): boolean {
+    const months = this.extrasFor(d).months;
+    return this.season() === 'summer'
+      ? months[5] || months[6] || months[7]
+      : months[11] || months[0] || months[1];
+  }
+
+  setSeason(season: 'summer' | 'winter') {
+    this.season.set(season);
+    this.scrollToDestinations();
+  }
 
   // Lakes/Valleys/Passes/Family asal API fields se check hote hain;
   // Meadows/Camping/Jeep/Snow tajurbe wale label hain, woh abhi card

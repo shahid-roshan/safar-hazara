@@ -10,15 +10,16 @@ import {
   EmergencyContact,
   EmergencyGroup,
 } from './assistance-api';
+import { Icon, IconName } from '../shared/icon';
+import { NotificationBell } from '../community/notification-bell';
 
 // Emergency page: bare call buttons, category ke hisaab se directory,
 // district filter aur search. Mobile pe pehle number, phir baaki sab —
 // mushkil waqt mein tourist ko sochna na pare, bas tap kare.
-import { NotificationBell } from '../community/notification-bell';
 
 @Component({
   selector: 'app-emergency',
-  imports: [RouterLink, NotificationBell],
+  imports: [Icon, RouterLink, NotificationBell],
   templateUrl: './emergency.html',
   styleUrls: ['../hotels/hotels-shared.css', './assistance.css'],
 })
@@ -69,7 +70,10 @@ export class Emergency implements OnInit {
     });
   }
 
+  private loadSequence = 0;
+
   load() {
+    const sequence = ++this.loadSequence;
     this.loading.set(true);
     this.api
       .emergencyGroups({
@@ -78,11 +82,13 @@ export class Emergency implements OnInit {
       })
       .subscribe({
         next: (groups) => {
+          if (sequence !== this.loadSequence) return;
           this.groups.set(groups);
           this.loading.set(false);
           this.errorMessage.set('');
         },
         error: () => {
+          if (sequence !== this.loadSequence) return;
           this.loading.set(false);
           this.errorMessage.set(
             'Emergency directory load nahi hui. Neeche wale mashhoor number phir bhi kaam karte hain.',
@@ -106,12 +112,12 @@ export class Emergency implements OnInit {
     return EMERGENCY_CATEGORY_LABELS[category];
   }
 
-  categoryIcon(category: EmergencyCategory): string {
+  categoryIcon(category: EmergencyCategory): IconName {
     return EMERGENCY_CATEGORY_ICONS[category];
   }
 
   telHref(contact: EmergencyContact): string {
-    return `tel:${contact.phone.replace(/[\s-]/g, '')}`;
+    return `tel:${contact.phone.replace(/[^+0-9]/g, '')}`;
   }
 
   whatsappHref(contact: EmergencyContact): string {

@@ -34,8 +34,8 @@ body {
 .home-page .searchbar .val {font-weight:700;font-size:14.5px}
 .home-page .searchbar .btn {padding:15px 38px}
 .home-page .season {display:flex;background:rgba(8,30,20,.5);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px}
-.home-page .season span {padding:10px 20px;border-radius:999px;color:#E7EFE8;font-weight:800;font-size:13.5px}
-.home-page .season span.on {background:#fff;color:var(--ink)}
+.home-page .season button {padding:10px 20px;border-radius:999px;color:#E7EFE8;font-weight:800;font-size:13.5px}
+.home-page .season button.on {background:#fff;color:var(--ink)}
 .home-page .ticker {position:absolute;left:0;right:0;bottom:0;z-index:4;background:rgba(5,22,15,.55);border-top:1px solid rgba(255,255,255,.18)}
 .home-page .ticker .wrap {display:flex;gap:44px;padding-top:15px;padding-bottom:15px;color:#E7EFE8;font-size:13.5px}
 .home-page .ticker b {color:#fff}
@@ -145,7 +145,7 @@ body {
 .home-page .seglabels {display:flex;margin:24px 0 4px}
 .home-page .seglabels .s {flex:1;text-align:center;font-size:12.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
 .home-page .seglabels .s small {display:block;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;margin-top:2px}
-.home-page .open {color:#1E7A3C}.restricted{color:#B07D2B}.difficult{color:#D98E04}.closed{color:#B3261E}.unknown{color:#8A948C}
+.home-page .open {color:#1E7A3C}.restricted{color:#B07D2B}.difficult{color:#D98E04}.closed{color:#B3261E}.unknown{color:#66736A}
 .home-page .board-empty {color:var(--muted);text-align:center;padding:26px 0}
 .home-page .board .foot {display:flex;gap:28px;border-top:1px solid var(--line);margin-top:26px;padding-top:18px;color:var(--muted);font-size:13.5px}
 .home-page .board .foot b {color:var(--ink)}
@@ -166,4 +166,10 @@ body {
   .home-page .floatnav .right { gap: 10px; }
   .home-page .floatnav .ask { padding: 9px 13px; }
   .home-page .floatnav .right a[href="/register"] { display: none; }
+}
+
+/* Keyboard focus har jagah saaf dikhe. */
+:focus-visible {
+  outline: 3px solid rgba(23, 126, 108, 0.55);
+  outline-offset: 2px;
 }

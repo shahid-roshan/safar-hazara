@@ -1,8 +1,10 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthApi } from '../auth/auth-api';
 import { CommunityApi, Review, ReviewList } from './community-api';
+import { Icon, starStates } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
 
 // Reviews ka hissa destination aur hotel dono pages par ek hi hai:
 // asal average, approved reviews ki list, aur login wale ke liye likhne
@@ -10,7 +12,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
 // par saaf likhi hai taake user ko ghalat umeed na ho.
 @Component({
   selector: 'app-reviews',
-  imports: [DatePipe, RouterLink],
+  imports: [Icon, DatePipe, RouterLink],
   template: `
     <section class="reviews">
       <div class="reviews-head">
@@ -20,7 +22,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
         </div>
         <div class="reviews-score">
           @if (data()?.rating_count) {
-            <b>★ {{ data()!.rating_average?.toFixed(2) }}</b>
+            <b><app-icon name="star" [filled]="true" /> {{ data()!.rating_average?.toFixed(2) }}</b>
             <span>{{ data()!.rating_count }} approved review{{ data()!.rating_count === 1 ? '' : 's' }}</span>
           } @else {
             <b>—</b>
@@ -37,7 +39,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
         @for (review of data()?.reviews ?? []; track review.id) {
           <article class="review-card">
             <div class="review-top">
-              <span class="review-stars">{{ stars(review.rating) }}</span>
+              <span class="review-stars">@for (filled of stars(review.rating); track $index) {<app-icon name="star" [filled]="filled" />}</span>
               <b>{{ review.author_name }}</b>
               <small>{{ review.created_at | date: 'd MMM yyyy' }}</small>
             </div>
@@ -57,7 +59,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
       @if (data()?.my_review; as mine) {
         <div class="my-review">
           <b>Aap ka review:</b>
-          <span class="review-stars">{{ stars(mine.rating) }}</span>
+          <span class="review-stars">@for (filled of stars(mine.rating); track $index) {<app-icon name="star" [filled]="filled" />}</span>
           @switch (mine.status) {
             @case ('pending') {
               <span class="pill pending">Moderator ki nazar mein hai</span>
@@ -93,9 +95,10 @@ import { CommunityApi, Review, ReviewList } from './community-api';
                   class="star"
                   [class.on]="rating() >= value"
                   [attr.aria-label]="value + ' sitaare'"
+                  [attr.aria-pressed]="rating() >= value"
                   (click)="rating.set(value)"
                 >
-                  ★
+                  <app-icon name="star" [filled]="true" />
                 </button>
               }
               <span>{{ rating() }} / 5</span>
@@ -103,6 +106,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
             <input
               type="text"
               maxlength="120"
+              aria-label="Review ka unwaan (ikhtiyari)"
               placeholder="Unwaan (ikhtiyari) — masalan: Barf mein Naran"
               [value]="title()"
               (input)="title.set($any($event.target).value)"
@@ -112,6 +116,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
               minlength="10"
               maxlength="2000"
               required
+              aria-label="Apna review"
               placeholder="Apna asal tajurba likhein — road, mosam, hotel, khana, jo dekha wohi…"
               [value]="body()"
               (input)="body.set($any($event.target).value)"
@@ -142,7 +147,7 @@ import { CommunityApi, Review, ReviewList } from './community-api';
   `,
   styleUrl: './community.css',
 })
-export class Reviews implements OnInit {
+export class Reviews implements OnInit, OnChanges {
   // Dono mein se ek diya jata hai: destination ka slug ya hotel ki id.
   @Input() destinationSlug: string | null = null;
   @Input() hotelId: number | null = null;
@@ -166,6 +171,20 @@ export class Reviews implements OnInit {
     this.load();
   }
 
+  // Jagah badle (qareebi jagah par click) to reviews bhi nayi jagah ke hon.
+  ngOnChanges(changes: SimpleChanges) {
+    if (
+      (changes['destinationSlug'] || changes['hotelId']) &&
+      !changes['destinationSlug']?.firstChange &&
+      !changes['hotelId']?.firstChange
+    ) {
+      this.editing.set(false);
+      this.formError.set('');
+      this.formMessage.set('');
+      this.load();
+    }
+  }
+
   load() {
     this.loading.set(true);
     const request = this.destinationSlug
@@ -183,8 +202,8 @@ export class Reviews implements OnInit {
     });
   }
 
-  stars(rating: number): string {
-    return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  stars(rating: number): boolean[] {
+    return starStates(rating);
   }
 
   startEdit(review: Review) {
@@ -197,6 +216,7 @@ export class Reviews implements OnInit {
   }
 
   submit() {
+    if (this.saving()) return;
     if (this.body().trim().length < 10) {
       this.formError.set('Review kam se kam 10 huroof ka likhein.');
       return;
@@ -227,7 +247,7 @@ export class Reviews implements OnInit {
       },
       error: (e) => {
         this.saving.set(false);
-        this.formError.set(e?.error?.detail || 'Review save nahi hua. Dobara koshish karein.');
+        this.formError.set(apiErrorMessage(e, 'Review save nahi hua. Dobara koshish karein.'));
       },
     });
   }

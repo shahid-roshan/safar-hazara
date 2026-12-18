@@ -71,12 +71,6 @@
   line-height: 1.6;
 }
 
-.footer .credit {
-  color: #66736a;
-  font-size: 12px;
-  margin-top: 14px;
-}
-
 .nav {
   display: flex;
   align-items: center;

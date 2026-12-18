@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthApi } from '../auth/auth-api';
@@ -11,19 +11,20 @@ import {
   hotelImage,
   hotelLocation,
 } from './hotel-api';
-
-// Hotels directory: search, jagah/district/type/qeemat ke filters aur
-// verified badge. Qeematein indicative hain — card par saaf likha hai.
+import { Icon } from '../shared/icon';
 import { NotificationBell } from '../community/notification-bell';
 import { ratingLabel } from '../community/community-api';
 
+// Hotels directory: search, jagah/district/type/qeemat ke filters aur
+// verified badge. Qeematein indicative hain — card par saaf likha hai.
+
 @Component({
   selector: 'app-hotels',
-  imports: [RouterLink, DecimalPipe, NotificationBell],
+  imports: [Icon, RouterLink, DecimalPipe, NotificationBell],
   templateUrl: './hotels.html',
   styleUrls: ['./hotels-shared.css', './hotels.css'],
 })
-export class Hotels implements OnInit {
+export class Hotels implements OnInit, OnDestroy {
   private hotelApi = inject(HotelApi);
   private destinationApi = inject(DestinationApi);
   private auth = inject(AuthApi);
@@ -76,7 +77,14 @@ export class Hotels implements OnInit {
     this.load();
   }
 
+  private loadSequence = 0;
+
+  ngOnDestroy() {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+  }
+
   load() {
+    const sequence = ++this.loadSequence;
     this.loading.set(true);
     this.errorMessage.set('');
     this.hotelApi
@@ -92,11 +100,13 @@ export class Hotels implements OnInit {
       })
       .subscribe({
         next: (res) => {
+          if (sequence !== this.loadSequence) return;
           this.hotels.set(res.items);
           this.total.set(res.total);
           this.loading.set(false);
         },
         error: () => {
+          if (sequence !== this.loadSequence) return;
           this.loading.set(false);
           this.errorMessage.set('Hotels load nahi hue. Server se rabta nahi ho raha.');
         },

@@ -1,7 +1,8 @@
 import { Directive, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
 
 // Adds the "in" class when the element scrolls into view,
-// so sections rise in one by one like the approved design sample.
+// so sections rise in one by one. Threshold 0 hai: lambi section
+// ka 12% hissa kabhi screen par aaye hi na to woh chhupi reh jati thi.
 @Directive({ selector: '[appReveal]' })
 export class Reveal implements OnInit, OnDestroy {
   private el = inject(ElementRef<HTMLElement>);
@@ -19,7 +20,7 @@ export class Reveal implements OnInit, OnDestroy {
           }
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0, rootMargin: '0px 0px -8% 0px' },
     );
     this.observer.observe(node);
   }

@@ -14,7 +14,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
 
   const isApiRequest = req.url.startsWith(API_URL);
-  const isAuthEndpoint = req.url.startsWith(`${API_URL}/auth/`);
+  // Sirf login/register/refresh/logout par refresh nahi chalana;
+  // /auth/me/* protected hai, wahan 401 par refresh lazmi hai.
+  const isAuthEndpoint = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'].some(
+    (path) => req.url.startsWith(`${API_URL}${path}`),
+  );
   const token = auth.token();
 
   const withToken =
@@ -30,7 +34,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return auth.refreshAccessToken().pipe(
         switchMap((newToken) => {
           if (!newToken) {
-            if (router.url.startsWith('/admin') || router.url.startsWith('/account')) {
+            const protectedPage = ['/admin', '/account', '/owner', '/operator', '/notifications'].some(
+              (path) => router.url.startsWith(path),
+            );
+            if (protectedPage) {
               router.navigate(['/login']);
             }
             return throwError(() => error);

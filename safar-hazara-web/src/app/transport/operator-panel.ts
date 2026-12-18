@@ -21,6 +21,8 @@ import {
   VehicleType,
   fareLabel,
 } from './transport-api';
+import { Icon } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
 
 // Transport operator ka panel: sirf apna profile, apni fares aur apni
 // requests. Dusre operator ka data yahan nazar hi nahi aata — backend
@@ -28,7 +30,7 @@ import {
 // verification ke baad public directory mein aata hai.
 @Component({
   selector: 'app-operator-panel',
-  imports: [RouterLink, DatePipe, ReactiveFormsModule],
+  imports: [Icon, RouterLink, DatePipe, ReactiveFormsModule],
   templateUrl: './operator-panel.html',
   styleUrls: ['../hotels/hotels-shared.css', '../hotels/owner-hotels.css'],
 })
@@ -134,7 +136,7 @@ export class OperatorPanel implements OnInit {
       },
       error: (e) => {
         this.loading.set(false);
-        this.errorMessage.set(e?.error?.detail || 'Profile load nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Profile load nahi hua.'));
       },
     });
     this.loadRequests();
@@ -144,7 +146,7 @@ export class OperatorPanel implements OnInit {
     const filter = this.requestFilter();
     this.transportApi.operatorRequests(filter || undefined).subscribe({
       next: (r) => this.requests.set(r),
-      error: () => this.requests.set([]),
+      error: () => this.errorMessage.set('Requests load nahi hueen.'),
     });
   }
 
@@ -218,6 +220,7 @@ export class OperatorPanel implements OnInit {
   }
 
   saveOperator() {
+    if (this.savingOperator()) return;
     if (this.operatorForm.invalid) {
       this.operatorForm.markAllAsTouched();
       return;
@@ -236,7 +239,8 @@ export class OperatorPanel implements OnInit {
       description: v.description.trim() || null,
       phone: v.phone.trim() || null,
       whatsapp: v.whatsapp.trim() || null,
-      image_url: null,
+      image_url:
+        this.operators().find((o) => o.id === this.editingOperator())?.image_url ?? null,
     };
     const id = this.editingOperator();
     this.savingOperator.set(true);
@@ -256,7 +260,7 @@ export class OperatorPanel implements OnInit {
       },
       error: (e) => {
         this.savingOperator.set(false);
-        this.errorMessage.set(e?.error?.detail || 'Profile save nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Profile save nahi hua.'));
       },
     });
   }
@@ -271,7 +275,7 @@ export class OperatorPanel implements OnInit {
     }
     this.transportApi.deleteOwnOperator(operator.id).subscribe({
       next: () => this.done('Profile delete ho gaya.'),
-      error: (e) => this.errorMessage.set(e?.error?.detail || 'Profile delete nahi hua.'),
+      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'Profile delete nahi hua.')),
     });
   }
 
@@ -308,6 +312,7 @@ export class OperatorPanel implements OnInit {
   }
 
   saveFare() {
+    if (this.savingFare()) return;
     const operatorId = this.fareOperatorId();
     if (operatorId === null || this.fareForm.invalid) {
       this.fareForm.markAllAsTouched();
@@ -330,7 +335,10 @@ export class OperatorPanel implements OnInit {
       season_note: v.season_note.trim() || null,
       note: v.note.trim() || null,
       status: v.status,
-      sort_order: 0,
+      sort_order:
+        this.operators()
+          .flatMap((o) => o.fares)
+          .find((f) => f.id === this.editingFare())?.sort_order ?? 0,
     };
     const fareId = this.editingFare();
     this.savingFare.set(true);
@@ -346,7 +354,7 @@ export class OperatorPanel implements OnInit {
       },
       error: (e) => {
         this.savingFare.set(false);
-        this.errorMessage.set(e?.error?.detail || 'Fare save nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Fare save nahi hua.'));
       },
     });
   }
@@ -355,7 +363,7 @@ export class OperatorPanel implements OnInit {
     if (!confirm(`"${fare.from_place} → ${fare.to_place}" fare delete karein?`)) return;
     this.transportApi.deleteOwnFare(operator.id, fare.id).subscribe({
       next: () => this.done('Fare delete ho gaya.'),
-      error: (e) => this.errorMessage.set(e?.error?.detail || 'Fare delete nahi hua.'),
+      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'Fare delete nahi hua.')),
     });
   }
 
@@ -376,7 +384,7 @@ export class OperatorPanel implements OnInit {
       },
       error: (e) => {
         this.deciding.set(null);
-        this.errorMessage.set(e?.error?.detail || 'Faisla save nahi hua.');
+        this.errorMessage.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
       },
     });
   }

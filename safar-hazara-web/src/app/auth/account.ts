@@ -23,13 +23,15 @@ import {
   Review,
 } from '../community/community-api';
 import { NotificationBell } from '../community/notification-bell';
+import { Icon, starStates } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
 
 // Tourist aur baaki ghair-admin roles ka apna page: profile, role,
 // meri booking requests (Module 4) aur transport requests (Module 5)
 // un ki halat ke saath.
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, DatePipe, DecimalPipe, NotificationBell],
+  imports: [Icon, RouterLink, DatePipe, DecimalPipe, NotificationBell],
   templateUrl: './account.html',
   styleUrl: './auth.css',
 })
@@ -102,11 +104,11 @@ export class Account implements OnInit {
     });
     this.community.notifications(5).subscribe({
       next: (res) => this.notifications.set(res.notifications),
-      error: () => undefined,
+      error: () => this.communityError.set('Khabrein load nahi hueen.'),
     });
     this.community.myReviews().subscribe({
       next: (rows) => this.myReviews.set(rows),
-      error: () => undefined,
+      error: () => this.communityError.set('Reviews load nahi hue.'),
     });
   }
 
@@ -124,8 +126,8 @@ export class Account implements OnInit {
         : 'Publish nahi hua';
   }
 
-  stars(rating: number): string {
-    return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  stars(rating: number): boolean[] {
+    return starStates(rating);
   }
 
   loadTrips() {
@@ -152,7 +154,7 @@ export class Account implements OnInit {
       },
       error: (e) => {
         this.deletingTrip.set(null);
-        this.tripsError.set(e?.error?.detail || 'Plan delete nahi hua.');
+        this.tripsError.set(apiErrorMessage(e, 'Plan delete nahi hua.'));
       },
     });
   }
@@ -185,7 +187,7 @@ export class Account implements OnInit {
       },
       error: (e) => {
         this.cancelling.set(null);
-        this.bookingsError.set(e?.error?.detail || 'Cancel nahi hua.');
+        this.bookingsError.set(apiErrorMessage(e, 'Cancel nahi hua.'));
       },
     });
   }
@@ -226,7 +228,7 @@ export class Account implements OnInit {
       },
       error: (e) => {
         this.cancellingTransport.set(null);
-        this.transportError.set(e?.error?.detail || 'Cancel nahi hua.');
+        this.transportError.set(apiErrorMessage(e, 'Cancel nahi hua.'));
       },
     });
   }

@@ -33,10 +33,10 @@ export class ReportApi {
   private http = inject(HttpClient);
 
   getReports(slug: string): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(`${API_URL}/destinations/${slug}/reports`);
+    return this.http.get<ReportsResponse>(`${API_URL}/destinations/${encodeURIComponent(slug)}/reports`);
   }
 
   addReport(slug: string, report: NewReport): Observable<Report> {
-    return this.http.post<Report>(`${API_URL}/destinations/${slug}/reports`, report);
+    return this.http.post<Report>(`${API_URL}/destinations/${encodeURIComponent(slug)}/reports`, report);
   }
 }

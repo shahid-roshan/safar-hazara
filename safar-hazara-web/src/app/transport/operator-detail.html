@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -50,7 +50,7 @@
           <span class="badge type">{{ serviceLabel(op) }}</span>
           <span class="badge">{{ vehicleLabel(op) }} · {{ op.seats_capacity }} seats</span>
           @if (op.is_verified) {
-            <span class="badge verified">✓ Verified operator</span>
+            <span class="badge verified"><app-icon name="check" /> Verified operator</span>
           } @else {
             <span class="badge pending">Verification baaki hai</span>
           }

@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/emergency">☎ Emergency</a>
+    <a class="ask" routerLink="/emergency"><app-icon name="phone" /> Emergency</a>
   </div>
 </header>
 
@@ -297,7 +297,7 @@
                   {{ saving() ? 'Save ho raha hai…' : 'Plan save karein' }}
                 </button>
               } @else {
-                <span class="saved-note">✓ Plan save hai</span>
+                <span class="saved-note"><app-icon name="check" /> Plan save hai</span>
                 @if (!shareToken()) {
                   <button type="button" class="btn outline" [disabled]="saving()" (click)="shareTrip()">
                     Share link banao
@@ -314,7 +314,7 @@
           </div>
           @if (shareUrl()) {
             <div class="share-row no-print">
-              <input type="text" readonly [value]="shareUrl()" (click)="$any($event.target).select()">
+              <input type="text" readonly aria-label="Share link" [value]="shareUrl()" (click)="$any($event.target).select()">
               <button type="button" class="btn small" (click)="copyShareLink()">Copy</button>
             </div>
           }

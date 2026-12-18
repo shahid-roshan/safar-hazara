@@ -2,6 +2,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, shareReplay, tap } from 'rxjs';
 import { API_URL } from '../config';
+import {
+  GUEST_FAVOURITE_DESTINATIONS_KEY,
+  GUEST_FAVOURITE_HOTELS_KEY,
+  storageGet,
+  storageRemove,
+  storageSet,
+} from '../shared/storage';
 
 // Platform ke roles — backend ke Role enum se bilkul milte hue.
 export type Role =
@@ -71,11 +78,11 @@ export class AuthApi {
   private refreshInFlight: Observable<string | null> | null = null;
 
   constructor() {
-    const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
-    if (legacy && !localStorage.getItem(ACCESS_KEY)) {
-      localStorage.setItem(ACCESS_KEY, legacy);
+    const legacy = storageGet(LEGACY_TOKEN_KEY);
+    if (legacy && !storageGet(ACCESS_KEY)) {
+      storageSet(ACCESS_KEY, legacy);
     }
-    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    storageRemove(LEGACY_TOKEN_KEY);
     // Page dobara khule to profile server se taaza kar lo (role badla ho
     // sakta hai). Token hi na ho to kuch nahi hota.
     if (this.token()) {
@@ -110,7 +117,7 @@ export class AuthApi {
     return this.http.get<UserProfile>(`${API_URL}/auth/me`).pipe(
       tap((user) => {
         this.currentUser.set(user);
-        localStorage.setItem(USER_KEY, JSON.stringify(user));
+        storageSet(USER_KEY, JSON.stringify(user));
       }),
     );
   }
@@ -118,7 +125,7 @@ export class AuthApi {
   // Naya access token lata hai. Kaam ho jaye to token, warna null —
   // interceptor usi hisaab se request dobara bhejta hai ya login par le jata hai.
   refreshAccessToken(): Observable<string | null> {
-    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    const refreshToken = storageGet(REFRESH_KEY);
     if (!refreshToken) {
       return of(null);
     }
@@ -142,7 +149,7 @@ export class AuthApi {
   }
 
   logout() {
-    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    const refreshToken = storageGet(REFRESH_KEY);
     this.clearSession();
     if (refreshToken) {
       // Server par bhi token khatam karo; jawab ka intezaar zaroori nahi.
@@ -153,7 +160,7 @@ export class AuthApi {
   }
 
   token(): string | null {
-    return localStorage.getItem(ACCESS_KEY);
+    return storageGet(ACCESS_KEY);
   }
 
   hasRole(roles: Role[]): boolean {
@@ -175,9 +182,9 @@ export class AuthApi {
   }
 
   private storeSession(res: AuthResponse) {
-    localStorage.setItem(ACCESS_KEY, res.access_token);
-    localStorage.setItem(REFRESH_KEY, res.refresh_token);
-    localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    storageSet(ACCESS_KEY, res.access_token);
+    storageSet(REFRESH_KEY, res.refresh_token);
+    storageSet(USER_KEY, JSON.stringify(res.user));
     this.currentUser.set(res.user);
     this.mergeGuestFavourites();
   }
@@ -186,45 +193,65 @@ export class AuthApi {
   // account mein mil jati hain — kuch khoya nahi jata. Refresh par ye
   // dobara chal bhi jaye to backend duplicate nahi banata.
   private mergeGuestFavourites() {
-    let ids: number[] = [];
-    try {
-      const raw = localStorage.getItem('safar-favourites');
-      ids = raw ? (JSON.parse(raw) as number[]) : [];
-    } catch {
-      ids = [];
-    }
-    if (!ids.length) return;
+    const readIds = (key: string): number[] => {
+      try {
+        const raw = storageGet(key);
+        const parsed: unknown = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed)
+          ? parsed.filter((id): id is number => typeof id === 'number')
+          : [];
+      } catch {
+        return [];
+      }
+    };
+    const destinationIds = readIds(GUEST_FAVOURITE_DESTINATIONS_KEY);
+    const hotelIds = readIds(GUEST_FAVOURITE_HOTELS_KEY);
+    if (!destinationIds.length && !hotelIds.length) return;
     this.http
-      .post<{ destination_id: number | null }[]>(
+      .post<{ destination_id: number | null; hotel_id: number | null }[]>(
         `${API_URL}/auth/me/favourites/merge`,
-        { destination_ids: ids, hotel_ids: [] },
+        { destination_ids: destinationIds, hotel_ids: hotelIds },
       )
       .subscribe({
         next: (rows) => {
-          const merged = rows
-            .filter((row) => row.destination_id)
-            .map((row) => row.destination_id as number);
-          try {
-            localStorage.setItem('safar-favourites', JSON.stringify(merged));
-          } catch {
-            // Storage band ho to bhi login ka kaam nahi rukta.
-          }
+          storageSet(
+            GUEST_FAVOURITE_DESTINATIONS_KEY,
+            JSON.stringify(
+              rows
+                .filter((row) => row.destination_id)
+                .map((row) => row.destination_id as number),
+            ),
+          );
+          storageSet(
+            GUEST_FAVOURITE_HOTELS_KEY,
+            JSON.stringify(
+              rows
+                .filter((row) => row.hotel_id)
+                .map((row) => row.hotel_id as number),
+            ),
+          );
         },
         error: () => undefined,
       });
   }
 
   private clearSession() {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
-    localStorage.removeItem(USER_KEY);
+    storageRemove(ACCESS_KEY);
+    storageRemove(REFRESH_KEY);
+    storageRemove(USER_KEY);
     this.currentUser.set(null);
   }
 
   private readStoredUser(): UserProfile | null {
     try {
-      const raw = localStorage.getItem(USER_KEY);
-      return raw ? (JSON.parse(raw) as UserProfile) : null;
+      const raw = storageGet(USER_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<UserProfile>;
+      return typeof parsed.id === 'number' &&
+        typeof parsed.email === 'string' &&
+        typeof parsed.role === 'string'
+        ? (parsed as UserProfile)
+        : null;
     } catch {
       return null;
     }

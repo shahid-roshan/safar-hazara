@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../config';
 import { PlaceRef } from '../destinations/destination-api';
+import { IconName } from '../shared/icon';
 
 // Manual advisories aur emergency directory (Module 6).
 // Advisory admin/moderator haath se publish karta hai — platform par
@@ -22,12 +23,12 @@ export const ADVISORY_TYPE_LABELS: Record<AdvisoryType, string> = {
   event: 'Event',
 };
 
-export const ADVISORY_TYPE_ICONS: Record<AdvisoryType, string> = {
-  weather: '🌦',
-  road: '🛣',
-  official: '📢',
-  safety: '🦺',
-  event: '🎪',
+export const ADVISORY_TYPE_ICONS: Record<AdvisoryType, IconName> = {
+  weather: 'weather',
+  road: 'road',
+  official: 'megaphone',
+  safety: 'shield',
+  event: 'flag',
 };
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
@@ -92,16 +93,16 @@ export const EMERGENCY_CATEGORY_LABELS: Record<EmergencyCategory, string> = {
   other: 'Other',
 };
 
-export const EMERGENCY_CATEGORY_ICONS: Record<EmergencyCategory, string> = {
-  rescue: '🚑',
-  police: '👮',
-  tourist_police: '🧭',
-  helpline: '☎',
-  hospital: '🏥',
-  mechanic: '🔧',
-  petrol: '⛽',
-  tourism_office: '🏢',
-  other: '📌',
+export const EMERGENCY_CATEGORY_ICONS: Record<EmergencyCategory, IconName> = {
+  rescue: 'ambulance',
+  police: 'police',
+  tourist_police: 'compass',
+  helpline: 'phone',
+  hospital: 'hospital',
+  mechanic: 'wrench',
+  petrol: 'fuel',
+  tourism_office: 'building',
+  other: 'pin',
 };
 
 export interface EmergencyContact {

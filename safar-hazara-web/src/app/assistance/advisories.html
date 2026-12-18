@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/emergency">☎ Emergency</a>
+    <a class="ask" routerLink="/emergency"><app-icon name="phone" /> Emergency</a>
   </div>
 </header>
 
@@ -35,7 +35,7 @@
       nayi bana kar nahi dikhayi jati.
     </p>
     @if (dangerCount() > 0) {
-      <p class="danger-note">⚠ Is waqt {{ dangerCount() }} khatray wali
+      <p class="danger-note"><app-icon name="warning" /> Is waqt {{ dangerCount() }} khatray wali
         {{ dangerCount() === 1 ? 'advisory' : 'advisories' }} laagu
         {{ dangerCount() === 1 ? 'hai' : 'hain' }} — safar se pehle zaroor parhein.</p>
     }
@@ -81,7 +81,7 @@
       <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
   } @else if (advisories().length === 0) {
     <div class="empty-card">
-      <div class="empty-ic">✓</div>
+      <div class="empty-ic"><app-icon name="check" /></div>
       <h2>Is waqt koi advisory laagu nahi</h2>
       <p>
         Hazara ke liye abhi koi mosam, road ya safety advisory publish
@@ -108,6 +108,6 @@
       <p>Rescue, police aur tourist helpline ke number ek jagah —
         safar se pehle save kar lein.</p>
     </div>
-    <a class="btn light" routerLink="/emergency">☎ Emergency directory</a>
+    <a class="btn light" routerLink="/emergency"><app-icon name="phone" /> Emergency directory</a>
   </div>
 </div>

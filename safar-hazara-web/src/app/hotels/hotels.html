@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -115,7 +115,7 @@
           <a class="ph" [routerLink]="['/hotels', hotel.id]">
             <img [src]="imageFor(hotel)" [alt]="hotel.name" width="800" height="600" loading="lazy" decoding="async">
             @if (hotel.is_verified) {
-              <span class="badge verified on-photo">✓ Verified listing</span>
+              <span class="badge verified on-photo"><app-icon name="check" /> Verified listing</span>
             }
           </a>
           <div class="body">
@@ -126,7 +126,7 @@
               }
             </div>
             <h2><a [routerLink]="['/hotels', hotel.id]">{{ hotel.name }}</a></h2>
-            <div class="loc">{{ locationFor(hotel) }} · {{ ratingFor(hotel) }}</div>
+            <div class="loc">{{ locationFor(hotel) }} · @if (hotel.rating_count) {<app-icon name="star" [filled]="true" />} {{ ratingFor(hotel) }}</div>
             @if (hotel.description) {
               <p class="desc">{{ hotel.description }}</p>
             }

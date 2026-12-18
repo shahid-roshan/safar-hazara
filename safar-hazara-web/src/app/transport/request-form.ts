@@ -9,6 +9,9 @@ import {
   VehicleType,
   fareLabel,
 } from './transport-api';
+import { Icon } from '../shared/icon';
+import { isoDate } from '../shared/date';
+import { apiErrorMessage } from '../shared/error-message';
 
 // Transport request form — transport page (aam request) aur operator
 // page (khaas operator ko request) dono par yehi istemal hota hai.
@@ -16,7 +19,7 @@ import {
 // nahi; operator confirm karega aur payment safar par driver ko hogi.
 @Component({
   selector: 'app-transport-request-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [Icon, ReactiveFormsModule, RouterLink],
   templateUrl: './request-form.html',
   styleUrls: ['../hotels/hotels-shared.css', './request-form.css'],
 })
@@ -40,7 +43,7 @@ export class TransportRequestForm implements OnInit {
     label,
   }));
 
-  today = new Date().toISOString().slice(0, 10);
+  today = isoDate(0);
 
   form = new FormGroup({
     guest_name: new FormControl('', {
@@ -51,7 +54,7 @@ export class TransportRequestForm implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/^\+?[0-9][0-9\s-]{6,18}$/)],
     }),
-    guest_email: new FormControl('', { nonNullable: true }),
+    guest_email: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
     from_place: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(2)],
@@ -66,7 +69,7 @@ export class TransportRequestForm implements OnInit {
       validators: [Validators.required, Validators.min(1), Validators.max(50)],
     }),
     vehicle_preference: new FormControl<string>('', { nonNullable: true }),
-    message: new FormControl('', { nonNullable: true }),
+    message: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
   });
 
   constructor() {
@@ -102,11 +105,20 @@ export class TransportRequestForm implements OnInit {
   }
 
   submit() {
+    if (this.sending()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
+    if (v.travel_date < this.today) {
+      this.errorMessage.set('Safar ki tareekh aaj se pehle nahi ho sakti.');
+      return;
+    }
+    if (v.from_place.trim().toLowerCase() === v.to_place.trim().toLowerCase()) {
+      this.errorMessage.set('Kahan se aur kahan tak ek hi jagah nahi ho sakti.');
+      return;
+    }
     this.sending.set(true);
     this.errorMessage.set('');
     this.transportApi
@@ -130,7 +142,7 @@ export class TransportRequestForm implements OnInit {
         error: (e) => {
           this.sending.set(false);
           this.errorMessage.set(
-            e?.error?.detail || 'Request nahi gayi. Dobara koshish karein.',
+            apiErrorMessage(e, 'Request nahi gayi. Dobara koshish karein.'),
           );
         },
       });

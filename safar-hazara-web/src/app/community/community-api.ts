@@ -3,6 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../config';
 import { AuthApi } from '../auth/auth-api';
+import {
+  GUEST_FAVOURITE_DESTINATIONS_KEY,
+  GUEST_FAVOURITE_HOTELS_KEY,
+  storageGet,
+  storageSet,
+} from '../shared/storage';
 
 // Module 8: reviews, favourites, notifications, map layers aur audit log.
 // Backend ke community.py se bilkul milti hui shaklein.
@@ -142,7 +148,7 @@ export interface AuditLogList {
 // Guest ke dil device par yahan rehte hain; login par account mein mil
 // jate hain (AuthApi merge karta hai) aur phir yehi list account ki
 // asal halat dikhati hai.
-const GUEST_FAVOURITES_KEY = 'safar-favourites';
+// Keys shared/storage.ts mein hain taake AuthApi ka merge bhi wohi parhe.
 
 @Injectable({ providedIn: 'root' })
 export class CommunityApi {
@@ -150,15 +156,19 @@ export class CommunityApi {
   private auth = inject(AuthApi);
 
   // Dil wale button ki halat poori site par ek hi jagah se.
-  savedDestinationIds = signal<Set<number>>(this.readGuestFavourites());
-  savedHotelIds = signal<Set<number>>(new Set());
+  savedDestinationIds = signal<Set<number>>(
+    this.readGuestFavourites(GUEST_FAVOURITE_DESTINATIONS_KEY),
+  );
+  savedHotelIds = signal<Set<number>>(
+    this.readGuestFavourites(GUEST_FAVOURITE_HOTELS_KEY),
+  );
   unreadNotifications = signal(0);
   private favouritesLoadedFor: number | null = null;
 
   // ---------- Reviews ----------
 
   destinationReviews(slug: string): Observable<ReviewList> {
-    return this.http.get<ReviewList>(`${API_URL}/destinations/${slug}/reviews`);
+    return this.http.get<ReviewList>(`${API_URL}/destinations/${encodeURIComponent(slug)}/reviews`);
   }
 
   hotelReviews(hotelId: number): Observable<ReviewList> {
@@ -171,7 +181,7 @@ export class CommunityApi {
     title: string,
     body: string,
   ): Observable<Review> {
-    return this.http.post<Review>(`${API_URL}/destinations/${slug}/reviews`, {
+    return this.http.post<Review>(`${API_URL}/destinations/${encodeURIComponent(slug)}/reviews`, {
       rating,
       title: title.trim() || null,
       body,
@@ -218,28 +228,42 @@ export class CommunityApi {
 
   // ---------- Favourites ----------
 
-  private readGuestFavourites(): Set<number> {
+  private readGuestFavourites(key: string): Set<number> {
     try {
-      const raw = localStorage.getItem(GUEST_FAVOURITES_KEY);
-      return new Set(raw ? (JSON.parse(raw) as number[]) : []);
+      const raw = storageGet(key);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return new Set(
+        Array.isArray(parsed)
+          ? parsed.filter((id): id is number => typeof id === 'number')
+          : [],
+      );
     } catch {
       return new Set();
     }
   }
 
-  private writeGuestFavourites(ids: Set<number>) {
-    try {
-      localStorage.setItem(GUEST_FAVOURITES_KEY, JSON.stringify([...ids]));
-    } catch {
-      // Storage band ho to bhi button kaam karta rahe.
-    }
+  private writeGuestFavourites(key: string, ids: Set<number>) {
+    storageSet(key, JSON.stringify([...ids]));
   }
 
   // Login wala user ho to account ki list ek dafa load kar lo; guest ke
   // dil localStorage se hi chalte hain.
   ensureFavouritesLoaded() {
     const user = this.auth.currentUser();
-    if (!user || this.favouritesLoadedFor === user.id) return;
+    if (!user) {
+      // Logout ke baad account wale dil guest ko na dikhein.
+      if (this.favouritesLoadedFor !== null) {
+        this.favouritesLoadedFor = null;
+        this.savedDestinationIds.set(
+          this.readGuestFavourites(GUEST_FAVOURITE_DESTINATIONS_KEY),
+        );
+        this.savedHotelIds.set(
+          this.readGuestFavourites(GUEST_FAVOURITE_HOTELS_KEY),
+        );
+      }
+      return;
+    }
+    if (this.favouritesLoadedFor === user.id) return;
     this.favouritesLoadedFor = user.id;
     this.myFavourites().subscribe({
       next: (rows) => this.applyFavourites(rows),
@@ -256,7 +280,8 @@ export class CommunityApi {
     );
     this.savedDestinationIds.set(destinations);
     this.savedHotelIds.set(hotels);
-    this.writeGuestFavourites(destinations);
+    this.writeGuestFavourites(GUEST_FAVOURITE_DESTINATIONS_KEY, destinations);
+    this.writeGuestFavourites(GUEST_FAVOURITE_HOTELS_KEY, hotels);
   }
 
   myFavourites(): Observable<Favourite[]> {
@@ -279,7 +304,7 @@ export class CommunityApi {
     if (saved) next.delete(id);
     else next.add(id);
     this.savedDestinationIds.set(next);
-    this.writeGuestFavourites(next);
+    this.writeGuestFavourites(GUEST_FAVOURITE_DESTINATIONS_KEY, next);
     if (this.auth.currentUser()) {
       this.http
         .post<{ saved: boolean }>(`${API_URL}/auth/me/favourites/toggle`, {
@@ -291,9 +316,22 @@ export class CommunityApi {
             if (res.saved) confirm.add(id);
             else confirm.delete(id);
             this.savedDestinationIds.set(confirm);
-            this.writeGuestFavourites(confirm);
+            this.writeGuestFavourites(
+              GUEST_FAVOURITE_DESTINATIONS_KEY,
+              confirm,
+            );
           },
-          error: () => undefined,
+          error: () => {
+            // Server ne nahi mana to dil wapas purani halat par.
+            const rollback = new Set(this.savedDestinationIds());
+            if (saved) rollback.add(id);
+            else rollback.delete(id);
+            this.savedDestinationIds.set(rollback);
+            this.writeGuestFavourites(
+              GUEST_FAVOURITE_DESTINATIONS_KEY,
+              rollback,
+            );
+          },
         });
     }
   }
@@ -304,6 +342,7 @@ export class CommunityApi {
     if (saved) next.delete(id);
     else next.add(id);
     this.savedHotelIds.set(next);
+    this.writeGuestFavourites(GUEST_FAVOURITE_HOTELS_KEY, next);
     if (this.auth.currentUser()) {
       this.http
         .post<{ saved: boolean }>(`${API_URL}/auth/me/favourites/toggle`, {
@@ -315,8 +354,15 @@ export class CommunityApi {
             if (res.saved) confirm.add(id);
             else confirm.delete(id);
             this.savedHotelIds.set(confirm);
+            this.writeGuestFavourites(GUEST_FAVOURITE_HOTELS_KEY, confirm);
           },
-          error: () => undefined,
+          error: () => {
+            const rollback = new Set(this.savedHotelIds());
+            if (saved) rollback.add(id);
+            else rollback.delete(id);
+            this.savedHotelIds.set(rollback);
+            this.writeGuestFavourites(GUEST_FAVOURITE_HOTELS_KEY, rollback);
+          },
         });
     }
   }
@@ -389,5 +435,5 @@ export function ratingLabel(
   count: number | undefined,
 ): string {
   if (!average || !count) return 'Abhi koi review nahi';
-  return `★ ${average.toFixed(2)} (${count} review${count === 1 ? '' : 's'})`;
+  return `${average.toFixed(2)} (${count} review${count === 1 ? '' : 's'})`;
 }

@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -35,17 +35,17 @@
       </p>
     </div>
     <div class="layer-toggles" role="group" aria-label="Map layers">
-      <button type="button" [class.on]="showDestinations()" (click)="toggleLayer('destinations')">
-        ⛰ Destinations
+      <button type="button" [class.on]="showDestinations()" [attr.aria-pressed]="showDestinations()" (click)="toggleLayer('destinations')">
+        <app-icon name="mountain" /> Destinations
       </button>
-      <button type="button" [class.on]="showHotels()" (click)="toggleLayer('hotels')">
-        🏨 Hotels
+      <button type="button" [class.on]="showHotels()" [attr.aria-pressed]="showHotels()" (click)="toggleLayer('hotels')">
+        <app-icon name="hotel" /> Hotels
       </button>
-      <button type="button" [class.on]="showRoads()" (click)="toggleLayer('roads')">
-        🛣 Road status
+      <button type="button" [class.on]="showRoads()" [attr.aria-pressed]="showRoads()" (click)="toggleLayer('roads')">
+        <app-icon name="road" /> Road status
       </button>
-      <button type="button" [class.on]="showEmergency()" (click)="toggleLayer('emergency')">
-        ☎ Emergency
+      <button type="button" [class.on]="showEmergency()" [attr.aria-pressed]="showEmergency()" (click)="toggleLayer('emergency')">
+        <app-icon name="phone" /> Emergency
       </button>
     </div>
   </div>

@@ -87,7 +87,7 @@ export class DestinationApi {
   }
 
   getDestination(slug: string): Observable<DestinationDetail> {
-    return this.http.get<DestinationDetail>(this.apiUrl + '/' + slug);
+    return this.http.get<DestinationDetail>(this.apiUrl + '/' + encodeURIComponent(slug));
   }
 
   getGeography(): Observable<CountryNode[]> {

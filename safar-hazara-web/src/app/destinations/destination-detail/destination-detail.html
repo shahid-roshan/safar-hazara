@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -43,7 +43,7 @@
           }
         </nav>
       }
-      <div class="eyebrow">{{ categoryLabel[d.category] || d.category }}@if (d.altitude_m) { · {{ d.altitude_m | number }} m } · {{ ratingText(d) }}</div>
+      <div class="eyebrow">{{ categoryLabel[d.category] || d.category }}@if (d.altitude_m) { · {{ d.altitude_m | number }} m } · @if (d.rating_count) {<app-icon name="star" [filled]="true" />} {{ ratingText(d) }}</div>
       <h1>{{ d.name }}</h1>
       <p>{{ d.description }}</p>
       <app-favourite-button [destinationId]="d.id" />
@@ -73,7 +73,7 @@
 
     @if (advisories().length) {
       <section class="advisories">
-        <h2>⚠ {{ d.name }} ke liye advisories</h2>
+        <h2><app-icon name="warning" /> {{ d.name }} ke liye advisories</h2>
         <div class="adv-stack">
           @for (advisory of advisories(); track advisory.id) {
             <app-advisory-card [advisory]="advisory" />
@@ -161,7 +161,7 @@
         @for (h of hotels(); track h.id) {
           <article class="hotel-card">
             <h3><a [routerLink]="['/hotels', h.id]">{{ h.name }}</a>
-              @if (h.is_verified) { <span class="verified-badge">✓ Verified</span> }
+              @if (h.is_verified) { <span class="verified-badge"><app-icon name="check" /> Verified</span> }
             </h3>
             <p>{{ h.description }}</p>
             <p class="price">Rs {{ h.price_min | number }} – Rs {{ h.price_max | number }} <span>/ night (indicative)</span></p>
@@ -206,7 +206,7 @@
           @for (op of transportOperators(); track op.id) {
             <article class="hotel-card">
               <h3><a [routerLink]="['/transport', op.id]">{{ op.name }}</a>
-                @if (op.is_verified) { <span class="verified-badge">✓ Verified</span> }
+                @if (op.is_verified) { <span class="verified-badge"><app-icon name="check" /> Verified</span> }
               </h3>
               <p>{{ vehicleLabel(op) }} · {{ op.seats_capacity }} seats · Base: {{ op.base_place }}</p>
               @if (op.service_areas) { <p class="services">{{ op.service_areas }}</p> }
@@ -244,7 +244,7 @@
                   <span>{{ r.segmentLabel }} · {{ r.reporter_name }} · {{ r.created_at | date: 'd MMM, h:mm a' }}</span>
                 </div>
                 @if (r.note) { <p>{{ r.note }}</p> }
-                <small class="verified-tag">✓ Moderator verified</small>
+                <small class="verified-tag"><app-icon name="check" /> Moderator verified</small>
               </article>
             } @empty {
               <p class="empty">Abhi tak koi verified report nahi. Pehle aap report karein — moderator verify karke publish karega.</p>

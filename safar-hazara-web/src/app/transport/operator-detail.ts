@@ -12,15 +12,16 @@ import {
   operatorBase,
   whatsappLink,
 } from './transport-api';
+import { Icon } from '../shared/icon';
+import { NotificationBell } from '../community/notification-bell';
 
 // Operator ka profile: gaari, seats, base, us ki indicative fares,
 // call/WhatsApp aur seedhi request. Kiraya pakka operator confirm
 // karega; payment safar par driver ko.
-import { NotificationBell } from '../community/notification-bell';
 
 @Component({
   selector: 'app-operator-detail',
-  imports: [RouterLink, TransportRequestForm, NotificationBell],
+  imports: [Icon, RouterLink, TransportRequestForm, NotificationBell],
   templateUrl: './operator-detail.html',
   styleUrls: ['../hotels/hotels-shared.css', './operator-detail.css'],
 })
@@ -42,6 +43,11 @@ export class OperatorDetail implements OnInit {
   }
 
   load(id: number) {
+    if (!Number.isInteger(id) || id <= 0) {
+      this.loading.set(false);
+      this.errorMessage.set('Ye operator nahi mila. Shayad profile hat gaya hai.');
+      return;
+    }
     this.loading.set(true);
     this.errorMessage.set('');
     this.transportApi.getOperator(id).subscribe({

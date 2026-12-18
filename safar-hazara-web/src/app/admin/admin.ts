@@ -7,13 +7,13 @@ import {
   AdminHotel,
   HOTEL_TYPE_LABELS,
   HotelApi,
+  HotelForm,
   HotelRoom,
   HotelType,
   RoomForm,
   VerificationStatus,
 } from '../hotels/hotel-api';
 import { AdminApi, AdminReport, Stats, DestinationForm } from './admin-api';
-import { HotelForm } from '../hotels/hotel-api';
 import { AuthApi, UserProfile } from '../auth/auth-api';
 import {
   AdminTransportFare,
@@ -52,6 +52,7 @@ import {
   Severity,
   validityLabel,
 } from '../assistance/assistance-api';
+import { apiErrorMessage } from '../shared/error-message';
 
 interface ApiError {
   status?: number;
@@ -152,7 +153,7 @@ export class Admin implements OnInit {
     address: new FormControl('', { nonNullable: true }),
     notes: new FormControl('', { nonNullable: true }),
     is_24h: new FormControl(false, { nonNullable: true }),
-    sort_order: new FormControl('0', { nonNullable: true }),
+    sort_order: new FormControl('0', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
     status: new FormControl<'published' | 'draft'>('published', { nonNullable: true }),
   });
 
@@ -163,8 +164,8 @@ export class Admin implements OnInit {
       validators: [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)],
     }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5)] }),
-    latitude: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    longitude: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    latitude: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^-?\d+(\.\d+)?$/)] }),
+    longitude: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^-?\d+(\.\d+)?$/)] }),
     best_season: new FormControl('', { nonNullable: true }),
     transport: new FormControl('', { nonNullable: true }),
     packing_tips: new FormControl('', { nonNullable: true }),
@@ -173,7 +174,7 @@ export class Admin implements OnInit {
     district_id: new FormControl('', { nonNullable: true }),
     parent_id: new FormControl('', { nonNullable: true }),
     category: new FormControl('valley', { nonNullable: true }),
-    altitude_m: new FormControl('', { nonNullable: true }),
+    altitude_m: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
     entry_fee: new FormControl('', { nonNullable: true }),
     family_suitable: new FormControl('', { nonNullable: true }),
     mobile_coverage: new FormControl('', { nonNullable: true }),
@@ -209,18 +210,18 @@ export class Admin implements OnInit {
     destination_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     description: new FormControl('', { nonNullable: true }),
-    price_min: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    price_max: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    price_min: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d+(\.\d+)?$/)] }),
+    price_max: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d+(\.\d+)?$/)] }),
     services: new FormControl('', { nonNullable: true }),
     phone: new FormControl('', { nonNullable: true }),
     image_url: new FormControl('', { nonNullable: true }),
     hotel_type: new FormControl<HotelType>('hotel', { nonNullable: true }),
     verification_status: new FormControl<VerificationStatus>('unverified', { nonNullable: true }),
     status: new FormControl('published', { nonNullable: true }),
-    owner_id: new FormControl('', { nonNullable: true }),
+    owner_id: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
     whatsapp: new FormControl('', { nonNullable: true }),
     address: new FormControl('', { nonNullable: true }),
-    star_category: new FormControl('', { nonNullable: true }),
+    star_category: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
     check_in_time: new FormControl('', { nonNullable: true }),
     check_out_time: new FormControl('', { nonNullable: true }),
     family_policy: new FormControl('', { nonNullable: true }),
@@ -229,14 +230,14 @@ export class Admin implements OnInit {
 
   roomForm = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
-    capacity_adults: new FormControl('2', { nonNullable: true }),
-    capacity_children: new FormControl('0', { nonNullable: true }),
+    capacity_adults: new FormControl('2', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
+    capacity_children: new FormControl('0', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
     beds: new FormControl('', { nonNullable: true }),
-    price_normal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    price_weekend: new FormControl('', { nonNullable: true }),
-    price_peak: new FormControl('', { nonNullable: true }),
+    price_normal: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d+(\.\d+)?$/)] }),
+    price_weekend: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
+    price_peak: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
     amenities: new FormControl('', { nonNullable: true }),
-    total_units: new FormControl('', { nonNullable: true }),
+    total_units: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
     status: new FormControl('published', { nonNullable: true }),
   });
 
@@ -249,22 +250,22 @@ export class Admin implements OnInit {
     description: new FormControl('', { nonNullable: true }),
     start_place: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     end_place: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
-    total_distance_km: new FormControl('', { nonNullable: true }),
+    total_distance_km: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
     is_published: new FormControl(true, { nonNullable: true }),
-    sort_order: new FormControl('0', { nonNullable: true }),
+    sort_order: new FormControl('0', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
   });
 
   segmentForm = new FormGroup({
     route_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    sort_order: new FormControl('1', { nonNullable: true }),
+    sort_order: new FormControl('1', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
     from_place: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     to_place: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     from_destination_id: new FormControl('', { nonNullable: true }),
     to_destination_id: new FormControl('', { nonNullable: true }),
-    distance_km: new FormControl('', { nonNullable: true }),
-    travel_minutes: new FormControl('', { nonNullable: true }),
-    altitude_from_m: new FormControl('', { nonNullable: true }),
-    altitude_to_m: new FormControl('', { nonNullable: true }),
+    distance_km: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
+    travel_minutes: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
+    altitude_from_m: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
+    altitude_to_m: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
     vehicle_suitability: new FormControl<VehicleSuitability>('car', { nonNullable: true }),
     seasonal_note: new FormControl('', { nonNullable: true }),
     alternative_note: new FormControl('', { nonNullable: true }),
@@ -276,7 +277,7 @@ export class Admin implements OnInit {
     service_type: new FormControl<ServiceType>('jeep_service', { nonNullable: true }),
     vehicle_type: new FormControl<VehicleType>('jeep', { nonNullable: true }),
     vehicle_model: new FormControl('', { nonNullable: true }),
-    seats_capacity: new FormControl('7', { nonNullable: true, validators: [Validators.required] }),
+    seats_capacity: new FormControl('7', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d+$/)] }),
     base_destination_id: new FormControl('', { nonNullable: true }),
     base_place: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     service_areas: new FormControl('', { nonNullable: true }),
@@ -286,7 +287,7 @@ export class Admin implements OnInit {
     image_url: new FormControl('', { nonNullable: true }),
     verification_status: new FormControl<VerificationStatus>('unverified', { nonNullable: true }),
     status: new FormControl('published', { nonNullable: true }),
-    owner_id: new FormControl('', { nonNullable: true }),
+    owner_id: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
   });
 
   fareForm = new FormGroup({
@@ -295,14 +296,14 @@ export class Admin implements OnInit {
     to_place: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     from_destination_id: new FormControl('', { nonNullable: true }),
     to_destination_id: new FormControl('', { nonNullable: true }),
-    fare_min: new FormControl('', { nonNullable: true }),
-    fare_max: new FormControl('', { nonNullable: true }),
+    fare_min: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
+    fare_max: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d+)?$/)] }),
     fare_type: new FormControl<FareType>('per_vehicle', { nonNullable: true }),
     vehicle_type: new FormControl('', { nonNullable: true }),
     season_note: new FormControl('', { nonNullable: true }),
     note: new FormControl('', { nonNullable: true }),
     status: new FormControl('published', { nonNullable: true }),
-    sort_order: new FormControl('0', { nonNullable: true }),
+    sort_order: new FormControl('0', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
   });
 
   ngOnInit() {
@@ -385,7 +386,7 @@ export class Admin implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(err?.error?.detail || 'Kuch ghalat ho gaya. Dobara koshish karein.');
+    this.errorMessage.set(apiErrorMessage(err, 'Kuch ghalat ho gaya. Dobara koshish karein.'));
   }
 
   private done(text: string) {
@@ -460,6 +461,12 @@ export class Admin implements OnInit {
       return;
     }
     const v = this.destinationForm.getRawValue();
+    const latitude = Number(v.latitude);
+    const longitude = Number(v.longitude);
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      this.errorMessage.set('Latitude -90 se 90 aur longitude -180 se 180 ke darmiyan rakhein.');
+      return;
+    }
     const data: DestinationForm = {
       name: v.name,
       slug: v.slug,
@@ -611,6 +618,10 @@ export class Admin implements OnInit {
       return;
     }
     const v = this.hotelForm.getRawValue();
+    if (Number(v.price_max) < Number(v.price_min)) {
+      this.errorMessage.set('Zyada qeemat kam qeemat se kam nahi ho sakti.');
+      return;
+    }
     const data: HotelForm = {
       destination_id: Number(v.destination_id),
       name: v.name,
@@ -627,8 +638,8 @@ export class Admin implements OnInit {
       whatsapp: v.whatsapp || null,
       address: v.address || null,
       star_category: v.star_category ? Number(v.star_category) : null,
-      latitude: null,
-      longitude: null,
+      latitude: this.hotels().find((h) => h.id === this.editingHotel())?.latitude ?? null,
+      longitude: this.hotels().find((h) => h.id === this.editingHotel())?.longitude ?? null,
       check_in_time: v.check_in_time || null,
       check_out_time: v.check_out_time || null,
       family_policy: v.family_policy || null,
@@ -713,7 +724,8 @@ export class Admin implements OnInit {
       amenities: v.amenities || null,
       total_units: v.total_units ? Number(v.total_units) : null,
       status: v.status,
-      sort_order: 0,
+      sort_order:
+        this.roomHotel()?.rooms.find((r) => r.id === this.editingRoom())?.sort_order ?? 0,
     };
     const roomId = this.editingRoom();
     const request = roomId === null
@@ -1020,6 +1032,10 @@ export class Admin implements OnInit {
       return;
     }
     const v = this.fareForm.getRawValue();
+    if (v.fare_min && v.fare_max && Number(v.fare_max) < Number(v.fare_min)) {
+      this.errorMessage.set('Zyada kiraya kam kiraye se kam nahi ho sakta.');
+      return;
+    }
     const data: FareForm = {
       operator_id: v.operator_id ? Number(v.operator_id) : null,
       from_place: v.from_place,
@@ -1122,6 +1138,10 @@ export class Admin implements OnInit {
       return;
     }
     const v = this.advisoryForm.getRawValue();
+    if (v.starts_at && v.ends_at && new Date(v.ends_at) <= new Date(v.starts_at)) {
+      this.errorMessage.set('Muddat ka aakhir shuru se baad rakhein.');
+      return;
+    }
     const data = {
       title: v.title.trim(),
       body: v.body.trim(),

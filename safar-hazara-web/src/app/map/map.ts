@@ -19,6 +19,8 @@ import {
   ratingLabel,
 } from '../community/community-api';
 import { ROAD_STATUS_LABELS, CurrentRoadStatus } from '../roads/road-api';
+import { Icon, IconName, iconSvg } from '../shared/icon';
+import { escapeHtml } from '../shared/escape-html';
 
 // Interactive tourism map (Sir ke roadmap Module 13): destinations,
 // hotels, road status aur emergency — chaar layers, har ek on/off ho
@@ -44,7 +46,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-map',
-  imports: [RouterLink, NotificationBell],
+  imports: [Icon, RouterLink, NotificationBell],
   templateUrl: './map.html',
   styleUrls: ['./map.css', '../../../node_modules/leaflet/dist/leaflet.css'],
 })
@@ -63,6 +65,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   showEmergency = signal(false);
 
   private map: L.Map | null = null;
+  private fittedOnce = false;
   private layers: Record<string, L.LayerGroup> = {};
 
   ngOnInit() {
@@ -120,10 +123,10 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  private pinIcon(color: string, label: string): L.DivIcon {
+  private pinIcon(color: string, icon: IconName): L.DivIcon {
     return L.divIcon({
       className: 'map-pin-wrap',
-      html: `<span class="map-pin" style="background:${color}">${label}</span>`,
+      html: `<span class="map-pin" style="background:${color}">${iconSvg(icon)}</span>`,
       iconSize: [30, 30],
       iconAnchor: [15, 28],
       popupAnchor: [0, -26],
@@ -174,14 +177,14 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       for (const place of data.destinations) {
         bounds.push([place.latitude, place.longitude]);
         const marker = L.marker([place.latitude, place.longitude], {
-          icon: this.pinIcon('#177e6c', '⛰'),
+          icon: this.pinIcon('#177e6c', 'mountain'),
         });
         marker.bindPopup(
           `<div class="map-pop">
-             ${place.image_url ? `<img src="${place.image_url}" alt="">` : ''}
-             <b>${place.name}</b>
-             <span>${CATEGORY_LABELS[place.category] ?? place.category} · ${ratingLabel(place.rating_average, place.rating_count)}</span>
-             <a href="/destinations/${place.slug}">Jagah dekhein →</a>
+             ${place.image_url ? `<img src="${escapeHtml(place.image_url)}" alt="">` : ''}
+             <b>${escapeHtml(place.name)}</b>
+             <span>${escapeHtml(CATEGORY_LABELS[place.category] ?? place.category)} · ${place.rating_count ? iconSvg('star', true) + ' ' : ''}${ratingLabel(place.rating_average, place.rating_count)}</span>
+             <a href="/destinations/${encodeURIComponent(place.slug)}">Jagah dekhein →</a>
            </div>`,
         );
         marker.addTo(group);
@@ -194,7 +197,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       const group = L.layerGroup();
       for (const hotel of data.hotels) {
         const marker = L.marker([hotel.latitude, hotel.longitude], {
-          icon: this.pinIcon('#0e2a1f', '🏨'),
+          icon: this.pinIcon('#0e2a1f', 'hotel'),
         });
         marker.bindPopup(this.hotelPopup(hotel));
         marker.addTo(group);
@@ -208,7 +211,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       for (const contact of data.emergency) {
         if (contact.latitude === null || contact.longitude === null) continue;
         const marker = L.marker([contact.latitude, contact.longitude], {
-          icon: this.pinIcon('#d64545', '☎'),
+          icon: this.pinIcon('#d64545', 'phone'),
         });
         marker.bindPopup(this.emergencyPopup(contact));
         marker.addTo(group);
@@ -217,17 +220,20 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       this.layers['emergency'] = group;
     }
 
-    if (bounds.length) {
+    // Sirf pehli dafa frame set karo; layer on/off par user ka zoom
+    // aur jagah waisi hi rahe.
+    if (bounds.length && !this.fittedOnce) {
+      this.fittedOnce = true;
       this.map.fitBounds(L.latLngBounds(bounds).pad(0.12));
     }
   }
 
   private segmentPopup(segment: MapSegment): string {
     return `<div class="map-pop">
-      <b>${segment.from_place} → ${segment.to_place}</b>
-      <span>${segment.route_name}</span>
+      <b>${escapeHtml(segment.from_place)} → ${escapeHtml(segment.to_place)}</b>
+      <span>${escapeHtml(segment.route_name)}</span>
       <span class="map-status" style="color:${this.statusColor(segment.current_status)}">
-        ● ${this.statusLabel(segment.current_status)}${segment.stale ? ' (khabar purani hai)' : ''}
+        <span class="status-dot" style="background:${this.statusColor(segment.current_status)}"></span>${this.statusLabel(segment.current_status)}${segment.stale ? ' (khabar purani hai)' : ''}
       </span>
       <a href="/road-status">Road status tafseel →</a>
     </div>`;
@@ -235,9 +241,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   private hotelPopup(hotel: MapHotel): string {
     return `<div class="map-pop">
-      <b>${hotel.name}</b>
-      <span>${hotel.destination_name ?? 'Hazara'} · Rs ${hotel.price_min.toLocaleString('en-US')} – ${hotel.price_max.toLocaleString('en-US')} / night (indicative)</span>
-      <span>${ratingLabel(hotel.rating_average, hotel.rating_count)}</span>
+      <b>${escapeHtml(hotel.name)}</b>
+      <span>${escapeHtml(hotel.destination_name ?? 'Hazara')} · Rs ${hotel.price_min.toLocaleString('en-US')} – ${hotel.price_max.toLocaleString('en-US')} / night (indicative)</span>
+      <span>${hotel.rating_count ? iconSvg('star', true) + ' ' : ''}${ratingLabel(hotel.rating_average, hotel.rating_count)}</span>
       ${hotel.approximate ? '<span>Pin jagah ke markaz par hai, hotel ki asal jagah nahi.</span>' : ''}
       <a href="/hotels/${hotel.id}">Hotel dekhein →</a>
     </div>`;
@@ -245,9 +251,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   private emergencyPopup(contact: MapEmergency): string {
     return `<div class="map-pop">
-      <b>${contact.name}</b>
-      <span>${contact.scope_label}${contact.approximate ? ' · pin jagah ke markaz par hai' : ''}</span>
-      <a href="tel:${contact.phone}">☎ ${contact.phone} par call karein</a>
+      <b>${escapeHtml(contact.name)}</b>
+      <span>${escapeHtml(contact.scope_label)}${contact.approximate ? ' · pin jagah ke markaz par hai' : ''}</span>
+      <a href="tel:${escapeHtml(contact.phone.replace(/[^+0-9]/g, ''))}">${iconSvg('phone')} ${escapeHtml(contact.phone)} par call karein</a>
     </div>`;
   }
 }

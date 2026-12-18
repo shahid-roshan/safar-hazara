@@ -167,7 +167,9 @@ export const CLOSURE_LABELS: Record<ClosureReason, string> = {
 // "2 ghante pehle" jaisi insani zuban; purani khabar par saaf pata chale.
 export function verifiedAgo(iso: string | null): string {
   if (!iso) return 'Abhi tak koi verified report nahi';
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  const verifiedAt = new Date(iso).getTime();
+  if (!Number.isFinite(verifiedAt)) return 'Abhi tak koi verified report nahi';
+  const minutes = Math.max(0, Math.round((Date.now() - verifiedAt) / 60000));
   if (minutes < 2) return 'Abhi abhi verify hua';
   if (minutes < 60) return `${minutes} minute pehle verify hua`;
   const hours = Math.round(minutes / 60);
@@ -177,7 +179,7 @@ export function verifiedAgo(iso: string | null): string {
 }
 
 export function travelTime(minutes: number | null): string {
-  if (!minutes) return '';
+  if (!minutes || minutes < 0) return '';
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -193,7 +195,7 @@ export class RoadApi {
   }
 
   getRoute(slug: string): Observable<RoadRoute> {
-    return this.http.get<RoadRoute>(`${API_URL}/routes/${slug}`);
+    return this.http.get<RoadRoute>(`${API_URL}/routes/${encodeURIComponent(slug)}`);
   }
 
   getSegment(id: number): Observable<RoadSegmentDetail> {

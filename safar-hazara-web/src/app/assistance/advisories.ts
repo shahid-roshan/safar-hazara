@@ -11,15 +11,16 @@ import {
   SEVERITY_LABELS,
   Severity,
 } from './assistance-api';
+import { Icon } from '../shared/icon';
+import { NotificationBell } from '../community/notification-bell';
 
 // Advisories page: admin ke publish kiye hue elaan, muddat ke saath.
 // Ye "live weather" nahi hai — jo advisory hai wohi dikhti hai, aur
 // muddat khatam ho jaye to woh yahan se khud hat jati hai.
-import { NotificationBell } from '../community/notification-bell';
 
 @Component({
   selector: 'app-advisories',
-  imports: [RouterLink, AdvisoryCard, NotificationBell],
+  imports: [Icon, RouterLink, AdvisoryCard, NotificationBell],
   templateUrl: './advisories.html',
   styleUrls: ['../hotels/hotels-shared.css', './assistance.css'],
 })
@@ -71,7 +72,10 @@ export class Advisories implements OnInit {
     });
   }
 
+  private loadSequence = 0;
+
   load() {
+    const sequence = ++this.loadSequence;
     this.loading.set(true);
     const type = this.typeFilter();
     const severity = this.severityFilter();
@@ -83,11 +87,13 @@ export class Advisories implements OnInit {
       })
       .subscribe({
         next: (rows) => {
+          if (sequence !== this.loadSequence) return;
           this.advisories.set(rows);
           this.loading.set(false);
           this.errorMessage.set('');
         },
         error: () => {
+          if (sequence !== this.loadSequence) return;
           this.loading.set(false);
           this.errorMessage.set(
             'Advisories load nahi hueen. Thodi der baad dobara koshish karein.',

@@ -2,7 +2,7 @@
   <div class="floatnav">
     <a class="logo" routerLink="/"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg></span>Safar Hazara <small>سفر ہزارہ</small></a>
     <nav><a routerLink="/destinations">Destinations</a><a routerLink="/road-status">Road Status</a><a routerLink="/planner">Planner</a><a routerLink="/hotels">Hotels</a><a routerLink="/map">Map</a></nav>
-    <div class="right"><app-notification-bell /><a class="ask" routerLink="/planner">✦ Ask Safar</a></div>
+    <div class="right"><app-notification-bell /><a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a></div>
   </div>
 
   @if (user(); as u) {
@@ -43,7 +43,7 @@
 
 
     <div class="account-card bookings-card" id="favourites">
-      <h2>♥ Meri save ki jagahen</h2>
+      <h2><app-icon name="heart" [filled]="true" /> Meri save ki jagahen</h2>
       <p class="bookings-note">
         Dil wale button se save ki jagahen aur hotels yahan rehte hain.
         In jaghon par advisory aaye to khabar bhi milti hai.
@@ -80,7 +80,7 @@
     </div>
 
     <div class="account-card bookings-card" id="notifications">
-      <h2>🔔 Meri khabrein</h2>
+      <h2><app-icon name="bell" /> Meri khabrein</h2>
       @if (notifications().length === 0) {
         <p class="bookings-note">
           Abhi koi khabar nahi. Booking ka faisla ya apni save ki jagah
@@ -105,7 +105,7 @@
     </div>
 
     <div class="account-card bookings-card" id="my-reviews">
-      <h2>★ Mere reviews</h2>
+      <h2><app-icon name="star" [filled]="true" /> Mere reviews</h2>
       @if (myReviews().length === 0) {
         <p class="bookings-note">
           Abhi koi review nahi likha. Jis jagah ya hotel gaye hon, wahan
@@ -127,7 +127,7 @@
                     [class.rejected]="review.status === 'rejected'">
                 <i></i>{{ reviewStatusLabel(review) }}
               </span>
-              <small>{{ stars(review.rating) }} · {{ review.created_at | date: 'd MMM yyyy' }}</small>
+              <small>@for (filled of stars(review.rating); track $index) {<app-icon name="star" [filled]="filled" />} · {{ review.created_at | date: 'd MMM yyyy' }}</small>
               <small>{{ review.body }}</small>
               @if (review.status === 'rejected' && review.rejection_reason) {
                 <small class="capacity">Wajah: {{ review.rejection_reason }}</small>

@@ -40,11 +40,13 @@ import {
   Review,
 } from '../community/community-api';
 import { NotificationBell } from '../community/notification-bell';
+import { Icon, starStates } from '../shared/icon';
+import { apiErrorMessage } from '../shared/error-message';
 
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, DatePipe, DecimalPipe, NotificationBell],
+  imports: [Icon, RouterLink, DatePipe, DecimalPipe, NotificationBell],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.css',
 })
@@ -65,6 +67,7 @@ export class AdminDashboard implements OnInit {
   // hain, approve/reject bhi wahin hota hai — session ka koi jhoota
   // "approve" nahi.
   pendingQueue = signal<PendingRoadReport[]>([]);
+  decidingReport = signal<number | null>(null);
   roadRoutes = signal<RoadRoute[]>([]);
   queueError = signal('');
   errorMessage = signal('');
@@ -113,6 +116,38 @@ export class AdminDashboard implements OnInit {
 
   activeAdvisories = computed(() => this.advisories().filter((a) => a.is_active));
 
+  // Midnight Hazara header: asal naam, asal tareekh, asal queue halat.
+  firstName = computed(
+    () => (this.currentUser()?.name || 'Admin').trim().split(/\s+/)[0],
+  );
+  todayLabel = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date());
+  attentionCount = computed(
+    () =>
+      this.pendingQueue().length +
+      this.pendingBookings() +
+      this.pendingTransport() +
+      this.pendingReviews().length,
+  );
+  heroLine = computed(() => {
+    const pending = this.pendingQueue().length;
+    const parts = [
+      pending
+        ? `${pending} road report${pending === 1 ? '' : 's'} verification ki muntazir`
+        : 'Verification queue khaali hai',
+    ];
+    const hard = this.mapSegments().find(
+      (s) => s.status === 'difficult' || s.status === 'closed' || s.status === 'restricted',
+    );
+    if (hard) parts.push(`${hard.label} ${ROAD_STATUS_LABELS[hard.status].toLowerCase()}`);
+    const unknown = this.mapSegments().find((s) => s.status === 'unknown');
+    if (unknown) parts.push(`${unknown.label} ki fresh report nahi aayi`);
+    return parts.join(' · ');
+  });
+
   districtOptions = computed(() => {
     const seen = new Map<number, string>();
     for (const d of this.destinations()) {
@@ -136,7 +171,7 @@ export class AdminDashboard implements OnInit {
         this.advisoriesError.set('');
       },
       error: (e) =>
-        this.advisoriesError.set(e?.error?.detail || 'Advisories load nahi hueen.'),
+        this.advisoriesError.set(apiErrorMessage(e, 'Advisories load nahi hueen.')),
     });
   }
 
@@ -154,7 +189,12 @@ export class AdminDashboard implements OnInit {
   }
 
   publishAdvisory() {
+    if (this.publishingAdvisory()) return;
     const form = this.advisoryForm;
+    if (form.ends_at && new Date(form.ends_at).getTime() <= Date.now()) {
+      this.advisoriesError.set('Muddat ka waqt aane wala rakhein, guzra hua nahi.');
+      return;
+    }
     if (form.title.trim().length < 5 || form.body.trim().length < 10) {
       this.advisoriesError.set('Title kam se kam 5 aur tafseel kam se kam 10 haroof ki ho.');
       return;
@@ -198,7 +238,7 @@ export class AdminDashboard implements OnInit {
         error: (e) => {
           this.publishingAdvisory.set(false);
           this.advisoriesError.set(
-            e?.error?.detail || 'Advisory publish nahi hui. Dobara koshish karein.',
+            apiErrorMessage(e, 'Advisory publish nahi hui. Dobara koshish karein.'),
           );
         },
       });
@@ -212,7 +252,7 @@ export class AdminDashboard implements OnInit {
         this.adminApi.stats().subscribe({ next: (st) => this.stats.set(st) });
       },
       error: (e) =>
-        this.advisoriesError.set(e?.error?.detail || 'Archive nahi hui.'),
+        this.advisoriesError.set(apiErrorMessage(e, 'Archive nahi hui.')),
     });
   }
 
@@ -243,27 +283,26 @@ export class AdminDashboard implements OnInit {
     label,
   }));
 
-  visibleUsers = computed(() => {
-    const text = this.userSearch().trim().toLowerCase();
-    if (!text) return this.users();
-    return this.users().filter(
-      (u) => u.name.toLowerCase().includes(text) || u.email.toLowerCase().includes(text),
-    );
-  });
+  // Search server par hoti hai taake pehle 100 se aage ke user bhi milein.
+  visibleUsers = computed(() => this.users());
+
+  private userSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
   onUserSearch(event: Event) {
     this.userSearch.set((event.target as HTMLInputElement).value);
+    if (this.userSearchTimer) clearTimeout(this.userSearchTimer);
+    this.userSearchTimer = setTimeout(() => this.loadUsers(), 350);
   }
 
   loadUsers() {
     if (!this.isSuperAdmin()) return;
-    this.adminApi.getUsers(100, 0).subscribe({
+    this.adminApi.getUsers(100, 0, this.userSearch()).subscribe({
       next: (res) => {
         this.users.set(res.items);
         this.usersTotal.set(res.total);
         this.usersError.set('');
       },
-      error: (e) => this.usersError.set(e?.error?.detail || 'Users load nahi hue.'),
+      error: (e) => this.usersError.set(apiErrorMessage(e, 'Users load nahi hue.')),
     });
   }
 
@@ -277,7 +316,7 @@ export class AdminDashboard implements OnInit {
     this.adminApi.changeUserRole(user.id, role).subscribe({
       next: () => this.loadUsers(),
       error: (e) => {
-        this.usersError.set(e?.error?.detail || 'Role nahi badla.');
+        this.usersError.set(apiErrorMessage(e, 'Role nahi badla.'));
         this.loadUsers();
       },
     });
@@ -291,7 +330,7 @@ export class AdminDashboard implements OnInit {
     if (!confirm(question)) return;
     this.adminApi.changeUserStatus(user.id, !suspending).subscribe({
       next: () => this.loadUsers(),
-      error: (e) => this.usersError.set(e?.error?.detail || 'Status nahi badla.'),
+      error: (e) => this.usersError.set(apiErrorMessage(e, 'Status nahi badla.')),
     });
   }
 
@@ -342,11 +381,11 @@ export class AdminDashboard implements OnInit {
 
   statusColor(status: CurrentRoadStatus): string {
     return {
-      open: '#1E7A3C',
-      difficult: '#D98E04',
-      restricted: '#B07D2B',
-      closed: '#B3261E',
-      unknown: '#B9C4BB',
+      open: '#2ee59d',
+      difficult: '#ffb020',
+      restricted: '#ffb020',
+      closed: '#ff7a5c',
+      unknown: '#5b7266',
     }[status];
   }
 
@@ -390,7 +429,7 @@ export class AdminDashboard implements OnInit {
         this.bookingsError.set('');
       },
       error: (e) =>
-        this.bookingsError.set(e?.error?.detail || 'Booking requests load nahi hueen.'),
+        this.bookingsError.set(apiErrorMessage(e, 'Booking requests load nahi hueen.')),
     });
   }
 
@@ -410,7 +449,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingBooking.set(null);
-        this.bookingsError.set(e?.error?.detail || 'Faisla save nahi hua.');
+        this.bookingsError.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
       },
     });
   }
@@ -460,7 +499,7 @@ export class AdminDashboard implements OnInit {
         this.transportError.set('');
       },
       error: (e) =>
-        this.transportError.set(e?.error?.detail || 'Transport requests load nahi hueen.'),
+        this.transportError.set(apiErrorMessage(e, 'Transport requests load nahi hueen.')),
     });
   }
 
@@ -480,7 +519,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingTransport.set(null);
-        this.transportError.set(e?.error?.detail || 'Faisla save nahi hua.');
+        this.transportError.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
       },
     });
   }
@@ -508,7 +547,7 @@ export class AdminDashboard implements OnInit {
         this.reviewsError.set('');
       },
       error: (e) =>
-        this.reviewsError.set(e?.error?.detail || 'Reviews load nahi hue.'),
+        this.reviewsError.set(apiErrorMessage(e, 'Reviews load nahi hue.')),
     });
   }
 
@@ -536,7 +575,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingReview.set(null);
-        this.reviewsError.set(e?.error?.detail || 'Faisla save nahi hua.');
+        this.reviewsError.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
       },
     });
   }
@@ -545,8 +584,8 @@ export class AdminDashboard implements OnInit {
     return review.destination_name || review.hotel_name || '—';
   }
 
-  stars(rating: number): string {
-    return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  stars(rating: number): boolean[] {
+    return starStates(rating);
   }
 
   loadAuditLogs() {
@@ -558,7 +597,7 @@ export class AdminDashboard implements OnInit {
         this.auditError.set('');
       },
       error: (e) =>
-        this.auditError.set(e?.error?.detail || 'Audit log load nahi hua.'),
+        this.auditError.set(apiErrorMessage(e, 'Audit log load nahi hua.')),
     });
   }
 
@@ -654,9 +693,17 @@ export class AdminDashboard implements OnInit {
   }
 
   approveReport(report: PendingRoadReport) {
+    if (this.decidingReport() !== null) return;
+    this.decidingReport.set(report.id);
     this.roadApi.approveReport(report.id).subscribe({
-      next: () => this.loadAll(),
-      error: (e) => this.queueError.set(e?.error?.detail || 'Approve nahi hua.'),
+      next: () => {
+        this.decidingReport.set(null);
+        this.loadAll();
+      },
+      error: (e) => {
+        this.decidingReport.set(null);
+        this.queueError.set(apiErrorMessage(e, 'Approve nahi hua.'));
+      },
     });
   }
 
@@ -673,7 +720,7 @@ export class AdminDashboard implements OnInit {
     }
     this.roadApi.rejectReport(report.id, reason.trim()).subscribe({
       next: () => this.loadAll(),
-      error: (e) => this.queueError.set(e?.error?.detail || 'Reject nahi hua.'),
+      error: (e) => this.queueError.set(apiErrorMessage(e, 'Reject nahi hua.')),
     });
   }
 
@@ -688,6 +735,6 @@ export class AdminDashboard implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(err?.error?.detail || 'Kuch ghalat ho gaya. Dobara koshish karein.');
+    this.errorMessage.set(apiErrorMessage(err, 'Kuch ghalat ho gaya. Dobara koshish karein.'));
   }
 }

@@ -1,14 +1,24 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from '../auth/auth-api';
 import { AppNotification, CommunityApi } from './community-api';
+import { Icon } from '../shared/icon';
+import { isInternalLink } from '../shared/error-message';
 
 // Nav ki ghanti: na-parhi khabron ki ginti aur chhoti list. Khabar par
 // tap karne se woh parhi hui ho jati hai aur us ke page par le jati hai.
+// Panel bahar click ya Escape se band ho jata hai.
 @Component({
   selector: 'app-notification-bell',
-  imports: [DatePipe],
+  imports: [Icon, DatePipe, RouterLink],
   template: `
     @if (currentUser()) {
       <div class="bell-wrap">
@@ -16,15 +26,17 @@ import { AppNotification, CommunityApi } from './community-api';
           class="bell"
           type="button"
           aria-label="Notifications"
+          aria-haspopup="true"
+          [attr.aria-expanded]="open()"
           (click)="toggle($event)"
         >
-          🔔
+          <app-icon name="bell" />
           @if (unread() > 0) {
             <span class="bell-count">{{ unread() > 9 ? '9+' : unread() }}</span>
           }
         </button>
         @if (open()) {
-          <div class="bell-panel" (click)="$event.stopPropagation()">
+          <div class="bell-panel">
             <div class="bell-head">
               <b>Khabrein</b>
               @if (unread() > 0) {
@@ -33,6 +45,8 @@ import { AppNotification, CommunityApi } from './community-api';
             </div>
             @if (loading()) {
               <p class="bell-empty">Load ho raha hai…</p>
+            } @else if (loadError()) {
+              <p class="bell-empty">{{ loadError() }}</p>
             } @else {
               @for (note of notes(); track note.id) {
                 <button
@@ -51,7 +65,9 @@ import { AppNotification, CommunityApi } from './community-api';
                   jagah par advisory aaye to yahan nazar aayegi.
                 </p>
               }
-              <a class="bell-all" href="/notifications">Saari khabrein dekhein →</a>
+              <a class="bell-all" routerLink="/notifications" (click)="open.set(false)">
+                Saari khabrein dekhein →
+              </a>
             }
           </div>
         }
@@ -64,16 +80,30 @@ export class NotificationBell implements OnInit {
   private community = inject(CommunityApi);
   private auth = inject(AuthApi);
   private router = inject(Router);
+  private host = inject(ElementRef<HTMLElement>);
 
   currentUser = this.auth.currentUser;
   unread = this.community.unreadNotifications;
   open = signal(false);
   loading = signal(false);
+  loadError = signal('');
   notes = signal<AppNotification[]>([]);
 
   ngOnInit() {
     this.community.refreshUnreadCount();
     this.community.ensureFavouritesLoaded();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event) {
+    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.open.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.open.set(false);
   }
 
   toggle(event: Event) {
@@ -82,12 +112,16 @@ export class NotificationBell implements OnInit {
     this.open.set(next);
     if (next) {
       this.loading.set(true);
+      this.loadError.set('');
       this.community.notifications(10).subscribe({
         next: (res) => {
           this.notes.set(res.notifications);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.loading.set(false);
+          this.loadError.set('Khabrein load nahi hueen. Dobara koshish karein.');
+        },
       });
     }
   }
@@ -102,7 +136,7 @@ export class NotificationBell implements OnInit {
         rows.map((row) => (row.id === note.id ? { ...row, is_read: true } : row)),
       );
     }
-    if (note.link) {
+    if (isInternalLink(note.link)) {
       this.router.navigateByUrl(note.link);
     }
   }
@@ -111,7 +145,8 @@ export class NotificationBell implements OnInit {
     this.community.markAllNotificationsRead().subscribe({
       next: () =>
         this.notes.update((rows) => rows.map((row) => ({ ...row, is_read: true }))),
-      error: () => undefined,
+      error: () =>
+        this.loadError.set('Khabrein parhi hui nahi hueen. Dobara koshish karein.'),
     });
   }
 }

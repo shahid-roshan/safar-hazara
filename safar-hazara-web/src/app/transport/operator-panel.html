@@ -146,7 +146,7 @@
             </div>
             <div class="badges">
               @if (operator.verification_status === 'verified') {
-                <span class="badge verified">✓ Verified</span>
+                <span class="badge verified"><app-icon name="check" /> Verified</span>
               } @else if (operator.verification_status === 'pending') {
                 <span class="badge pending">Verification baaki hai</span>
               } @else {
@@ -272,7 +272,7 @@
 
   <div class="section-head">
     <h2>Aayi hui requests</h2>
-    <select class="filter-select" [value]="requestFilter()" (change)="onRequestFilter($event)"
+    <select class="filter-select" aria-label="Transport requests filter" [value]="requestFilter()" (change)="onRequestFilter($event)"
             aria-label="Request ki halat">
       <option value="">Saari requests</option>
       <option value="pending">Pending</option>

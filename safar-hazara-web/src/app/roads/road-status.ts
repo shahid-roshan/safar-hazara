@@ -16,16 +16,17 @@ import { RoadReportForm } from './report-form';
 import { AuthApi } from '../auth/auth-api';
 import { AdvisoryCard } from '../assistance/advisory-card';
 import { Advisory, AssistanceApi } from '../assistance/assistance-api';
+import { Icon } from '../shared/icon';
+import { NotificationBell } from '../community/notification-bell';
 
 // Road Status page: har route ka hissa-ba-hissa verified haal.
 // Jo khabar verified nahi ya 48 ghante se purani hai, woh saaf "no
 // verified report / purani khabar" ke saath dikhti hai — andaza kabhi
 // asal halat bana kar nahi dikhaya jata.
-import { NotificationBell } from '../community/notification-bell';
 
 @Component({
   selector: 'app-road-status',
-  imports: [RouterLink, RoadReportForm, AdvisoryCard, NotificationBell],
+  imports: [Icon, RouterLink, RoadReportForm, AdvisoryCard, NotificationBell],
   templateUrl: './road-status.html',
   styleUrl: './road-status.css',
 })
@@ -60,9 +61,9 @@ export class RoadStatus implements OnInit {
   });
 
   ngOnInit() {
-    const segmentParam = this.route.snapshot.queryParamMap.get('segment');
-    if (segmentParam) {
-      this.reportSegmentId.set(Number(segmentParam));
+    const segmentId = Number(this.route.snapshot.queryParamMap.get('segment'));
+    if (Number.isInteger(segmentId) && segmentId > 0) {
+      this.reportSegmentId.set(segmentId);
     }
     this.load();
   }

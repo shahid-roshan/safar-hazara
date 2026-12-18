@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -82,27 +82,27 @@
                   </span>
                 </div>
                 <div class="seg-meta">
-                  <span>🚙 {{ vehicleLabel(segment) }}</span>
+                  <span><app-icon name="car" /> {{ vehicleLabel(segment) }}</span>
                   @if (distanceLabel(segment)) { <span>{{ distanceLabel(segment) }}</span> }
                   @if (segment.altitude_to_m) { <span>{{ segment.altitude_to_m }} m</span> }
                 </div>
                 @if (segment.current_status === 'unknown') {
                   <p class="seg-note unknown-note">
                     @if (segment.stale) {
-                      ⚠ Aakhri verified khabar purani ho chuki hai — safar se pehle dobara check karein.
+                      <app-icon name="warning" /> Aakhri verified khabar purani ho chuki hai — safar se pehle dobara check karein.
                     } @else {
                       Abhi tak koi verified report nahi aayi. Aap wahan hain to report karke dusron ki madad karein.
                     }
                   </p>
                 } @else {
                   @if (latestNote(segment)) { <p class="seg-note">{{ latestNote(segment) }}</p> }
-                  <p class="seg-verified">✓ {{ verifiedLabel(segment) }} · {{ reporterLabel(segment) }}</p>
+                  <p class="seg-verified"><app-icon name="check" /> {{ verifiedLabel(segment) }} · {{ reporterLabel(segment) }}</p>
                 }
                 @if (segment.seasonal_note) {
-                  <p class="seg-season">❄ {{ segment.seasonal_note }}</p>
+                  <p class="seg-season"><app-icon name="snow" /> {{ segment.seasonal_note }}</p>
                 }
                 @if (segment.alternative_note) {
-                  <p class="seg-alt">↪ Alternative: {{ segment.alternative_note }}</p>
+                  <p class="seg-alt"><app-icon name="corner" /> Alternative: {{ segment.alternative_note }}</p>
                 }
                 <div class="seg-actions">
                   <button type="button" class="btn small outline" (click)="reportSegment(segment)">
@@ -127,7 +127,7 @@
 
     @if (advisories().length) {
       <div class="road-advisories">
-        <h2>⚠ Road aur mosam advisories</h2>
+        <h2><app-icon name="warning" /> Road aur mosam advisories</h2>
         <div class="adv-stack">
           @for (advisory of advisories(); track advisory.id) {
             <app-advisory-card [advisory]="advisory" />
@@ -157,7 +157,7 @@
       />
     }
     <div class="emergency-card">
-      <h4>☎ Safar mein madad</h4>
+      <h4><app-icon name="phone" /> Safar mein madad</h4>
       <a href="tel:1422"><b>1422</b><span>KP Tourist Helpline</span></a>
       <a href="tel:130"><b>130</b><span>Motorway Police</span></a>
       <a href="tel:1122"><b>1122</b><span>Rescue</span></a>

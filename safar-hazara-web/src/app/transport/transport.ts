@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthApi } from '../auth/auth-api';
 import { Destination, DestinationApi } from '../destinations/destination-api';
@@ -15,21 +15,22 @@ import {
   operatorBase,
   whatsappLink,
 } from './transport-api';
+import { Icon } from '../shared/icon';
+import { NotificationBell } from '../community/notification-bell';
 
 // Transport page: fare guide (takreeban kiraye), asal registered
 // operators ki directory aur transport request form. Jab tak asal
 // operator register nahi karta, directory khaali rehti hai aur page
 // fare guide + aam request se mukammal lagta hai — farzi operator
 // kabhi nahi dikhaya jata.
-import { NotificationBell } from '../community/notification-bell';
 
 @Component({
   selector: 'app-transport',
-  imports: [RouterLink, TransportRequestForm, NotificationBell],
+  imports: [Icon, RouterLink, TransportRequestForm, NotificationBell],
   templateUrl: './transport.html',
   styleUrls: ['../hotels/hotels-shared.css', './transport.css'],
 })
-export class Transport implements OnInit {
+export class Transport implements OnInit, OnDestroy {
   private transportApi = inject(TransportApi);
   private destinationApi = inject(DestinationApi);
   private auth = inject(AuthApi);
@@ -90,7 +91,16 @@ export class Transport implements OnInit {
     this.loadFares();
   }
 
+  private operatorsSequence = 0;
+  private faresSequence = 0;
+
+  ngOnDestroy() {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.fareSearchTimer) clearTimeout(this.fareSearchTimer);
+  }
+
   loadOperators() {
+    const sequence = ++this.operatorsSequence;
     this.loading.set(true);
     this.errorMessage.set('');
     this.transportApi
@@ -106,11 +116,13 @@ export class Transport implements OnInit {
       })
       .subscribe({
         next: (res) => {
+          if (sequence !== this.operatorsSequence) return;
           this.operators.set(res.items);
           this.total.set(res.total);
           this.loading.set(false);
         },
         error: () => {
+          if (sequence !== this.operatorsSequence) return;
           this.loading.set(false);
           this.errorMessage.set('Operators load nahi hue. Server se rabta nahi ho raha.');
         },
@@ -118,16 +130,19 @@ export class Transport implements OnInit {
   }
 
   loadFares() {
+    const sequence = ++this.faresSequence;
     this.faresLoading.set(true);
     this.faresError.set('');
     this.transportApi
       .fareGuide({ search: this.fareSearch().trim() || undefined })
       .subscribe({
         next: (fares) => {
+          if (sequence !== this.faresSequence) return;
           this.fares.set(fares);
           this.faresLoading.set(false);
         },
         error: () => {
+          if (sequence !== this.faresSequence) return;
           this.faresLoading.set(false);
           this.faresError.set('Fare guide load nahi hui.');
         },
@@ -135,6 +150,7 @@ export class Transport implements OnInit {
   }
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private fareSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
   onSearch(event: Event) {
     this.search.set((event.target as HTMLInputElement).value);
@@ -144,8 +160,8 @@ export class Transport implements OnInit {
 
   onFareSearch(event: Event) {
     this.fareSearch.set((event.target as HTMLInputElement).value);
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.loadFares(), 350);
+    if (this.fareSearchTimer) clearTimeout(this.fareSearchTimer);
+    this.fareSearchTimer = setTimeout(() => this.loadFares(), 350);
   }
 
   onBase(event: Event) {

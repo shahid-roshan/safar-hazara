@@ -1,37 +1,43 @@
-import { Component, Input, OnInit, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, input } from '@angular/core';
 import { CommunityApi } from './community-api';
+import { Icon } from '../shared/icon';
 
 // Dil wala button: jagah ya hotel save karna. Login ho to account par,
-// guest ho to isi device par — login par dono mil jate hain.
+// guest ho to isi device par — login par dono mil jate hain. Input
+// signal hain taake page par jagah badle to dil bhi usi jagah ka ho.
 @Component({
+  imports: [Icon],
   selector: 'app-favourite-button',
   template: `
     <button
       class="fav-btn"
       type="button"
       [class.saved]="saved()"
+      [attr.aria-pressed]="saved()"
       [attr.aria-label]="saved() ? 'Save ki hui jagah hatayein' : 'Jagah save karein'"
       (click)="toggle($event)"
     >
-      <span>{{ saved() ? '♥' : '♡' }}</span>
+      <span><app-icon name="heart" [filled]="saved()" /></span>
       {{ saved() ? 'Save hai' : 'Save karein' }}
     </button>
   `,
   styleUrl: './community.css',
 })
 export class FavouriteButton implements OnInit {
-  @Input() destinationId: number | null = null;
-  @Input() hotelId: number | null = null;
+  destinationId = input<number | null>(null);
+  hotelId = input<number | null>(null);
 
   private community = inject(CommunityApi);
 
-  saved = computed(() =>
-    this.destinationId
-      ? this.community.isDestinationSaved(this.destinationId)
-      : this.hotelId
-        ? this.community.isHotelSaved(this.hotelId)
-        : false,
-  );
+  saved = computed(() => {
+    const destinationId = this.destinationId();
+    const hotelId = this.hotelId();
+    return destinationId
+      ? this.community.isDestinationSaved(destinationId)
+      : hotelId
+        ? this.community.isHotelSaved(hotelId)
+        : false;
+  });
 
   ngOnInit() {
     this.community.ensureFavouritesLoaded();
@@ -40,7 +46,9 @@ export class FavouriteButton implements OnInit {
   toggle(event: Event) {
     event.preventDefault();
     event.stopPropagation();
-    if (this.destinationId) this.community.toggleDestination(this.destinationId);
-    else if (this.hotelId) this.community.toggleHotel(this.hotelId);
+    const destinationId = this.destinationId();
+    const hotelId = this.hotelId();
+    if (destinationId) this.community.toggleDestination(destinationId);
+    else if (hotelId) this.community.toggleHotel(hotelId);
   }
 }

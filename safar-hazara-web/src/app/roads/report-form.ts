@@ -9,6 +9,7 @@ import {
   RoadStatus,
 } from './road-api';
 import { AuthApi } from '../auth/auth-api';
+import { apiErrorMessage } from '../shared/error-message';
 
 // "Report a road" form: tourist hisse (segment) ki halat batata hai.
 // Report seedhi publish nahi hoti — pehle moderator verify karta hai,
@@ -96,7 +97,7 @@ export class RoadReportForm implements OnInit {
         this.submitting.set(false);
         this.isError.set(true);
         this.message.set(
-          err?.error?.detail || 'Report nahi bheji ja saki. Thodi der baad dobara koshish karein.',
+          apiErrorMessage(err, 'Report nahi bheji ja saki. Thodi der baad dobara koshish karein.'),
         );
       },
     });

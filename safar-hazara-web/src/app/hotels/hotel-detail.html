@@ -20,7 +20,7 @@
     } @else {
       <a routerLink="/login">Log in</a>
     }
-    <a class="ask" routerLink="/planner">✦ Ask Safar</a>
+    <a class="ask" routerLink="/planner"><app-icon name="sparkle" /> Ask Safar</a>
   </div>
 </header>
 
@@ -41,7 +41,7 @@
       <div class="badges">
         <span class="badge type">{{ typeLabel(h) }}</span>
         @if (h.is_verified) {
-          <span class="badge verified">✓ Verified listing</span>
+          <span class="badge verified"><app-icon name="check" /> Verified listing</span>
         }
         @if (h.star_category) {
           <span class="badge">{{ h.star_category }}-star</span>
@@ -58,7 +58,7 @@
       @if (h.image_is_destination) {
         <p class="photo-note">Tasveer {{ h.destination?.name }} ki hai, hotel ki apni tasveer abhi nahi lagi.</p>
       }
-      <p class="loc">{{ ratingText(h) }}</p>
+      <p class="loc">@if (h.rating_count) {<app-icon name="star" [filled]="true" />} {{ ratingText(h) }}</p>
       <app-favourite-button [hotelId]="h.id" />
     </div>
   </section>
@@ -156,7 +156,7 @@
       <div class="booking-card">
         @if (submitted(); as b) {
           <div class="success">
-            <div class="tick">✓</div>
+            <div class="tick"><app-icon name="check" /></div>
             <h2>Request chali gayi</h2>
             <p>
               <b>{{ b.hotel_name }}</b> ko aap ki booking request mil gayi hai.
