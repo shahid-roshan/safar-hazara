@@ -30,20 +30,22 @@ body {
 .home-page .ed-right .ask:hover {background:#0e6b4a;color:#fff}
 
 /* --- hero: serif headline left, framed photo right --- */
-.home-page .ed-hero {max-width:1180px;margin:0 auto;padding:34px 28px 76px;
-  display:grid;grid-template-columns:1.02fr .98fr;gap:56px;align-items:center}
+.home-page .ed-hero {max-width:1180px;margin:0 auto;padding:26px 28px 64px;
+  display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:start}
 .home-page .ed-hero .eyebrow {font-size:11px;font-weight:800;letter-spacing:.26em;
   text-transform:uppercase;color:#0e6b4a}
 .home-page .ed-hero h1 {font-family:Georgia,'Times New Roman',serif;font-weight:400;
-  font-size:clamp(50px,6.2vw,84px);letter-spacing:-.025em;line-height:1.02;margin:22px 0}
+  font-size:clamp(46px,5.4vw,68px);letter-spacing:-.025em;line-height:1.04;margin:18px 0 16px}
 .home-page .ed-hero h1 em {color:#0e6b4a}
 .home-page .ed-hero .lede {font-size:16.5px;line-height:1.75;font-weight:600;
   color:#4c5a51;max-width:500px}
-.home-page .ed-search {margin-top:34px;background:#fff;border:1px solid #e0d9c9;
-  border-radius:22px;padding:10px;display:flex;flex-direction:column;
+.home-page .ed-search {margin-top:28px;background:#fff;border:1px solid #e0d9c9;
+  border-radius:22px;padding:8px;display:grid;grid-template-columns:1fr 1fr;
   box-shadow:0 24px 54px rgba(23,37,29,.10);max-width:520px}
+.home-page .ed-search label:first-child {grid-column:1/-1}
+.home-page .ed-search .sbtn {grid-column:1/-1}
 .home-page .ed-search label {display:flex;gap:14px;align-items:center;
-  padding:13px 16px;border-bottom:1px solid #f0eadd;cursor:text;color:#0e6b4a}
+  padding:11px 16px;border-bottom:1px solid #f0eadd;cursor:text;color:#0e6b4a}
 .home-page .ed-search label:last-of-type {border-bottom:0}
 .home-page .ed-search .fld {flex:1;min-width:0}
 .home-page .ed-search small {display:block;font-size:10px;font-weight:800;
@@ -55,19 +57,21 @@ body {
   font:inherit;font-weight:900;font-size:14.5px;display:flex;gap:9px;align-items:center;
   justify-content:center;margin-top:8px;cursor:pointer}
 .home-page .sbtn:hover {background:#0a5439}
-.home-page .season {display:inline-flex;gap:4px;margin-top:22px;padding:5px;
+.home-page .hero-meta {display:flex;align-items:center;gap:36px;flex-wrap:wrap;margin-top:26px}
+.home-page .season {display:inline-flex;gap:4px;padding:5px;
   border-radius:99px;background:#efe9db}
 .home-page .season button {padding:9px 20px;border:none;border-radius:99px;background:none;
   font:inherit;font-size:13px;font-weight:800;color:#17251d;display:inline-flex;gap:8px;
   align-items:center;cursor:pointer}
 .home-page .season button.on {background:#fff;box-shadow:0 4px 14px rgba(23,37,29,.12)}
-.home-page .hero-stats {display:flex;gap:40px;margin-top:38px}
-.home-page .hero-stats b {font-family:Georgia,serif;font-weight:400;font-size:32px;display:block}
+.home-page .hero-stats {display:flex;gap:34px}
+.home-page .hero-stats b {font-family:Georgia,serif;font-weight:400;font-size:27px;display:block;line-height:1.1}
 .home-page .hero-stats span {font-size:11.5px;font-weight:700;color:#6f6757;
   letter-spacing:.06em;text-transform:uppercase}
-.home-page .hero-fig {position:relative;margin:0}
-.home-page .hero-fig img {width:100%;height:660px;object-fit:cover;border-radius:26px;display:block}
-.home-page .hero-fig figcaption {position:absolute;left:22px;bottom:22px;
+.home-page .hero-fig {position:relative;margin:0;background:#fff;padding:12px;
+  border:1px solid #e0d9c9;border-radius:30px;box-shadow:0 30px 70px rgba(23,37,29,.16)}
+.home-page .hero-fig img {width:100%;height:596px;object-fit:cover;border-radius:20px;display:block}
+.home-page .hero-fig figcaption {position:absolute;left:34px;bottom:34px;
   background:rgba(250,247,241,.94);backdrop-filter:blur(8px);padding:16px 20px;
   border-radius:16px;max-width:320px}
 .home-page .hero-fig figcaption b {font-family:Georgia,serif;font-weight:400;
@@ -97,7 +101,7 @@ body {
 .home-page .ticker a.ticker-adv {color:#e9f2ec;font-weight:600}
 
 /* --- trust strip --- */
-.home-page .trust {max-width:1180px;margin:0 auto;padding:44px 28px 4px;
+.home-page .trust {max-width:1180px;margin:0 auto;padding:36px 28px 4px;
   display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
 .home-page .trust > div {display:flex;gap:14px;color:#0e6b4a;font-size:24px}
 .home-page .trust b {font-size:15px;color:#17251d}
@@ -132,7 +136,7 @@ body {
 .home-page .board-foot a:hover {text-decoration:underline}
 
 /* --- emergency band --- */
-.home-page .emergency {max-width:1124px;margin:84px auto 0;padding:56px;
+.home-page .emergency {max-width:1124px;margin:60px auto 0;padding:56px;
   border-radius:28px;background:#0e6b4a;color:#fff;display:flex;
   justify-content:space-between;gap:40px;flex-wrap:wrap;align-items:center}
 .home-page .emergency small {font-size:11px;font-weight:800;letter-spacing:.22em;
@@ -149,7 +153,7 @@ body {
 .home-page .enums span {font-size:12px;font-weight:700;opacity:.85}
 
 /* --- footer --- */
-.home-page .ed-footer {max-width:1180px;margin:84px auto 0;padding:72px 28px 44px;
+.home-page .ed-footer {max-width:1180px;margin:60px auto 0;padding:52px 28px 40px;
   border-top:1px solid #e0d9c9;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px}
 .home-page .ed-footer > div > b {font-size:14px;display:block;margin-bottom:14px}
 .home-page .ed-footer a {display:block;font-size:13.5px;font-weight:600;color:#4c5a51;
@@ -181,7 +185,7 @@ body {
 }
 @media (max-width: 900px) {
   .home-page .ed-hero {grid-template-columns:1fr;padding-top:10px;gap:40px}
-  .home-page .hero-fig img {height:420px}
+  .home-page .hero-fig img {height:400px}
   .home-page .hero-stats {gap:26px}
   .home-page .ticker {gap:14px;justify-content:flex-start}
   .home-page .ed-footer {grid-template-columns:1fr 1fr}
@@ -199,7 +203,11 @@ body {
   .home-page .ed-right {gap:12px;font-size:13px;margin-left:auto}
   .home-page .ed-right .reg-link {display:none}
   .home-page .ed-right .ask {padding:10px 16px}
-  .home-page .ed-hero {padding:8px 20px 56px}
+  .home-page .ed-hero {padding:8px 20px 52px}
+  .home-page .hero-fig {padding:8px;border-radius:24px}
+  .home-page .hero-fig img {height:330px;border-radius:17px}
+  .home-page .hero-fig figcaption {left:22px;bottom:22px;right:22px;max-width:none}
+  .home-page .hero-meta {gap:22px}
   .home-page .ed-hero h1 {font-size:46px}
   .home-page .trust {grid-template-columns:1fr;padding:36px 20px 0;gap:20px}
   .home-page .ticker {padding:16px 20px}
@@ -214,3 +222,38 @@ body {
   outline: 3px solid rgba(14, 107, 74, 0.6);
   outline-offset: 2px;
 }
+
+/* Dashboard "Midnight Hazara" below-fold panels: section headers,
+   designed empty states aur full-width users/audit row. Component
+   CSS budget ki wajah se global hain; .admin-page sirf dashboard
+   host par hai, baaki pages par asar nahi. */
+.admin-page .cols2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-top: 16px; }
+.admin-page .cols2:empty { display: none; }
+.admin-page .ph h3 em { font-family: 'Noto Serif', Georgia, serif; font-style: italic; font-weight: 400; color: #a9ecd0; }
+.admin-page .ph h3 app-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 11px; background: linear-gradient(145deg, rgba(23,160,107,.3), rgba(23,160,107,.1)); border: 1px solid rgba(143,230,187,.22); color: #8fe6bb; font-size: 18px; }
+.admin-page .ph-sub { margin: 7px 0 0 44px; font-size: 12.5px; font-weight: 600; color: #8aa596; line-height: 1.5; }
+.admin-page .empty { display: grid; justify-items: center; text-align: center; gap: 5px; padding: 30px 20px; border: 1px dashed rgba(143,230,187,.22); border-radius: 16px; background: radial-gradient(320px 140px at 50% 0%, rgba(23,160,107,.09), transparent); }
+.admin-page .empty-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(23,160,107,.14); border: 1px solid rgba(143,230,187,.25); color: #8fe6bb; font-size: 21px; margin-bottom: 5px; }
+.admin-page .empty b { font-size: 14px; color: #e8f2ec; }
+.admin-page .empty span:last-child { font-size: 12.5px; font-weight: 600; color: #8aa596; line-height: 1.55; max-width: 340px; }
+.admin-page td .empty { padding: 24px 16px; }
+.admin-page .ph a, .ph span { font-size: 12.5px; font-weight: 700; color: #8fe6bb; text-decoration: none; white-space: nowrap; }
+.admin-page .ph span.muted { color: #9db8aa; }
+.admin-page .ai-card { padding: 22px; background: radial-gradient(420px 200px at 90% -20%, rgba(46,229,157,.22), transparent), linear-gradient(160deg, rgba(23,160,107,.16), rgba(255,255,255,.02)); border-color: rgba(143,230,187,.25); }
+.admin-page .ai-card h4 { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 9px; }
+.admin-page .ai-card h4 app-icon { color: #8fe6bb; font-size: 20px; }
+.admin-page .ai-card p { margin: 0 0 14px; font-size: 13px; line-height: 1.65; color: #c4dccf; font-weight: 600; }
+.admin-page .ai-card button { font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 12px; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #cfe6d8; }
+.admin-page .barrow { padding: 8px 0; }
+.admin-page .barrow .t { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: #d7eadf; margin-bottom: 6px; }
+.admin-page .barrow .t span { color: #8aa596; font-variant-numeric: tabular-nums; }
+.admin-page .bar { height: 7px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.06); box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
+.admin-page .bar i { display: block; height: 100%; min-width: 0; border-radius: 99px; background: linear-gradient(90deg, #17a06b, #7ce7c4); box-shadow: 0 0 12px rgba(46,229,157,.35); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+
+.home-page .board-waiting-note {display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-top:30px;font-weight:700;font-size:14px;color:#4c5a51;text-align:center;flex-wrap:wrap}
+.home-page .board-waiting-note a {color:#0e6b4a;font-weight:800}
+.home-page .pulse-dot {width:10px;height:10px;border-radius:50%;background:#0e6b4a;flex:none;
+  animation:pulseDot 1.4s ease-in-out infinite}
+@keyframes pulseDot {0%,100% {opacity:.35;transform:scale(.85)} 50% {opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion: reduce) { .home-page .pulse-dot {animation:none} }

@@ -66,33 +66,28 @@
     </div>
 
     <div class="kpis">
-      <div class="kpi"><small>Destinations</small><b>{{ stats()?.destinations ?? destinations().length }}</b><span>asal count</span></div>
-      <div class="kpi"><small>Hotels</small><b>{{ stats()?.hotels ?? 0 }}</b><span>verified listings</span></div>
-      <div class="kpi"><small>Road reports pending</small><b>{{ pendingReports().length }}</b><span>moderator check chahiye</span></div>
-      <div class="kpi"><small>Booking requests</small><b>{{ stats()?.pending_bookings ?? pendingBookings() }}</b><span>pending</span></div>
-      <div class="kpi"><small>Transport requests</small><b>{{ stats()?.pending_transport_requests ?? pendingTransport() }}</b><span>pending</span></div>
-      <div class="kpi"><small>Registered users</small><b>{{ stats()?.users ?? usersTotal() }}</b><span>asal count</span></div>
-      <div class="kpi"><small>Saved trip plans</small><b>{{ stats()?.saved_trips ?? 0 }}</b><span>planner se bane</span></div>
-      <div class="kpi"><small>Reviews pending</small><b>{{ pendingReviews().length }}</b><span>publish se pehle check</span></div>
+      <div class="kpi"><small>Destinations</small><b>{{ stats()?.destinations ?? destinations().length }}</b></div>
+      <div class="kpi"><small>Hotels</small><b>{{ stats()?.hotels ?? 0 }}</b></div>
+      <div class="kpi"><small>Road reports pending</small><b>{{ pendingReports().length }}</b></div>
+      <div class="kpi"><small>Booking requests</small><b>{{ stats()?.pending_bookings ?? pendingBookings() }}</b></div>
+      <div class="kpi"><small>Transport requests</small><b>{{ stats()?.pending_transport_requests ?? pendingTransport() }}</b></div>
+      <div class="kpi"><small>Registered users</small><b>{{ stats()?.users ?? usersTotal() }}</b></div>
+      <div class="kpi"><small>Saved trip plans</small><b>{{ stats()?.saved_trips ?? 0 }}</b></div>
+      <div class="kpi"><small>Reviews pending</small><b>{{ pendingReviews().length }}</b></div>
     </div>
 
     <div class="cols">
       <div>
         <div class="card">
-          <div class="ph"><h3><app-icon name="chart" /> Requests ki halat <small class="sample-tag">Asal data</small></h3>
-            <span class="muted">Booking aur transport requests, status ke hisaab se</span></div>
+          <div class="ph"><div><h3><app-icon name="chart" /> Requests ki <em>halat</em> <small class="sample-tag">Asal data</small></h3></div></div>
           @for (bar of requestBars(); track bar.label) {
             <div class="barrow"><div class="t">{{ bar.label }}<span>{{ bar.count }} requests</span></div>
               <div class="bar"><i [style.width.%]="bar.width" [style.background]="bar.color"></i></div></div>
           }
-          <p class="muted note">
-            Visitors ka andaza nahi lagaya jata — jo ginti hai woh asal
-            requests, users aur save kiye plans ki hai.
-          </p>
         </div>
 
         <div class="card" id="advisories">
-          <div class="ph"><h3><app-icon name="warning" /> Advisories</h3><a routerLink="/advisories">Public advisories →</a></div>
+          <div class="ph"><div><h3><app-icon name="warning" /> <em>Advisories</em></h3></div><a routerLink="/advisories">Public advisories →</a></div>
           @if (advisoryMessage()) { <p class="adv-ok">{{ advisoryMessage() }}</p> }
           @if (advisoriesError()) { <p class="users-error">{{ advisoriesError() }}</p> }
           @if (showAdvisoryForm()) {
@@ -172,7 +167,7 @@
             <div class="book">
               <div class="av"><app-icon name="warning" /></div>
               <div><b>{{ advisory.title }}</b>
-                <small>{{ severityLabel(advisory) }} · {{ advisory.scope_label }} · {{ advisoryValidity(advisory) }}@if (advisory.source) { · Source: {{ advisory.source }} }</small></div>
+                <small>{{ advisory.scope_label }} · {{ advisoryValidity(advisory) }}@if (advisory.source) { · Source: {{ advisory.source }} }</small></div>
               <div class="amt">
                 <span class="pill" [class.closed]="advisory.severity === 'danger'"
                       [class.restricted]="advisory.severity === 'warning' || advisory.severity === 'caution'"
@@ -183,13 +178,12 @@
               </div>
             </div>
           } @empty {
-            <p class="muted">Is waqt koi active advisory nahi.
-              Mosam ya road ka elaan ho to upar wale button se publish karein.</p>
+            <div class="empty"><span class="empty-ic"><app-icon name="warning" /></span><b>Koi active advisory nahi</b><span>Mosam ya road ka elaan ho to upar wale button se publish karein.</span></div>
           }
         </div>
 
         <div class="card" id="verification">
-          <div class="ph"><h3><app-icon name="road" /> Road report verification</h3><a routerLink="/road-status">Public road status →</a></div>
+          <div class="ph"><div><h3><app-icon name="road" /> Road report <em>verification</em></h3></div><a routerLink="/road-status">Public road status →</a></div>
           @if (queueError()) { <p class="users-error">{{ queueError() }}</p> }
           <table>
             <tr><th>Segment</th><th>Reported</th><th>By</th><th>Time</th><th>Action</th></tr>
@@ -205,13 +199,13 @@
                 </div></td>
               </tr>
             } @empty {
-              <tr><td colspan="5">Abhi koi pending report nahi hai.</td></tr>
+              <tr><td colspan="5"><div class="empty"><span class="empty-ic"><app-icon name="check" /></span><b>Queue khaali hai</b><span>Nayi road report aate hi yahan verification ke liye nazar aayegi.</span></div></td></tr>
             }
           </table>
         </div>
 
         <div class="card" id="reviews">
-          <div class="ph"><h3><app-icon name="star" [filled]="true" /> Review moderation</h3><span class="muted">{{ pendingReviews().length }} pending</span></div>
+          <div class="ph"><div><h3><app-icon name="star" [filled]="true" /> Review <em>moderation</em></h3></div><span class="muted">{{ pendingReviews().length }} pending</span></div>
           @if (reviewsError()) { <p class="users-error">{{ reviewsError() }}</p> }
           @for (review of pendingReviews(); track review.id) {
             <div class="book">
@@ -227,15 +221,14 @@
               </div>
             </div>
           } @empty {
-            <p class="muted">Abhi koi pending review nahi hai.
-              Naya review aate hi yahan nazar aayega — publish moderator ke faisle ke baad hi hota hai.</p>
+            <div class="empty"><span class="empty-ic"><app-icon name="star" /></span><b>Koi pending review nahi</b><span>Naya review aate hi yahan nazar aayega.</span></div>
           }
         </div>
 
         <div class="card" id="bookings">
-          <div class="ph"><h3><app-icon name="ticket" /> Recent booking requests</h3><a routerLink="/admin/manage">Hotels manage →</a></div>
+          <div class="ph"><div><h3><app-icon name="ticket" /> Booking <em>requests</em></h3></div><a routerLink="/admin/manage">Hotels manage →</a></div>
           @if (!isManager()) {
-            <p class="muted">Booking requests sirf admin roles dekh sakte hain.</p>
+            <div class="empty"><span class="empty-ic"><app-icon name="ticket" /></span><b>Admin roles ke liye hai</b><span>Booking requests sirf admin roles dekh sakte hain.</span></div>
           } @else {
             @if (bookingsError()) { <p class="users-error">{{ bookingsError() }}</p> }
             @for (b of visibleBookings(); track b.id) {
@@ -253,15 +246,15 @@
                   }
                 </div></div>
             } @empty {
-              <p class="muted">Abhi koi booking request nahi aayi.</p>
+              <div class="empty"><span class="empty-ic"><app-icon name="ticket" /></span><b>Abhi koi booking request nahi</b><span>Guest ki request aate hi yahan confirm karne ke liye aayegi.</span></div>
             }
           }
         </div>
 
         <div class="card" id="transport">
-          <div class="ph"><h3><app-icon name="car" /> Transport requests</h3><a routerLink="/admin/manage">Operators aur fares manage →</a></div>
+          <div class="ph"><div><h3><app-icon name="car" /> Transport <em>requests</em></h3></div><a routerLink="/admin/manage">Operators aur fares manage →</a></div>
           @if (!isManager()) {
-            <p class="muted">Transport requests sirf admin roles dekh sakte hain.</p>
+            <div class="empty"><span class="empty-ic"><app-icon name="car" /></span><b>Admin roles ke liye hai</b><span>Transport requests sirf admin roles dekh sakte hain.</span></div>
           } @else {
             @if (transportError()) { <p class="users-error">{{ transportError() }}</p> }
             @for (r of visibleTransport(); track r.id) {
@@ -279,14 +272,91 @@
                   }
                 </div></div>
             } @empty {
-              <p class="muted">Abhi koi transport request nahi aayi.</p>
+              <div class="empty"><span class="empty-ic"><app-icon name="car" /></span><b>Abhi koi transport request nahi</b><span>Jeep ya gaari ki request aate hi yahan nazar aayegi.</span></div>
             }
           }
         </div>
 
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="ph"><div><h3><app-icon name="map" /> Live road <em>segments</em></h3></div><a routerLink="/map">Interactive map →</a></div>
+          <div class="map"><img src="/babusar.jpg" alt="Babusar Top ki taraf jaati road" loading="lazy">
+            <span class="pin" style="left:8%;bottom:16%">Mansehra</span>
+            <span class="pin" style="left:36%;bottom:38%">Kaghan</span>
+            <span class="pin" style="left:56%;bottom:56%">Naran</span>
+            <span class="pin" style="right:6%;top:12%">Babusar</span>
+          </div>
+          <div class="seglist">
+            @for (seg of mapSegments(); track seg.label) {
+              <div class="segrow">
+                <span class="dot" [style.background]="statusColor(seg.status)"></span>
+                {{ seg.label }}<small>{{ seg.sub }}</small>
+              </div>
+            } @empty {
+              <div class="empty"><span class="empty-ic"><app-icon name="road" /></span><b>Road data load nahi hua</b><span>Thodi dair baad page dobara kholein.</span></div>
+            }
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ph"><div><h3><app-icon name="mountain" /> Destinations <em>district</em> ke hisaab se</h3></div><a routerLink="/destinations">Saari jagahen</a></div>
+          @for (bar of districtBars(); track bar.district) {
+            <div class="barrow"><div class="t">District {{ bar.district }}<span>{{ bar.count }} jagahen</span></div>
+              <div class="bar"><i [style.width.%]="bar.width" [style.background]="bar.color"></i></div></div>
+          } @empty {
+            <div class="empty"><span class="empty-ic"><app-icon name="mountain" /></span><b>District data abhi nahi aaya</b><span>Data aate hi ginti yahan nazar aayegi.</span></div>
+          }
+        </div>
+
+        <div class="card">
+          <div class="ph"><div><h3><app-icon name="users" /> Users <em>role</em> ke hisaab se</h3></div></div>
+          @for (bar of roleBars(); track bar.label) {
+            <div class="barrow"><div class="t">{{ bar.label }}<span>{{ bar.count }} users</span></div>
+              <div class="bar"><i [style.width.%]="bar.width"></i></div></div>
+          } @empty {
+            <div class="empty"><span class="empty-ic"><app-icon name="users" /></span><b>User data abhi nahi aaya</b><span>Data aate hi taqseem yahan nazar aayegi.</span></div>
+          }
+          <p class="muted note">Approved reviews: <b>{{ stats()?.reviews ?? 0 }}</b> · Save ki jagahen: <b>{{ stats()?.favourites ?? 0 }}</b></p>
+        </div>
+
+        <div class="card">
+          <div class="ph"><div><h3><app-icon name="bolt" /> Recent <em>activity</em></h3></div></div>
+          @if (pendingReports().length) {
+            <div class="act"><div class="ic"><app-icon name="road" /></div><div><b>{{ pendingReports().length }} road reports</b> verification mein hain<small>{{ pendingReports()[0].segment_label }} · {{ pendingReports()[0].reporter_name }}</small></div></div>
+          }
+          @if (pendingReviews().length) {
+            <div class="act"><div class="ic"><app-icon name="star" [filled]="true" /></div><div><b>{{ pendingReviews().length }} reviews</b> moderation mein hain<small>{{ reviewTarget(pendingReviews()[0]) }} · {{ pendingReviews()[0].author_name }}</small></div></div>
+          }
+          @if (bookingRequests().length) {
+            <div class="act"><div class="ic"><app-icon name="ticket" /></div><div><b>{{ bookingRequests()[0].guest_name }}</b> ki booking request aayi<small>{{ bookingRequests()[0].hotel_name }} · {{ bookingRequests()[0].created_at | date: 'd MMM, h:mm a' }}</small></div></div>
+          }
+          @if (transportRequests().length) {
+            <div class="act"><div class="ic"><app-icon name="car" /></div><div><b>{{ transportRequests()[0].guest_name }}</b> ki transport request aayi<small>{{ transportRequests()[0].from_place }} → {{ transportRequests()[0].to_place }} · {{ transportRequests()[0].created_at | date: 'd MMM, h:mm a' }}</small></div></div>
+          }
+          @if (activeAdvisories().length) {
+            <div class="act"><div class="ic"><app-icon name="warning" /></div><div>Advisory laagu hai<small>{{ activeAdvisories()[0].title }} · {{ advisoryValidity(activeAdvisories()[0]) }}</small></div></div>
+          }
+          @if (!pendingReports().length && !pendingReviews().length && !bookingRequests().length && !transportRequests().length && !activeAdvisories().length) {
+            <div class="empty"><span class="empty-ic"><app-icon name="bolt" /></span><b>Abhi koi nayi activity nahi</b><span>Report, review ya request aate hi yahan dikhegi.</span></div>
+          }
+        </div>
+        <div class="card ai-card">
+        <h4><app-icon name="sparkle" /> Ask Safar AI</h4>
+        <p>Phase 4 mein aayega — verified data se jawab, English, Urdu aur Roman Urdu mein.</p>
+        <button type="button" (click)="showAiPlan.set(!showAiPlan())">{{ showAiPlan() ? 'Plan chhupao' : 'View AI plan' }}</button>
+        @if (showAiPlan()) {
+          <p>Phase 4 plan: Ask Safar sirf verified roads, hotels aur advisories se jawab dega. Pehle full-stack platform 100% complete hoga, phir AI lagegi.</p>
+        }
+        </div>
+      </div>
+    </div>
+
+    <div class="cols2">
         @if (isSuperAdmin()) {
           <div class="card" id="users">
-            <div class="ph"><h3><app-icon name="users" /> Users &amp; Roles</h3><span>{{ usersTotal() }} users</span></div>
+            <div class="ph"><div><h3><app-icon name="users" /> Users &amp; <em>Roles</em></h3></div><span>{{ usersTotal() }} users</span></div>
             <input class="search users-search" type="search" aria-label="Naam ya email search karein" placeholder="Naam ya email search karein…" (input)="onUserSearch($event)">
             @if (usersError()) {
               <p class="users-error">{{ usersError() }}</p>
@@ -318,14 +388,14 @@
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="4">Search se koi user nahi mila.</td></tr>
+                <tr><td colspan="4"><div class="empty"><span class="empty-ic"><app-icon name="users" /></span><b>Koi user nahi mila</b><span>Search ke alfaaz badal kar dobara dekhein.</span></div></td></tr>
               }
             </table>
           </div>
         }
         @if (isSuperAdmin()) {
           <div class="card" id="audit">
-            <div class="ph"><h3><app-icon name="receipt" /> Audit log</h3><span class="muted">Kul {{ auditTotal() }} entries · sirf super admin</span></div>
+            <div class="ph"><div><h3><app-icon name="receipt" /> Audit <em>log</em></h3></div><span class="muted">Kul {{ auditTotal() }} entries · sirf super admin</span></div>
             @if (auditError()) { <p class="users-error">{{ auditError() }}</p> }
             <table>
               <tr><th>Kaam</th><th>Kis ne</th><th>Waqt</th></tr>
@@ -336,88 +406,11 @@
                   <td>{{ log.created_at | date: 'd MMM, h:mm a' }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="3">Abhi koi audit entry nahi hai.</td></tr>
+                <tr><td colspan="3"><div class="empty"><span class="empty-ic"><app-icon name="receipt" /></span><b>Abhi koi entry nahi</b><span>Pehli aham tabdeeli par record yahan bane ga.</span></div></td></tr>
               }
             </table>
           </div>
         }
-      </div>
-
-      <div>
-        <div class="card">
-          <div class="ph"><h3><app-icon name="map" /> Live road segments</h3><a routerLink="/map">Interactive map →</a></div>
-          <div class="map"><img src="/babusar.jpg" alt="Babusar Top ki taraf jaati road" loading="lazy">
-            <span class="pin" style="left:8%;bottom:16%">Mansehra</span>
-            <span class="pin" style="left:36%;bottom:38%">Kaghan</span>
-            <span class="pin" style="left:56%;bottom:56%">Naran</span>
-            <span class="pin" style="right:6%;top:12%">Babusar</span>
-          </div>
-          <div class="seglist">
-            @for (seg of mapSegments(); track seg.label) {
-              <div class="segrow">
-                <span class="dot" [style.background]="statusColor(seg.status)"></span>
-                {{ seg.label }}<small>{{ seg.sub }}</small>
-              </div>
-            } @empty {
-              <div class="segrow">Road data load nahi hua.</div>
-            }
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="ph"><h3><app-icon name="mountain" /> Destinations district ke hisaab se</h3><a routerLink="/destinations">Saari jagahen</a></div>
-          @for (bar of districtBars(); track bar.district) {
-            <div class="barrow"><div class="t">District {{ bar.district }}<span>{{ bar.count }} jagahen</span></div>
-              <div class="bar"><i [style.width.%]="bar.width" [style.background]="bar.color"></i></div></div>
-          } @empty {
-            <p class="muted">District data abhi nahi aaya.</p>
-          }
-        </div>
-
-        <div class="card">
-          <div class="ph"><h3><app-icon name="users" /> Users role ke hisaab se</h3></div>
-          @for (bar of roleBars(); track bar.label) {
-            <div class="barrow"><div class="t">{{ bar.label }}<span>{{ bar.count }} users</span></div>
-              <div class="bar"><i [style.width.%]="bar.width"></i></div></div>
-          } @empty {
-            <p class="muted">User data abhi nahi aaya.</p>
-          }
-          <p class="muted note">
-            Approved reviews: <b>{{ stats()?.reviews ?? 0 }}</b> ·
-            Save ki jagahen: <b>{{ stats()?.favourites ?? 0 }}</b>
-          </p>
-        </div>
-
-        <div class="card">
-          <div class="ph"><h3><app-icon name="bolt" /> Recent activity</h3></div>
-          @if (pendingReports().length) {
-            <div class="act"><div class="ic"><app-icon name="road" /></div><div><b>{{ pendingReports().length }} road reports</b> verification mein hain<small>{{ pendingReports()[0].segment_label }} · {{ pendingReports()[0].reporter_name }}</small></div></div>
-          }
-          @if (pendingReviews().length) {
-            <div class="act"><div class="ic"><app-icon name="star" [filled]="true" /></div><div><b>{{ pendingReviews().length }} reviews</b> moderation mein hain<small>{{ reviewTarget(pendingReviews()[0]) }} · {{ pendingReviews()[0].author_name }}</small></div></div>
-          }
-          @if (bookingRequests().length) {
-            <div class="act"><div class="ic"><app-icon name="ticket" /></div><div><b>{{ bookingRequests()[0].guest_name }}</b> ki booking request aayi<small>{{ bookingRequests()[0].hotel_name }} · {{ bookingRequests()[0].created_at | date: 'd MMM, h:mm a' }}</small></div></div>
-          }
-          @if (transportRequests().length) {
-            <div class="act"><div class="ic"><app-icon name="car" /></div><div><b>{{ transportRequests()[0].guest_name }}</b> ki transport request aayi<small>{{ transportRequests()[0].from_place }} → {{ transportRequests()[0].to_place }} · {{ transportRequests()[0].created_at | date: 'd MMM, h:mm a' }}</small></div></div>
-          }
-          @if (activeAdvisories().length) {
-            <div class="act"><div class="ic"><app-icon name="warning" /></div><div>Advisory laagu hai<small>{{ activeAdvisories()[0].title }} · {{ advisoryValidity(activeAdvisories()[0]) }}</small></div></div>
-          }
-          @if (!pendingReports().length && !pendingReviews().length && !bookingRequests().length && !transportRequests().length && !activeAdvisories().length) {
-            <p class="muted">Abhi koi nayi activity nahi hai.</p>
-          }
-        </div>
-        <div class="card ai-card">
-        <h4><app-icon name="sparkle" /> Ask Safar AI</h4>
-        <p>Phase 4 mein aayega — verified data se jawab, English, Urdu aur Roman Urdu mein.</p>
-        <button type="button" (click)="showAiPlan.set(!showAiPlan())">{{ showAiPlan() ? 'Plan chhupao' : 'View AI plan' }}</button>
-        @if (showAiPlan()) {
-          <p>Phase 4 plan: Ask Safar sirf verified roads, hotels aur advisories se jawab dega. Pehle full-stack platform 100% complete hoga, phir AI lagegi.</p>
-        }
-        </div>
-      </div>
     </div>
   </main>
 </div>

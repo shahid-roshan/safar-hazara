@@ -1,8 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Observable, retry, timer } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Destination, DestinationApi } from '../destinations/destination-api';
-import { HOTEL_TYPE_LABELS, Hotel } from '../hotels/hotel-api';
+import { Hotel } from '../hotels/hotel-api';
 import { HomeApi } from './home-api';
 import {
   TransportApi,
@@ -445,10 +446,28 @@ export class Home implements OnInit {
   quickPlanning = signal(false);
   quickPlanError = signal('');
 
+  // Backend cold start par slow ho sakta hai; homepage kabhi khaali
+  // error par nahi rukti — peeche dobara koshish hoti rehti hai.
+  private withRetry<T>(source: Observable<T>): Observable<T> {
+    return source.pipe(
+      retry({ count: 5, delay: (_error, attempt) => timer(Math.min(1000 * 2 ** attempt, 10000)) }),
+    );
+  }
+
   ngOnInit() {
     this.community.ensureFavouritesLoaded();
     this.buildPlan(false);
-    this.destinationApi.getDestinations().subscribe({
+    this.loadAll();
+  }
+
+  loadAll() {
+    this.loading.set(true);
+    this.roadsLoading.set(true);
+    this.hotelsLoading.set(true);
+    this.faresLoading.set(true);
+    this.advisoriesLoading.set(true);
+    this.errorMessage.set('');
+    this.withRetry(this.destinationApi.getDestinations()).subscribe({
       next: (data) => {
         this.destinations.set(data);
         this.loading.set(false);
@@ -458,35 +477,35 @@ export class Home implements OnInit {
         this.loading.set(false);
       },
     });
-    this.roadApi.getRoutes().subscribe({
+    this.withRetry(this.roadApi.getRoutes()).subscribe({
       next: (data) => {
         this.roadRoutes.set(data);
         this.roadsLoading.set(false);
       },
       error: () => this.roadsLoading.set(false),
     });
-    this.homeApi.getAllHotels().subscribe({
+    this.withRetry(this.homeApi.getAllHotels()).subscribe({
       next: (data) => {
         this.hotels.set(data);
         this.hotelsLoading.set(false);
       },
       error: () => this.hotelsLoading.set(false),
     });
-    this.transportApi.fareGuide().subscribe({
+    this.withRetry(this.transportApi.fareGuide()).subscribe({
       next: (data) => {
         this.transportFares.set(data);
         this.faresLoading.set(false);
       },
       error: () => this.faresLoading.set(false),
     });
-    this.assistanceApi.advisories().subscribe({
+    this.withRetry(this.assistanceApi.advisories()).subscribe({
       next: (data) => {
         this.advisories.set(data);
         this.advisoriesLoading.set(false);
       },
       error: () => this.advisoriesLoading.set(false),
     });
-    this.assistanceApi.emergencyContacts().subscribe({
+    this.withRetry(this.assistanceApi.emergencyContacts()).subscribe({
       next: (data) => this.emergencyContacts.set(data),
       error: () => this.emergencyContacts.set([]),
     });
@@ -535,31 +554,9 @@ export class Home implements OnInit {
     return this.upgradeImage(d.image_url || this.extrasFor(d).image);
   }
 
-  categoryLabelFor(d: Destination): string {
-    const labels: Record<string, string> = {
-      lake: 'Lake',
-      valley: 'Valley',
-      town: 'Town · River',
-      pass: 'High pass',
-      meadow: 'Meadow',
-      forest: 'Forest',
-      hilltop: 'Hilltop',
-      hill_station: 'Hill station',
-    };
-    return labels[d.category] ?? 'Hazara';
-  }
-
-  badgeFor(d: Destination): string | undefined {
-    return this.extrasFor(d).badge;
-  }
-
   // Asal rating: approved reviews ka average, warna saaf khaali halat.
   ratingFor(d: Destination): string {
     return ratingLabel(d.rating_average, d.rating_count);
-  }
-
-  hotelRatingFor(hotel: Hotel): string {
-    return ratingLabel(hotel.rating_average, hotel.rating_count);
   }
 
   metaFor(d: Destination): string {
@@ -568,19 +565,7 @@ export class Home implements OnInit {
     const parts: string[] = [];
     if (d.district) parts.push(`District ${d.district.name}`);
     if (d.altitude_m) parts.push(`${d.altitude_m.toLocaleString('en-US')} m`);
-    if (d.parent) parts.push(`near ${d.parent.name}`);
     return parts.length ? parts.join(' · ') : this.extrasFor(d).meta;
-  }
-
-  monthsFor(d: Destination): boolean[] {
-    return this.extrasFor(d).months;
-  }
-
-  bestTimeFor(d: Destination): string {
-    // API ka best_season kabhi lamba jumla hota hai; card par chhota
-    // label hi saaf lagta hai, poori tafseel detail page par hai.
-    const season = (d.best_season || '').trim();
-    return season && season.length <= 18 ? season : this.extrasFor(d).bestTime;
   }
 
   priceLabelFor(d: Destination): string {
@@ -602,13 +587,6 @@ export class Home implements OnInit {
 
   destinationSlugFor(hotel: Hotel): string {
     return this.destinations().find((d) => d.id === hotel.destination_id)?.slug ?? 'naran';
-  }
-
-  // Asal signals hi dikhte hain: verified badge, type aur indicative
-  // qeemat. Rating/score backend mein hai hi nahi, is liye andaze ka
-  // number nahi dikhaya jata.
-  hotelTypeLabelFor(hotel: Hotel): string {
-    return HOTEL_TYPE_LABELS[hotel.hotel_type] ?? 'Hotel';
   }
 
   // ---------- Trip planner (quick, asal engine se) ----------

@@ -10,7 +10,7 @@
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%}
 .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
-section{padding:84px 0 0}
+section{padding:60px 0 0}
 .eyebrow,.sec-head small,.plan-l small{font-size:11px;font-weight:800;
   letter-spacing:.22em;text-transform:uppercase;color:var(--pine)}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;
@@ -50,13 +50,13 @@ section{padding:84px 0 0}
 .dcard .card-link{display:block}
 .dcard img{width:100%;height:250px;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .dcard:hover img{transform:scale(1.06)}
-.card-b{position:absolute;inset:auto 0 0;padding:52px 18px 16px;color:#fff;
+.card-b{position:absolute;inset:auto 0 0;padding:44px 18px 16px;color:#fff;
   background:linear-gradient(transparent,rgba(4,18,12,.85))}
 .tag{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
   padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;
   backdrop-filter:blur(6px)}
 .tag.dark{background:#efe9db;color:var(--pine-dark);backdrop-filter:none}
-.card-b h3{font-size:19px;font-weight:900;letter-spacing:-.02em;margin:10px 0 4px}
+.card-b h3{font-size:19px;font-weight:900;letter-spacing:-.02em;margin:0 0 3px}
 .card-b p{font-size:12px;font-weight:600;opacity:.92}
 .card-b .card-meta{opacity:.8;margin-top:3px}
 .months{display:flex;gap:3px;margin-top:9px}
@@ -72,7 +72,7 @@ section{padding:84px 0 0}
   font-weight:600;color:var(--ink2)}
 .adv-empty a{color:var(--pine);font-weight:800}
 /* grand tour */
-.grand{position:relative;max-width:1180px;margin:84px auto 0;padding:0 28px}
+.grand{position:relative;max-width:1180px;margin:60px auto 0;padding:0 28px}
 .grand img{width:100%;height:480px;object-fit:cover;border-radius:28px}
 .grand::after{content:'';position:absolute;left:28px;right:28px;top:0;bottom:0;
   border-radius:28px;background:linear-gradient(180deg,transparent 38%,rgba(4,18,12,.66))}
@@ -92,7 +92,7 @@ section{padding:84px 0 0}
 .xcard{display:block;background:#fff;border:1px solid #e7e1d3;border-radius:20px;
   overflow:hidden;box-shadow:0 10px 30px rgba(23,37,29,.06);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .xcard:hover{transform:translateY(-6px)}
-.xcard img{width:100%;height:250px;object-fit:cover}
+.xcard img{width:100%;height:250px;object-fit:cover;background:linear-gradient(140deg,#dce8d8,#0e6b4a)}
 .xcard div{padding:18px}
 .xcard b{font-family:Georgia,serif;font-weight:400;font-size:20px}
 .xcard p{font-size:13.5px;line-height:1.6;font-weight:600;color:var(--ink2);margin-top:6px}
@@ -127,9 +127,9 @@ section{padding:84px 0 0}
 .hotels{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .hotels article{background:#fff;border:1px solid #e7e1d3;border-radius:20px;overflow:hidden;
   box-shadow:0 10px 30px rgba(23,37,29,.06);display:flex;flex-direction:column}
-.hotels img{width:100%;height:170px;object-fit:cover}
+.hotels img{width:100%;height:170px;object-fit:cover;background:linear-gradient(140deg,#dce8d8,#0e6b4a)}
 .hotels article>div{padding:18px;display:flex;flex-direction:column;flex:1}
-.hotels .tag{align-self:flex-start}
+.hotel-loc{font-size:11px!important;font-weight:800!important;letter-spacing:.1em;text-transform:uppercase;color:var(--pine)!important}
 .hotels h3{font-family:Georgia,serif;font-weight:400;font-size:19px;margin:12px 0 5px}
 .hotels p{font-size:12.5px;font-weight:600;color:var(--ink2);line-height:1.55}
 .hotels .pay-note{color:var(--pine);font-weight:800;margin-top:8px}
@@ -162,7 +162,7 @@ section{padding:84px 0 0}
   .adv-grid{grid-template-columns:1fr}
 }
 @media (max-width:900px){
-  section{padding-top:56px}
+  section{padding-top:44px}
   .dgrid{grid-template-columns:1fr 1fr}
   .exp{grid-template-columns:1fr}
   .planner{grid-template-columns:1fr}
@@ -175,9 +175,20 @@ section{padding:84px 0 0}
   .dcard:first-child{grid-column:span 1}
   .hotels,.faregrid{grid-template-columns:1fr}
   .plan-form{grid-template-columns:1fr}
-  .grand{padding:0 20px;margin-top:56px}
+  .grand{padding:0 20px;margin-top:44px}
   .grand::after{left:20px;right:20px}
   .grand-b{left:40px;right:40px;bottom:30px}
   .plan-r{padding:24px 20px}
   .sec-head{margin-bottom:28px}
 }
+
+/* loading skeleton: slow net par bhi page design jaisa lage, khaali nahi */
+.skel-card{height:250px;border-radius:20px;background:linear-gradient(100deg,#e9e2d2 40%,#f4efe2 50%,#e9e2d2 60%);background-size:200% 100%;animation:skel 1.6s ease-in-out infinite}
+.skel-card.light{height:300px}
+.skel-card.short{height:130px}
+@keyframes skel{from{background-position:120% 0}to{background-position:-80% 0}}
+.section-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:44px 20px;border:1px dashed var(--hair);border-radius:20px;background:#fff}
+.section-empty b{font-family:Georgia,serif;font-weight:400;font-size:22px}
+.section-empty span{color:var(--ink2);font-weight:600;font-size:14px}
+.section-empty .btn{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.skel-card{animation:none}}

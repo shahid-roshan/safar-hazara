@@ -31,7 +31,7 @@ export type VerificationStatus = 'unverified' | 'pending' | 'verified';
 export type BookingStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled';
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
-  pending: 'Pending — hotel ka jawab baaki',
+  pending: 'Pending',
   confirmed: 'Confirmed',
   rejected: 'Rejected',
   cancelled: 'Cancelled',

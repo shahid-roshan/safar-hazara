@@ -32,8 +32,7 @@
   <div class="ed-hero-copy">
     <span class="eyebrow">Hazara Division · Khyber Pakhtunkhwa</span>
     <h1>The mountains are<br>closer than<br><em>you think.</em></h1>
-    <p class="lede">Verified roads, honest prices, local jeeps aur saaf plan —
-      Galiyat ke cheerh jangalon se Babusar ki chhat tak, sab ek jagah.</p>
+    <p class="lede">Verified roads, honest prices aur saaf plan — poora Hazara, ek jagah.</p>
     <div class="ed-search">
       <label>
         <app-icon name="pin" />
@@ -57,6 +56,7 @@
         <app-icon name="compass" /> Search
       </button>
     </div>
+    <div class="hero-meta">
     <div class="season" role="group" aria-label="Season">
       <button type="button" [class.on]="season() === 'summer'"
               [attr.aria-pressed]="season() === 'summer'" (click)="setSeason('summer')">
@@ -69,6 +69,7 @@
       <div><b>{{ destinations().length || 11 }}</b><span>Destinations</span></div>
       <div><b>{{ hotels().length || 14 }}</b><span>Verified hotels</span></div>
       <div><b>{{ roadRoutes().length || 5 }}</b><span>Road routes</span></div>
+    </div>
     </div>
   </div>
   <figure class="hero-fig">
@@ -101,16 +102,6 @@
   <a class="tick-link" routerLink="/road-status">Road status dekho <app-icon name="road" /></a>
 </section>
 
-<section class="trust">
-  <div><app-icon name="shield" /><div><b>Verified roads</b>
-    <p>Har report moderator check karke publish hoti hai.</p></div></div>
-  <div><app-icon name="hotel" /><div><b>Pay at the hotel</b>
-    <p>Advance nahi, payment hotel par.</p></div></div>
-  <div><app-icon name="car" /><div><b>Honest local fares</b>
-    <p>Jeep ka kiraya pehle se maloom.</p></div></div>
-  <div><app-icon name="phone" /><div><b>Help, always</b>
-    <p>Emergency numbers hamesha haath mein.</p></div></div>
-</section>
 
 <main class="wrap">
   <section id="road-status" appReveal>
@@ -149,13 +140,21 @@
         </div>
       </div>
     } @else {
-      <p class="state-note">
-        @if (roadsLoading()) { Road status load ho raha hai… }
-        @else { Road status abhi load nahi hua. <a routerLink="/road-status">Road status page</a> dekhein. }
-      </p>
+      <div class="board board-waiting" aria-busy="true">
+        <div class="route-line"><div class="track"></div><div class="stations">
+          @for (name of ['Mansehra', 'Balakot', 'Kaghan', 'Naran', 'Babusar Top']; track name) {
+            <div class="station"><div class="sdot"></div><div class="name">{{ name }}</div></div>
+          }
+        </div></div>
+        <p class="board-waiting-note"><span class="pulse-dot"></span>
+          @if (roadsLoading()) { Verified reports check ho rahi hain… }
+          @else { Reports abhi nahi aayi — <a routerLink="/road-status">road status page</a> par taaza halat dekhein. }
+        </p>
+      </div>
     }
   </section>
 
+  @if (featuredAdvisories().length) {
   <section id="advisories" appReveal>
     <div class="sec-head">
       <div><small>Safar se pehle</small>
@@ -163,21 +162,15 @@
       <p>Admin ke publish kiye hue elaan.
         <a class="link" routerLink="/advisories">Saari advisories →</a></p>
     </div>
-    @if (advisoriesLoading()) {
-      <p class="state-note">Advisories load ho rahi hain…</p>
-    } @else if (featuredAdvisories().length) {
+    @if (featuredAdvisories().length) {
       <div class="adv-grid">
         @for (advisory of featuredAdvisories(); track advisory.id) {
           <app-advisory-card [advisory]="advisory" />
         }
       </div>
-    } @else {
-      <p class="adv-empty"><app-icon name="check" /> Is waqt koi advisory laagu nahi.
-        Mosam ya road ka koi elaan publish hoga to yahan nazar aayega —
-        <a routerLink="/road-status">verified road status</a> safar se pehle
-        zaroor check kar lein.</p>
     }
   </section>
+  }
 
   <section id="destinations" appReveal>
     <div class="sec-head">
@@ -202,9 +195,15 @@
       </div>
     </div>
     @if (loading()) {
-      <p class="state-note">Loading destinations…</p>
+      <div class="dgrid" aria-busy="true" aria-label="Destinations load ho rahi hain">
+        @for (n of [1,2,3,4]; track n) { <div class="skel-card"></div> }
+      </div>
     } @else if (errorMessage()) {
-      <p class="state-note">{{ errorMessage() }}</p>
+      <div class="section-empty">
+        <b>Jagahen abhi load nahi hui</b>
+        <span>Net slow hai, hum dobara koshish kar rahe hain.</span>
+        <button class="btn outline" type="button" (click)="loadAll()">Dobara koshish karein</button>
+      </div>
     }
     <div class="dgrid">
       @for (d of filteredDestinations(); track d.id) {
@@ -213,16 +212,9 @@
             <img [src]="imageFor(d)" [alt]="d.name" width="800" height="600"
                  loading="lazy" decoding="async">
             <div class="card-b">
-              <span class="tag">{{ badgeFor(d) || categoryLabelFor(d) }}</span>
               <h3>{{ d.name }}</h3>
-              <p><app-icon name="pin" /> {{ metaFor(d) }}</p>
-              <p class="card-meta">
-                @if (d.rating_count) { <app-icon name="star" [filled]="true" /> }
-                {{ ratingFor(d) }} · {{ bestTimeFor(d) }} · {{ priceLabelFor(d) }}
-              </p>
-              <div class="months" aria-hidden="true">
-                @for (on of monthsFor(d); track $index) { <i [class.on]="on"></i> }
-              </div>
+              <p>{{ metaFor(d) }}</p>
+              <p class="card-meta">{{ priceLabelFor(d) }}</p>
             </div>
           </a>
           <button class="heart" type="button" [class.saved]="isFavourite(d)"
@@ -287,7 +279,7 @@
             pipeline walk.</p></div>
       </a>
       <a class="xcard" routerLink="/destinations/babusar-pass">
-        <img src="/babusar.jpg" width="900" height="600" loading="lazy"
+        <img src="/babusar.jpg" width="900" height="600"
              decoding="async" alt="Babusar Pass">
         <div><b>Badalon se oopar</b>
           <p>Babusar Pass — Hazara ki chhat, 4,173 metre. Jeep tour
@@ -371,6 +363,7 @@
     </div>
   </section>
 
+  @if (hotelsLoading() || featuredHotels().length) {
   <section id="hotels" appReveal>
     <div class="sec-head">
       <div><small>{{ hotels().length || 14 }} verified hotels</small>
@@ -381,32 +374,23 @@
       @for (hotel of featuredHotels(); track hotel.id) {
         <article>
           <img [src]="hotelImageFor(hotel)" [alt]="hotel.name" width="800"
-               height="600" loading="lazy" decoding="async">
+               height="600" decoding="async">
           <div>
-            <span class="tag dark">{{ hotelLocationFor(hotel) }}</span>
+            <p class="hotel-loc">{{ hotelLocationFor(hotel) }}@if (hotel.is_verified) { · Verified }</p>
             <h3>{{ hotel.name }}</h3>
-            <p>
-              @if (hotel.is_verified) { <app-icon name="check" /> Verified listing · }
-              {{ hotelTypeLabelFor(hotel) }} ·
-              @if (hotel.rating_count) { <app-icon name="star" [filled]="true" /> }
-              {{ hotelRatingFor(hotel) }}
-            </p>
-            @if (hotel.services) { <p>{{ hotel.services }}</p> }
-            <p class="pay-note"><app-icon name="check" /> Advance nahi · Payment hotel par</p>
-            <b>Rs {{ hotel.price_min | number }} – {{ hotel.price_max | number }} / night
-              <small>indicative, hotel confirm karega</small></b>
+            <b>Rs {{ hotel.price_min | number }} – {{ hotel.price_max | number }} <small>/ night · takreeban</small></b>
             <a class="btn outline" [routerLink]="['/hotels', hotel.id]">Request booking</a>
           </div>
         </article>
       } @empty {
-        @if (!hotelsLoading()) {
-          <p class="state-note">Hotels abhi load nahi hue.
-            <a routerLink="/hotels">Hotels page</a> dekhein.</p>
-        }
+        @for (n of [1,2,3,4]; track n) { <div class="skel-card light"></div> }
       }
     </div>
   </section>
 
+  }
+
+  @if (faresLoading() || featuredFares().length) {
   <section id="transport" appReveal>
     <div class="sec-head">
       <div><small>Local transport</small>
@@ -421,52 +405,17 @@
           <div class="fare-route"><b>{{ fare.from_place }}</b><span>→</span><b>{{ fare.to_place }}</b></div>
           <div class="fare-meta">@if (fare.vehicle_type) { {{ fareVehicleFor(fare) }} · }{{ fare.season_note }}</div>
           <div class="fare-row">
-            <div class="fare-price"><b>{{ fareTextFor(fare) }}</b><small>indicative · takreeban</small></div>
+            <div class="fare-price"><b>{{ fareTextFor(fare) }}</b><small>takreeban</small></div>
             <span class="btn outline">Request karein</span>
           </div>
         </a>
       } @empty {
-        @if (!faresLoading()) {
-          <p class="state-note">Fare guide abhi load nahi hui.
-            <a routerLink="/transport">Transport page</a> par request bhej dein.</p>
-        }
+        @for (n of [1,2]; track n) { <div class="skel-card light short"></div> }
       }
     </div>
-    <p class="fare-note">Ye kiraye sirf andaze ke liye hain. Asal kiraya season
-      aur gaari par hai — operator request par pakka kiraya confirm karega,
-      payment safar par driver ko hogi.</p>
+    <p class="fare-note">Asal kiraya operator confirm karega, payment driver ko hogi.</p>
   </section>
-
-  <section id="stories" appReveal>
-    <div class="sec-head">
-      <div><small>Stories from the road</small>
-        <h2>Hazara ki kahaniyan,<br><em>local zubaan mein.</em></h2></div>
-    </div>
-    <div class="exp stories">
-      <a class="xcard" routerLink="/destinations/manoor-valley">
-        <img src="/manoor.jpg" width="900" height="600" loading="lazy"
-             decoding="async" alt="Manoor Valley">
-        <div><b>Manoor — chhupi hui wadi</b>
-          <p>Kaghan ke peeche ek khamosh duniya — Balakot se 40 minute,
-            waterfalls aur akhrot ke darakht.</p></div>
-      </a>
-      <a class="xcard" routerLink="/destinations/dudipatsar-lake">
-        <img src="/dudipatsar.jpg" width="900" height="600" loading="lazy"
-             decoding="async" alt="Dudipatsar Lake">
-        <div><b>Dudipatsar ka safar</b>
-          <p>Besal se do din paidal, phoolon ke maidanon se guzar ke
-            neeli jheel tak.</p></div>
-      </a>
-      <a class="xcard" routerLink="/destinations/thandiani">
-        <img src="/thandiani.jpg" width="900" height="600" loading="lazy"
-             decoding="async" alt="Thandiani">
-        <div><b>Thandiani ki shaam</b>
-          <p>Abbottabad ke oopar, badalon ke barabar — Hazara ka sab se
-            asaan winter escape.</p></div>
-      </a>
-    </div>
-  </section>
-</main>
+  }
 
 <section class="emergency" id="emergency">
   <div>
@@ -490,7 +439,7 @@
     <a href="#destinations">Destinations</a>
     <a routerLink="/road-status">Road status</a>
     <a routerLink="/map">Map</a>
-    <a href="#stories">Stories</a></div>
+    <a href="#experiences">Experiences</a></div>
   <div><b>Plan</b>
     <a routerLink="/planner">Trip planner</a>
     <a routerLink="/hotels">Hotels</a>

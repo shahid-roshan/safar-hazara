@@ -45,7 +45,7 @@ export type VerificationStatus = 'unverified' | 'pending' | 'verified';
 export type TransportRequestStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled';
 
 export const TRANSPORT_STATUS_LABELS: Record<TransportRequestStatus, string> = {
-  pending: 'Pending — jawab baaki',
+  pending: 'Pending',
   confirmed: 'Confirmed',
   rejected: 'Rejected',
   cancelled: 'Cancelled',

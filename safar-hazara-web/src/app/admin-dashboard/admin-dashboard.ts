@@ -49,6 +49,7 @@ import { apiErrorMessage } from '../shared/error-message';
   imports: [Icon, RouterLink, DatePipe, DecimalPipe, NotificationBell],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.css',
+  host: { class: 'admin-page' },
 })
 export class AdminDashboard implements OnInit {
   private adminApi = inject(AdminApi);
@@ -617,13 +618,22 @@ export class AdminDashboard implements OnInit {
     return rows.map((row) => ({ ...row, width: Math.round((row.count / max) * 100) }));
   });
 
+  // District ginti asal destinations list se banti hai taake khaali
+  // district bhi chart mein jhooti ginti ke sath na aaye.
   districtBars = computed(() => {
-    const rows = this.stats()?.destinations_by_district ?? [];
+    const counts = new Map<string, number>();
+    for (const d of this.destinations()) {
+      const name = d.district?.name ?? 'District nahi';
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    const rows = [...counts.entries()]
+      .map(([district, count]) => ({ district, count }))
+      .sort((a, b) => b.count - a.count);
     const max = Math.max(1, ...rows.map((row) => row.count));
-    const colors = ['#177E6C', '#35C4A8', '#F5A623', '#7BC98F', '#0E2A1F'];
+    const colors = ['#2EE59D', '#35C4A8', '#8FE6BB', '#7BC98F', '#1CB87C', '#5AD6B5'];
     return rows.map((row, index) => ({
       ...row,
-      width: Math.round((row.count / max) * 100),
+      width: row.count ? Math.max(6, Math.round((row.count / max) * 100)) : 0,
       color: colors[index % colors.length],
     }));
   });
