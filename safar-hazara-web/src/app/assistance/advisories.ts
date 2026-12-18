@@ -96,7 +96,7 @@ export class Advisories implements OnInit {
           if (sequence !== this.loadSequence) return;
           this.loading.set(false);
           this.errorMessage.set(
-            'Advisories load nahi hueen. Thodi der baad dobara koshish karein.',
+            'Advisories could not be loaded. Please try again in a little while.',
           );
         },
       });

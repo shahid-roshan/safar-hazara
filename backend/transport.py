@@ -76,30 +76,31 @@ transport_limiter = RateLimiter(max_attempts=20, window_seconds=60 * 60)
 # (from, to, from_slug, to_slug, vehicle, fare_min, fare_max, season note)
 FARE_GUIDE = [
     ("Naran", "Lake Saif-ul-Malook", "naran", "saif-ul-malook", "jeep",
-     6000, 10000, "June se September; baraf mein jeep track band ho jata hai"),
+     6000, 10000, "June to September; the jeep track closes in snow"),
     ("Naran", "Babusar Top", "naran", "babusar-pass", "jeep",
-     12000, 18000, "July se September; Babusar road baraf mein band rehta hai"),
+     12000, 18000, "July to September; the Babusar road stays closed in snow"),
     ("Naran", "Lulusar Lake", "naran", None, "jeep",
-     8000, 12000, "June se September"),
+     8000, 12000, "June to September"),
     ("Balakot", "Naran", None, "naran", "car",
-     10000, 15000, "Garmiyon mein; sardiyon mein Naran ka rasta band ho sakta hai"),
+     10000, 15000, "In summer; the road to Naran can close in winter"),
     ("Balakot", "Shogran", None, "shogran", "jeep",
-     5000, 8000, "Saal bhar; baraf mein jeep behtar hai"),
+     5000, 8000, "All year round; a jeep is preferable in snow"),
     ("Kiwai", "Shogran", None, "shogran", "jeep",
-     3000, 5000, "Saal bhar; baraf mein jeep behtar hai"),
+     3000, 5000, "All year round; a jeep is preferable in snow"),
     ("Shogran", "Siri Paye", "shogran", None, "jeep",
-     4000, 7000, "May se October; baraf mein rasta mushkil ho jata hai"),
+     4000, 7000, "May to October; the route becomes difficult in snow"),
     ("Abbottabad", "Nathia Gali", None, "nathia-gali", "car",
-     4000, 7000, "Saal bhar"),
+     4000, 7000, "All year round"),
     ("Abbottabad", "Thandiani", None, "thandiani", "jeep",
-     5000, 8000, "May se October; tang pahari rasta hai"),
+     5000, 8000, "May to October; a narrow mountain road"),
     ("Mansehra", "Manoor Valley", None, "manoor-valley", "jeep",
-     6000, 10000, "May se October"),
+     6000, 10000, "May to October"),
 ]
 
 GUIDE_NOTE = (
-    "Takreeban kiraya hai, sirf andaze ke liye. Asal kiraya season, "
-    "gaari aur driver par hai — safar se pehle driver se pakka tay karein."
+    "An approximate fare, for guidance only. The actual fare depends "
+    "on the season, the vehicle and the driver — agree the exact fare "
+    "with the driver before you travel."
 )
 
 
@@ -317,7 +318,7 @@ class OperatorIn(BaseModel):
     @classmethod
     def phone_must_look_right(cls, value: str | None) -> str | None:
         if value and not PHONE_PATTERN.match(value):
-            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+            raise ValueError("Please enter a valid phone number, for example 03xx-xxxxxxx")
         return value
 
     @field_validator("image_url")
@@ -349,13 +350,13 @@ class FareIn(BaseModel):
     @model_validator(mode="after")
     def check_fare_range(self):
         if self.from_place.strip().lower() == self.to_place.strip().lower():
-            raise ValueError("Kiraya ek hi jagah se usi jagah tak nahi ho sakta")
+            raise ValueError("A fare cannot be from a place to itself")
         if (
             self.fare_min is not None
             and self.fare_max is not None
             and self.fare_max < self.fare_min
         ):
-            raise ValueError("Zyada kiraya kam kiraye se kam nahi ho sakta")
+            raise ValueError("The maximum fare cannot be lower than the minimum fare")
         return self
 
 
@@ -378,7 +379,7 @@ class TransportRequestIn(BaseModel):
     @classmethod
     def phone_must_look_right(cls, value: str) -> str:
         if not PHONE_PATTERN.match(value):
-            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+            raise ValueError("Please enter a valid phone number, for example 03xx-xxxxxxx")
         return value
 
     @field_validator("guest_email")
@@ -387,18 +388,18 @@ class TransportRequestIn(BaseModel):
         if value:
             value = value.lower()
             if not EMAIL_PATTERN.match(value):
-                raise ValueError("Email ka format theek nahi hai")
+                raise ValueError("Please enter a valid email address")
         return value
 
     @model_validator(mode="after")
     def check_date(self):
         if self.from_place.strip().lower() == self.to_place.strip().lower():
-            raise ValueError("Safar ek hi jagah se usi jagah tak nahi ho sakta")
+            raise ValueError("A journey cannot be from a place to itself")
         today = pk_today()
         if self.travel_date < today:
-            raise ValueError("Safar ki tareekh guzri hui nahi ho sakti")
+            raise ValueError("The travel date cannot be in the past")
         if self.travel_date > today + timedelta(days=365):
-            raise ValueError("Safar ki tareekh ek saal se zyada aage nahi ho sakti")
+            raise ValueError("The travel date cannot be more than one year ahead")
         return self
 
 
@@ -432,8 +433,8 @@ def request_out(req: TransportRequest) -> TransportRequestOut:
     capacity_note = None
     if req.operator is not None and req.passengers > req.operator.seats_capacity:
         capacity_note = (
-            "Musafir is gaari ki gunjaish se zyada hain — operator bari "
-            "gaari ya dusri gaari confirm karega."
+            "The number of passengers is above this vehicle's capacity — "
+            "the operator will confirm a larger vehicle or a second vehicle."
         )
     return TransportRequestOut(
         id=req.id,
@@ -481,7 +482,7 @@ def apply_decision(
     if data.status not in ALLOWED_TRANSITIONS.get(req.status, set()):
         raise HTTPException(
             status_code=400,
-            detail=f"{req.status} request ko {data.status} nahi kiya ja sakta",
+            detail=f"A {req.status} request cannot be changed to {data.status}",
         )
     old_status = req.status
     req.status = data.status
@@ -499,13 +500,13 @@ def apply_decision(
     )
     if actor.id != req.user_id:
         titles = {
-            "confirmed": "Transport request confirm ho gayi",
-            "rejected": "Transport request confirm nahi ho saki",
-            "cancelled": "Transport request cancel ho gayi",
+            "confirmed": "Transport request confirmed",
+            "rejected": "Transport request could not be confirmed",
+            "cancelled": "Transport request cancelled",
         }
         body = (
-            f"{req.from_place} se {req.to_place} ({req.travel_date}) ki "
-            f"request {data.status} hai."
+            f"{req.from_place} to {req.to_place} ({req.travel_date}): your "
+            f"request is {data.status}."
         )
         if data.note:
             body += f" Note: {data.note}"
@@ -862,7 +863,7 @@ def cancel_my_transport_request(
         .options(selectinload(TransportRequest.operator))
     )
     if req is None:
-        raise HTTPException(status_code=404, detail="Transport request nahi mili")
+        raise HTTPException(status_code=404, detail="Transport request not found")
     return request_out(apply_decision(db, req, user, DecisionIn(status="cancelled")))
 
 
@@ -993,7 +994,7 @@ def find_own_fare(operator: TransportOperator, fare_id: int, db: Session) -> Tra
         )
     )
     if fare is None:
-        raise HTTPException(status_code=404, detail="Fare nahi mila")
+        raise HTTPException(status_code=404, detail="Fare not found")
     return fare
 
 
@@ -1100,7 +1101,7 @@ def operator_decide_request(
         .options(selectinload(TransportRequest.operator))
     )
     if req is None:
-        raise HTTPException(status_code=404, detail="Transport request nahi mili")
+        raise HTTPException(status_code=404, detail="Transport request not found")
     return request_out(apply_decision(db, req, owner, data))
 
 
@@ -1197,11 +1198,11 @@ def check_owner(owner_id: int | None, db: Session) -> None:
         return
     owner = db.get(User, owner_id)
     if owner is None:
-        raise HTTPException(status_code=404, detail="Owner user nahi mila")
+        raise HTTPException(status_code=404, detail="Owner user not found")
     if owner.role != Role.TRANSPORT_OPERATOR.value:
         raise HTTPException(
             status_code=400,
-            detail="Operator sirf transport_operator role wale user ko assign ho sakta hai",
+            detail="An operator can only be assigned to a user with the transport_operator role",
         )
 
 
@@ -1374,7 +1375,7 @@ def find_any_fare(fare_id: int, db: Session) -> TransportFare:
         )
     )
     if fare is None:
-        raise HTTPException(status_code=404, detail="Fare nahi mila")
+        raise HTTPException(status_code=404, detail="Fare not found")
     return fare
 
 
@@ -1451,5 +1452,5 @@ def admin_decide_request(
         .options(selectinload(TransportRequest.operator))
     )
     if req is None:
-        raise HTTPException(status_code=404, detail="Transport request nahi mili")
+        raise HTTPException(status_code=404, detail="Transport request not found")
     return request_out(apply_decision(db, req, admin, data))

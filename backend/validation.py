@@ -32,14 +32,14 @@ _HTTP_URL_PATTERN = re.compile(r"^https?://[^\s\"'<>]+$")
 def check_image_url(value: str | None) -> str | None:
     if value and not _IMAGE_URL_PATTERN.match(value):
         raise ValueError(
-            "Tasveer ka address theek likhein, masalan /naran.jpg ya https://..."
+            "Please enter a valid image address, for example /naran.jpg or https://..."
         )
     return value
 
 
 def check_http_url(value: str | None) -> str | None:
     if value and not _HTTP_URL_PATTERN.match(value):
-        raise ValueError("Link poora http:// ya https:// se shuru hona chahiye")
+        raise ValueError("The link must start with http:// or https://")
     return value
 
 

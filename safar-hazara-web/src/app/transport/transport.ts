@@ -124,7 +124,7 @@ export class Transport implements OnInit, OnDestroy {
         error: () => {
           if (sequence !== this.operatorsSequence) return;
           this.loading.set(false);
-          this.errorMessage.set('Operators load nahi hue. Server se rabta nahi ho raha.');
+          this.errorMessage.set('Operators could not be loaded. The server could not be reached.');
         },
       });
   }
@@ -144,7 +144,7 @@ export class Transport implements OnInit, OnDestroy {
         error: () => {
           if (sequence !== this.faresSequence) return;
           this.faresLoading.set(false);
-          this.faresError.set('Fare guide load nahi hui.');
+          this.faresError.set('The fare guide could not be loaded.');
         },
       });
   }
@@ -236,7 +236,7 @@ export class Transport implements OnInit, OnDestroy {
   whatsappFor(operator: TransportOperator): string {
     return whatsappLink(
       operator.whatsapp!,
-      `Assalam o alaikum, Safar Hazara se rabta kar raha hun. ${operator.base_place} se gaari chahiye thi.`,
+      `Hello, I am contacting you through Safar Hazara. I need a vehicle from ${operator.base_place}.`,
     );
   }
 

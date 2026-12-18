@@ -137,15 +137,15 @@ export class AdminDashboard implements OnInit {
     const pending = this.pendingQueue().length;
     const parts = [
       pending
-        ? `${pending} road report${pending === 1 ? '' : 's'} verification ki muntazir`
-        : 'Verification queue khaali hai',
+        ? `${pending} road report${pending === 1 ? '' : 's'} awaiting verification`
+        : 'Verification queue is empty',
     ];
     const hard = this.mapSegments().find(
       (s) => s.status === 'difficult' || s.status === 'closed' || s.status === 'restricted',
     );
     if (hard) parts.push(`${hard.label} ${ROAD_STATUS_LABELS[hard.status].toLowerCase()}`);
     const unknown = this.mapSegments().find((s) => s.status === 'unknown');
-    if (unknown) parts.push(`${unknown.label} ki fresh report nahi aayi`);
+    if (unknown) parts.push(`${unknown.label} has no fresh report`);
     return parts.join(' · ');
   });
 
@@ -172,7 +172,7 @@ export class AdminDashboard implements OnInit {
         this.advisoriesError.set('');
       },
       error: (e) =>
-        this.advisoriesError.set(apiErrorMessage(e, 'Advisories load nahi hueen.')),
+        this.advisoriesError.set(apiErrorMessage(e, 'Could not load advisories.')),
     });
   }
 
@@ -193,19 +193,19 @@ export class AdminDashboard implements OnInit {
     if (this.publishingAdvisory()) return;
     const form = this.advisoryForm;
     if (form.ends_at && new Date(form.ends_at).getTime() <= Date.now()) {
-      this.advisoriesError.set('Muddat ka waqt aane wala rakhein, guzra hua nahi.');
+      this.advisoriesError.set('The end time must be in the future, not in the past.');
       return;
     }
     if (form.title.trim().length < 5 || form.body.trim().length < 10) {
-      this.advisoriesError.set('Title kam se kam 5 aur tafseel kam se kam 10 haroof ki ho.');
+      this.advisoriesError.set('The title must be at least 5 characters and the details at least 10 characters.');
       return;
     }
     if (form.scope === 'district' && !form.district_id) {
-      this.advisoriesError.set('District chunein, ya scope poori Hazara rakhein.');
+      this.advisoriesError.set('Choose a district, or set the scope to all of Hazara.');
       return;
     }
     if (form.scope === 'destination' && !form.destination_id) {
-      this.advisoriesError.set('Destination chunein, ya scope poori Hazara rakhein.');
+      this.advisoriesError.set('Choose a destination, or set the scope to all of Hazara.');
       return;
     }
     this.publishingAdvisory.set(true);
@@ -228,7 +228,7 @@ export class AdminDashboard implements OnInit {
         next: () => {
           this.publishingAdvisory.set(false);
           this.showAdvisoryForm.set(false);
-          this.advisoryMessage.set('Advisory publish ho gayi — homepage aur advisories page par nazar aayegi.');
+          this.advisoryMessage.set('Advisory published — it will appear on the homepage and the advisories page.');
           this.advisoryForm = {
             title: '', body: '', advisory_type: 'weather', severity: 'warning',
             scope: 'global', district_id: '', destination_id: '', source: '', ends_at: '',
@@ -239,21 +239,21 @@ export class AdminDashboard implements OnInit {
         error: (e) => {
           this.publishingAdvisory.set(false);
           this.advisoriesError.set(
-            apiErrorMessage(e, 'Advisory publish nahi hui. Dobara koshish karein.'),
+            apiErrorMessage(e, 'Could not publish the advisory. Please try again.'),
           );
         },
       });
   }
 
   archiveAdvisory(advisory: Advisory) {
-    if (!confirm(`"${advisory.title}" archive karein? Ye public se hat jayegi.`)) return;
+    if (!confirm(`Archive "${advisory.title}"? It will be removed from the public site.`)) return;
     this.assistanceApi.archiveAdvisory(advisory.id).subscribe({
       next: () => {
         this.loadAdvisories();
         this.adminApi.stats().subscribe({ next: (st) => this.stats.set(st) });
       },
       error: (e) =>
-        this.advisoriesError.set(apiErrorMessage(e, 'Archive nahi hui.')),
+        this.advisoriesError.set(apiErrorMessage(e, 'Could not archive it.')),
     });
   }
 
@@ -303,21 +303,21 @@ export class AdminDashboard implements OnInit {
         this.usersTotal.set(res.total);
         this.usersError.set('');
       },
-      error: (e) => this.usersError.set(apiErrorMessage(e, 'Users load nahi hue.')),
+      error: (e) => this.usersError.set(apiErrorMessage(e, 'Could not load users.')),
     });
   }
 
   changeRole(user: UserProfile, event: Event) {
     const role = (event.target as HTMLSelectElement).value as Role;
     if (role === user.role) return;
-    if (!confirm(`${user.name || user.email} ka role ${ROLE_LABELS[role]} kar dein?`)) {
+    if (!confirm(`Change ${user.name || user.email}'s role to ${ROLE_LABELS[role]}?`)) {
       this.loadUsers(); // select wapas purani value par
       return;
     }
     this.adminApi.changeUserRole(user.id, role).subscribe({
       next: () => this.loadUsers(),
       error: (e) => {
-        this.usersError.set(apiErrorMessage(e, 'Role nahi badla.'));
+        this.usersError.set(apiErrorMessage(e, 'Could not change the role.'));
         this.loadUsers();
       },
     });
@@ -326,12 +326,12 @@ export class AdminDashboard implements OnInit {
   toggleStatus(user: UserProfile) {
     const suspending = user.is_active;
     const question = suspending
-      ? `${user.name || user.email} ko suspend karein? Woh login nahi kar sakega.`
-      : `${user.name || user.email} ko wapas active karein?`;
+      ? `Suspend ${user.name || user.email}? They will no longer be able to log in.`
+      : `Reactivate ${user.name || user.email}?`;
     if (!confirm(question)) return;
     this.adminApi.changeUserStatus(user.id, !suspending).subscribe({
       next: () => this.loadUsers(),
-      error: (e) => this.usersError.set(apiErrorMessage(e, 'Status nahi badla.')),
+      error: (e) => this.usersError.set(apiErrorMessage(e, 'Could not change the status.')),
     });
   }
 
@@ -358,8 +358,8 @@ export class AdminDashboard implements OnInit {
             sub:
               segment.current_status === 'unknown'
                 ? segment.stale
-                  ? 'Khabar purani hai'
-                  : 'Verified report nahi'
+                  ? 'Report is out of date'
+                  : 'No verified report'
                 : `${ROAD_STATUS_LABELS[segment.current_status]} · ${verifiedAgo(segment.last_verified_at)}`,
           });
         }
@@ -370,8 +370,8 @@ export class AdminDashboard implements OnInit {
             sub:
               segment.current_status === 'unknown'
                 ? segment.stale
-                  ? 'Khabar purani hai'
-                  : 'Verified report nahi'
+                  ? 'Report is out of date'
+                  : 'No verified report'
                 : `${ROAD_STATUS_LABELS[segment.current_status]} · ${verifiedAgo(segment.last_verified_at)}`,
           });
         }
@@ -430,14 +430,14 @@ export class AdminDashboard implements OnInit {
         this.bookingsError.set('');
       },
       error: (e) =>
-        this.bookingsError.set(apiErrorMessage(e, 'Booking requests load nahi hueen.')),
+        this.bookingsError.set(apiErrorMessage(e, 'Could not load booking requests.')),
     });
   }
 
   decideBooking(booking: BookingRequest, status: 'confirmed' | 'rejected') {
-    const label = status === 'confirmed' ? 'confirm' : 'reject';
+    const label = status === 'confirmed' ? 'Confirm' : 'Reject';
     const note = prompt(
-      `${booking.guest_name} ki request ${label} karein?\nMehman ke liye note (ikhtiyari):`,
+      `${label} ${booking.guest_name}'s request?\nNote for the guest (optional):`,
       '',
     );
     if (note === null) return;
@@ -450,7 +450,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingBooking.set(null);
-        this.bookingsError.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
+        this.bookingsError.set(apiErrorMessage(e, 'Could not save the decision.'));
       },
     });
   }
@@ -500,14 +500,14 @@ export class AdminDashboard implements OnInit {
         this.transportError.set('');
       },
       error: (e) =>
-        this.transportError.set(apiErrorMessage(e, 'Transport requests load nahi hueen.')),
+        this.transportError.set(apiErrorMessage(e, 'Could not load transport requests.')),
     });
   }
 
   decideTransport(req: TransportRequest, status: 'confirmed' | 'rejected') {
-    const label = status === 'confirmed' ? 'confirm' : 'reject';
+    const label = status === 'confirmed' ? 'Confirm' : 'Reject';
     const note = prompt(
-      `${req.guest_name} ki transport request ${label} karein?\nMusafir ke liye note (ikhtiyari):`,
+      `${label} ${req.guest_name}'s transport request?\nNote for the passenger (optional):`,
       '',
     );
     if (note === null) return;
@@ -520,7 +520,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingTransport.set(null);
-        this.transportError.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
+        this.transportError.set(apiErrorMessage(e, 'Could not save the decision.'));
       },
     });
   }
@@ -548,7 +548,7 @@ export class AdminDashboard implements OnInit {
         this.reviewsError.set('');
       },
       error: (e) =>
-        this.reviewsError.set(apiErrorMessage(e, 'Reviews load nahi hue.')),
+        this.reviewsError.set(apiErrorMessage(e, 'Could not load reviews.')),
     });
   }
 
@@ -556,15 +556,15 @@ export class AdminDashboard implements OnInit {
     let reason: string | undefined;
     if (status === 'rejected') {
       const answer = prompt(
-        'Reject ki wajah likhein (likhne wale ko khabar mein jayegi):',
+        'Enter the reason for rejection (the author will see it in their notification):',
       );
       if (answer === null) return;
       if (answer.trim().length < 3) {
-        this.reviewsError.set('Reject ki wajah lazmi hai.');
+        this.reviewsError.set('A reason for rejection is required.');
         return;
       }
       reason = answer.trim();
-    } else if (!confirm(`${review.author_name} ka review publish karein?`)) {
+    } else if (!confirm(`Publish ${review.author_name}'s review?`)) {
       return;
     }
     this.decidingReview.set(review.id);
@@ -576,7 +576,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingReview.set(null);
-        this.reviewsError.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
+        this.reviewsError.set(apiErrorMessage(e, 'Could not save the decision.'));
       },
     });
   }
@@ -598,7 +598,7 @@ export class AdminDashboard implements OnInit {
         this.auditError.set('');
       },
       error: (e) =>
-        this.auditError.set(apiErrorMessage(e, 'Audit log load nahi hua.')),
+        this.auditError.set(apiErrorMessage(e, 'Could not load the audit log.')),
     });
   }
 
@@ -623,7 +623,7 @@ export class AdminDashboard implements OnInit {
   districtBars = computed(() => {
     const counts = new Map<string, number>();
     for (const d of this.destinations()) {
-      const name = d.district?.name ?? 'District nahi';
+      const name = d.district?.name ?? 'No district';
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     const rows = [...counts.entries()]
@@ -667,7 +667,7 @@ export class AdminDashboard implements OnInit {
     });
     this.destinationApi.getDestinations().subscribe({
       next: (d) => this.destinations.set(d),
-      error: () => this.errorMessage.set('Server se data nahi aaya. Backend chal raha hai?'),
+      error: () => this.errorMessage.set('No data from the server. Is the backend running?'),
     });
     this.loadQueue();
     this.loadAdvisories();
@@ -712,25 +712,25 @@ export class AdminDashboard implements OnInit {
       },
       error: (e) => {
         this.decidingReport.set(null);
-        this.queueError.set(apiErrorMessage(e, 'Approve nahi hua.'));
+        this.queueError.set(apiErrorMessage(e, 'Could not approve it.'));
       },
     });
   }
 
   rejectReport(report: PendingRoadReport) {
     const reason = prompt(
-      'Reject ki wajah likhein (record mein rahegi, public nahi hogi):',
+      'Enter the reason for rejection (it stays on record and will not be public):',
     );
     if (reason === null) {
       return;
     }
     if (reason.trim().length < 3) {
-      this.queueError.set('Reject ki wajah lazmi hai (kam se kam 3 haroof).');
+      this.queueError.set('A reason for rejection is required (at least 3 characters).');
       return;
     }
     this.roadApi.rejectReport(report.id, reason.trim()).subscribe({
       next: () => this.loadAll(),
-      error: (e) => this.queueError.set(apiErrorMessage(e, 'Reject nahi hua.')),
+      error: (e) => this.queueError.set(apiErrorMessage(e, 'Could not reject it.')),
     });
   }
 
@@ -745,6 +745,6 @@ export class AdminDashboard implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(apiErrorMessage(err, 'Kuch ghalat ho gaya. Dobara koshish karein.'));
+    this.errorMessage.set(apiErrorMessage(err, 'Something went wrong. Please try again.'));
   }
 }

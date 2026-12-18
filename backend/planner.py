@@ -65,9 +65,9 @@ def _env_number(name: str, default: float) -> float:
     try:
         value = float(raw)
     except ValueError:
-        raise RuntimeError(f"{name} number hona chahiye, '{raw}' nahi.") from None
+        raise RuntimeError(f"{name} must be a number, not '{raw}'.") from None
     if value <= 0:
-        raise RuntimeError(f"{name} zero se bara hona chahiye.")
+        raise RuntimeError(f"{name} must be greater than zero.")
     return value
 
 
@@ -145,7 +145,7 @@ class PlanIn(BaseModel):
     @model_validator(mode="after")
     def _people_limit(self):
         if self.adults + self.children > 30:
-            raise ValueError("Kul log 30 se zyada nahi ho sakte")
+            raise ValueError("The total number of people cannot exceed 30")
         return self
 
 
@@ -294,36 +294,38 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
         else:
             lines.append(_line(
                 "travel", "Fuel", 0, "not_included",
-                "Start place se fasla maloom nahi, is liye fuel hisaab mein "
-                "shamil nahi hai. Qareebi mashhoor sheher se plan bana kar dekhein.",
+                "The distance from the start place is not known, so fuel is "
+                "not included in the estimate. Try planning from a "
+                "well-known nearby city.",
             ))
     elif vehicle == "rented_jeep":
         amount = RENTED_JEEP_PER_DAY * days
         lines.append(_line(
-            "travel", "Rented jeep (driver samet)", amount, "estimate",
-            f"Rs {RENTED_JEEP_PER_DAY:,} per din x {days} din, takreeban. "
-            "Pakka kiraya driver se tay karein; local sair isi mein shamil maani hai.",
+            "travel", "Rented jeep (with driver)", amount, "estimate",
+            f"Rs {RENTED_JEEP_PER_DAY:,} per day x {days} days, approximately. "
+            "Agree the exact fare with the driver; local sightseeing is "
+            "assumed to be included.",
         ))
     else:  # public transport
         if round_trip_km:
             amount = _round_hundred(round_trip_km * PUBLIC_FARE_PER_KM * people)
             lines.append(_line(
                 "travel", "Public transport", amount, "estimate",
-                f"{round_trip_km:.0f} km round trip, {people} log, takreeban "
-                f"Rs {PUBLIC_FARE_PER_KM:g} per shakhs per km. {facts['distance_basis']}",
+                f"{round_trip_km:.0f} km round trip, {people} people, approximately "
+                f"Rs {PUBLIC_FARE_PER_KM:g} per person per km. {facts['distance_basis']}",
             ))
         else:
             lines.append(_line(
                 "travel", "Public transport", 0, "not_included",
-                "Start place se fasla maloom nahi, is liye kiraya hisaab mein "
-                "shamil nahi hai.",
+                "The distance from the start place is not known, so the fare "
+                "is not included in the estimate.",
             ))
 
     # --- Stay: asal hotel qeematein, warna saaf likha andaza ---
     if nights == 0:
         lines.append(_line(
             "stay", "Stay", 0, "not_included",
-            "Ek din ka safar hai, raat ka stay shamil nahi.",
+            "This is a day trip, so no overnight stay is included.",
         ))
     else:
         price = pick_price(facts.get("hotel_prices") or [], level)
@@ -331,27 +333,28 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
             place = facts.get("hotel_price_place") or facts["destination"]["name"]
             lines.append(_line(
                 "stay", "Stay", price * rooms * nights, "indicative_hotel_price",
-                f"{place} ke hotels ki indicative qeematon se {level} level: "
-                f"Rs {price:,} per kamra x {rooms} kamra x {nights} raat. "
-                "Pakki qeemat hotel confirm karega.",
+                f"Based on indicative hotel prices in {place}, {level} level: "
+                f"Rs {price:,} per room x {rooms} room(s) x {nights} night(s). "
+                "The hotel will confirm the exact price.",
             ))
         else:
             price = STAY_FALLBACK_PER_NIGHT[level]
             lines.append(_line(
                 "stay", "Stay", price * rooms * nights, "estimate",
-                f"{facts['destination']['name']} ke hotel data se qeemat nahi mili, "
-                f"is liye {level} level ka andaza: Rs {price:,} per kamra x "
-                f"{rooms} kamra x {nights} raat.",
+                f"No hotel price was found in the data for "
+                f"{facts['destination']['name']}, so this is a {level}-level "
+                f"estimate: Rs {price:,} per room x {rooms} room(s) x "
+                f"{nights} night(s).",
             ))
 
     # --- Khana ---
     food_rate = FOOD_PER_PERSON_DAY[level]
     food_people = adults + children / 2
     lines.append(_line(
-        "food", "Khana peena", _round_hundred(food_rate * food_people * days),
+        "food", "Food and drink", _round_hundred(food_rate * food_people * days),
         "estimate",
-        f"Rs {food_rate:,} per shakhs per din ({level} level), bachay aadha, "
-        f"{days} din.",
+        f"Rs {food_rate:,} per person per day ({level} level), children "
+        f"at half rate, {days} days.",
     ))
 
     # --- Local transport: fare guide pehle, warna likha hua andaza ---
@@ -359,8 +362,8 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
     local_details: list[str] = []
     if vehicle == "rented_jeep":
         lines.append(_line(
-            "local_transport", "Local jeep / sair", 0, "included",
-            "Rented jeep mein local sair shamil maani hai, alag kharcha nahi joda.",
+            "local_transport", "Local jeep / sightseeing", 0, "included",
+            "Local sightseeing is assumed to be included with the rented jeep, so no separate cost has been added.",
         ))
     else:
         for attraction in facts.get("scheduled_attractions", []):
@@ -385,14 +388,14 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
                 else "estimate"
             )
             lines.append(_line(
-                "local_transport", "Local jeep / sair", local_total,
-                basis, "; ".join(local_details) + ". Kiraya indicative hai.",
+                "local_transport", "Local jeep / sightseeing", local_total,
+                basis, "; ".join(local_details) + ". Fares are indicative.",
             ))
         else:
             lines.append(_line(
-                "local_transport", "Local jeep / sair", 0, "not_included",
-                "Plan mein alag local jeep wali jagah nahi hai, is liye ye "
-                "kharcha shamil nahi.",
+                "local_transport", "Local jeep / sightseeing", 0, "not_included",
+                "This plan has no separate local-jeep destination, so this "
+                "cost is not included.",
             ))
 
     # --- Entry fees: sirf jab saaf raqam maloom ho ---
@@ -400,16 +403,16 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
     if entry_fee:
         lines.append(_line(
             "entry_fees", "Entry fees", entry_fee * people, "destination_data",
-            f"Rs {entry_fee:,} per shakhs x {people} log "
-            f"({facts['destination']['name']} ki maloomat se).",
+            f"Rs {entry_fee:,} per person x {people} people "
+            f"(from the information for {facts['destination']['name']}).",
         ))
 
     # --- Tolls ---
     if vehicle in ("own_car", "own_jeep", "rented_jeep") and distance:
         tolls = TOLLS_LONG_TRIP if distance > TOLLS_LONG_KM else TOLLS_SHORT_TRIP
         lines.append(_line(
-            "tolls", "Tolls aur chhota kharcha", tolls, "estimate",
-            "Raste ke tolls aur chhoti moti cheezon ka andaza.",
+            "tolls", "Tolls and small expenses", tolls, "estimate",
+            "An estimate for road tolls and small incidental expenses.",
         ))
 
     # --- Emergency buffer ---
@@ -418,8 +421,8 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
     if buffer:
         lines.append(_line(
             "emergency_buffer", "Emergency buffer", buffer, "estimate",
-            f"Kul kharchay ka {EMERGENCY_BUFFER_PERCENT}% alag rakha hai — "
-            "gaari, mosam ya plan badalne ki surat mein kaam aata hai.",
+            f"{EMERGENCY_BUFFER_PERCENT}% of the total cost has been set aside — "
+            "for changes to the vehicle, the weather or the plan.",
         ))
 
     total = sum(line["amount"] for line in lines)
@@ -439,13 +442,13 @@ def _place_notes(place: dict, inputs: dict) -> list[str]:
     altitude = place.get("altitude_m")
     if altitude and altitude >= 3000:
         notes.append(
-            f"Bulandi {altitude:,} m hai — saans aur sar dard ka khayal rakhein, "
-            "pehle din zyada mehnat na karein."
+            f"The altitude is {altitude:,} m — watch out for breathlessness "
+            "and headaches, and take it easy on the first day."
         )
     if place.get("family_suitable") is False:
         notes.append(
-            "Ye jagah family/bachon ke liye munasib nahi likhi — sirf tajurba "
-            "rakhne wale jayein."
+            "This place is not listed as suitable for families/children — "
+            "only experienced travellers should go."
         )
     if place.get("restrictions"):
         notes.append(place["restrictions"])
@@ -506,32 +509,32 @@ def build_itinerary(inputs: dict, facts: dict, budget: dict) -> list[dict]:
             cost += attraction.get("fare_amount") or 0
 
         if day == 1 and days > 1:
-            title = f"{start} se {destination['name']}"
+            title = f"{start} to {destination['name']}"
             detail = _travel_detail(inputs, facts, arriving=True)
             places.append(_place_ref(destination))
             notes.extend(_place_notes(destination, inputs))
             if destination.get("best_season"):
-                notes.append(f"Behtareen mausam: {destination['best_season']}.")
+                notes.append(f"Best season: {destination['best_season']}.")
         elif day == days and days > 1:
             if attraction:
-                title = f"{attraction['name']}, phir wapsi"
+                title = f"{attraction['name']}, then the return journey"
                 detail = (
-                    f"Subah {attraction['name']} ki sair, nashta, phir "
-                    f"{start} ki taraf wapsi ka safar."
+                    f"Morning visit to {attraction['name']}, breakfast, then the "
+                    f"journey back to {start}."
                 )
                 places.append(_place_ref(attraction))
                 notes.extend(_place_notes(attraction, inputs))
             else:
-                title = f"{destination['name']} se wapsi"
+                title = f"Return from {destination['name']}"
                 detail = (
-                    "Subah ki sair aur nashta, phir wapsi ka safar. "
-                    "Road status nikalne se pehle dobara check kar lein."
+                    "A morning stroll and breakfast, then the journey back. "
+                    "Check the road status again before you set off."
                 )
                 places.append(_place_ref(destination))
         elif day == 1 and days == 1:
-            title = f"{start} se {destination['name']} — ek din ka safar"
+            title = f"{start} to {destination['name']} — day trip"
             detail = _travel_detail(inputs, facts, arriving=True)
-            detail += " Shaam tak wapsi ka safar bhi isi din hai."
+            detail += " The return journey is also on the same day, by evening."
             places.append(_place_ref(destination))
             if attraction:
                 places.append(_place_ref(attraction))
@@ -541,17 +544,18 @@ def build_itinerary(inputs: dict, facts: dict, budget: dict) -> list[dict]:
             if attraction:
                 title = attraction["name"]
                 detail = (
-                    f"Poora din {attraction['name']} ke liye rakha hai. "
-                    "Subah road status check karke niklein, shaam tak "
-                    f"{destination['name']} wapas."
+                    f"The whole day is set aside for {attraction['name']}. "
+                    "Check the road status in the morning before setting "
+                    f"off, and be back in {destination['name']} by evening."
                 )
                 places.append(_place_ref(attraction))
                 notes.extend(_place_notes(attraction, inputs))
             else:
-                title = f"{destination['name']} mein araam ka din"
+                title = f"A rest day in {destination['name']}"
                 detail = (
-                    "Qareebi sair, local khana aur araam. Ye din buffer bhi hai — "
-                    "mosam ya road ki wajah se plan badalna pare to yahin gunjaish hai."
+                    "Sightseeing nearby, local food and rest. This day is also a "
+                    "buffer — if the weather or the road forces a change of "
+                    "plan, there is room for it here."
                 )
                 places.append(_place_ref(destination))
 
@@ -587,23 +591,23 @@ def _travel_detail(inputs: dict, facts: dict, arriving: bool) -> str:
     minutes = facts.get("travel_minutes")
     parts = []
     if distance:
-        parts.append(f"Takreeban {distance:.0f} km ka safar")
+        parts.append(f"About {distance:.0f} km of travel")
     if minutes:
         hours, mins = divmod(int(minutes), 60)
         parts.append(
-            f"aam halat mein {hours} ghante {mins} minute" if hours
-            else f"aam halat mein {mins} minute"
+            f"about {hours} hours {mins} minutes in normal conditions" if hours
+            else f"about {mins} minutes in normal conditions"
         )
     if facts.get("segments"):
         route_names = " → ".join(
             [facts["segments"][0]["from_place"]]
             + [s["to_place"] for s in facts["segments"]]
         )
-        parts.append(f"rasta: {route_names}")
+        parts.append(f"route: {route_names}")
     detail = ", ".join(parts)
     if detail:
         detail = detail[0].upper() + detail[1:] + ". "
-    detail += f"{destination} pahunche, hotel check-in, shaam ko bazaar aur aas paas ki sair."
+    detail += f"Arrive in {destination}, check in at the hotel, and spend the evening at the bazaar and exploring nearby."
     return detail
 
 
@@ -795,7 +799,7 @@ def _fare_between(fares: list[TransportFare], from_ids: set[int],
             return {
                 "amount": _round_hundred((fare.fare_min + fare.fare_max) / 2),
                 "basis": "fare guide, indicative",
-                "label": f"{fare.from_place} se {fare.to_place} jeep",
+                "label": f"{fare.from_place} to {fare.to_place} jeep",
             }
     return None
 
@@ -893,7 +897,7 @@ def _active_advisories(db: Session, destination: Destination) -> list[dict]:
         elif advisory.district_id:
             scope = destination.district.name if destination.district else "District"
         else:
-            scope = "Poori Hazara"
+            scope = "All of Hazara"
         result.append({
             "id": advisory.id,
             "title": advisory.title,
@@ -935,7 +939,7 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
     if path:
         if all(s.distance_km for s in path):
             distance = round(sum(s.distance_km for s in path), 1)
-            distance_basis = "Fasla route segments ke asal data se hai (takreeban)."
+            distance_basis = "The distance is based on the actual route segment data (approximately)."
         else:
             distance_basis = ""
         if all(s.travel_minutes for s in path):
@@ -948,11 +952,11 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
             )
             distance = round(straight * ROAD_FACTOR, 1)
             distance_basis = (
-                "Fasla seedhi lakeer se andaza hai (road factor ke saath), "
-                "asal road lamba ho sakta hai."
+                "The distance is estimated from a straight line (with a road "
+                "factor); the actual road may be longer."
             )
         else:
-            distance_basis = "Start place se fasla maloom nahi."
+            distance_basis = "The distance from the start place is not known."
 
     fares = _fare_guide(db)
     base_ids = {destination.id}
@@ -973,7 +977,7 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
             attraction["fare_basis"] = "estimate"
         else:
             attraction["fare_amount"] = 0
-            attraction["fare_basis"] = "paidil / qareeb"
+            attraction["fare_basis"] = "on foot / nearby"
 
     # Destination tak khud jeep track ho aur gaari apni car/public ho to
     # aakhri hisse ki jeep alag se hisaab mein aati hai.
@@ -990,7 +994,7 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
             access_fare = {
                 "amount": LOCAL_JEEP_ESTIMATE,
                 "basis": "estimate",
-                "label": f"{destination.name} tak local jeep",
+                "label": f"Local jeep to {destination.name}",
             }
 
     hotel_prices, hotel_place = _hotel_prices(db, destination)
@@ -1003,8 +1007,8 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
             warnings.append({
                 "level": "danger" if status == "closed" else "warning",
                 "title": f"{segment['from_place']} → {segment['to_place']}: {status}",
-                "detail": "Ye verified road report par hai. Safar se pehle "
-                          "road status dobara check karein.",
+                "detail": "This is based on a verified road report. Check the "
+                          "road status again before you travel.",
             })
         if segment["seasonal_note"]:
             warnings.append({
@@ -1018,17 +1022,18 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
         ):
             warnings.append({
                 "level": "caution",
-                "title": f"{segment['from_place']} → {segment['to_place']} jeep track hai",
-                "detail": "Apni car yahan na le jayein; local jeep ka kharcha "
-                          "plan mein shamil hai.",
+                "title": f"{segment['from_place']} → {segment['to_place']} is a jeep track",
+                "detail": "Do not take your own car here; the local jeep cost "
+                          "is included in the plan.",
             })
     if segments and all(s["current_status"] == "unknown" for s in segments):
         warnings.append({
             "level": "info",
-            "title": "Road ki taaza verified khabar nahi hai",
-            "detail": "Is raste ki koi taaza verified report maujood nahi. "
-                      "Nikalne se pehle road status page aur local maloomat "
-                      "zaroor check karein — plan purani khabar par nahi banta.",
+            "title": "No recent verified road information",
+            "detail": "There is no recent verified report for this route. "
+                      "Before setting off, be sure to check the road status "
+                      "page and local information — this plan is not based "
+                      "on old reports.",
         })
     for advisory in advisories:
         if advisory["severity"] in ("warning", "danger"):
@@ -1040,19 +1045,19 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
     if destination.family_suitable is False and inputs["children"] > 0:
         warnings.append({
             "level": "warning",
-            "title": f"{destination.name} bachon ke liye munasib nahi likha",
-            "detail": "Platform ki maloomat ke mutabiq ye jagah family/bachon "
-                      "ke liye munasib nahi hai. Bachon ke saath koi aur "
-                      "destination chunein ya pehle tasdeeq karein.",
+            "title": f"{destination.name} is not listed as suitable for children",
+            "detail": "According to the platform's information, this place "
+                      "is not suitable for families/children. Choose another "
+                      "destination with children, or confirm the details first.",
         })
     entry_fee_text = destination.entry_fee
     if entry_fee_text and parse_entry_fee(entry_fee_text) is None:
         warnings.append({
             "level": "info",
-            "title": "Entry fee hisaab mein shamil nahi",
-            "detail": f"Maloomat mein entry fee yun likhi hai: \"{entry_fee_text}\". "
-                      "Saaf raqam maloom na hone ki wajah se ye kharcha total "
-                      "mein nahi joda gaya.",
+            "title": "Entry fee not included in the estimate",
+            "detail": f"The information lists the entry fee as: \"{entry_fee_text}\". "
+                      "As no clear amount is known, this cost has not been "
+                      "added to the total.",
         })
 
     return {
@@ -1089,8 +1094,8 @@ def build_plan(db: Session, plan_in: PlanIn) -> dict:
     if over_budget:
         if level != "economy":
             suggestions.append(
-                f"Economy stay level par yehi plan takreeban "
-                f"Rs {comparison['economy']['total']:,} ka hai."
+                f"At the Economy stay level, this same plan comes to about "
+                f"Rs {comparison['economy']['total']:,}."
             )
         if inputs["days"] > 2:
             fewer = dict(inputs, days=inputs["days"] - 1)
@@ -1098,25 +1103,25 @@ def build_plan(db: Session, plan_in: PlanIn) -> dict:
             fewer_facts["scheduled_attractions"] = facts["scheduled_attractions"][:-1]
             fewer_total = calculate_budget(fewer, fewer_facts, level)["total"]
             suggestions.append(
-                f"Ek din kam karne se andaza Rs {fewer_total:,} ke qareeb aa jayega."
+                f"With one day fewer, the estimate would come to about Rs {fewer_total:,}."
             )
         if inputs["vehicle"] == "rented_jeep":
             suggestions.append(
-                "Apni gaari ho to rented jeep ka kharcha fuel se badal jata hai "
-                "aur total kafi kam ho jata hai."
+                "With your own vehicle, the rented jeep cost is replaced "
+                "by fuel and the total drops considerably."
             )
         if not suggestions:
             suggestions.append(
-                "Din kam karein ya qareebi destination chunein — khana aur stay "
-                "hi sab se bara kharcha hai."
+                "Reduce the number of days or choose a nearer destination "
+                "— food and stay are the biggest costs."
             )
 
     destination = facts["destination"]
     return {
         "inputs": inputs,
         "title": (
-            f"{inputs['days']} din {destination['name']} — "
-            f"{inputs['start_place']} se"
+            f"{inputs['days']}-day {destination['name']} trip — from "
+            f"{inputs['start_place']}"
         ),
         "destination": {
             key: destination[key]
@@ -1147,10 +1152,10 @@ def build_plan(db: Session, plan_in: PlanIn) -> dict:
         "warnings": facts["warnings"],
         "advisories": facts["advisories"],
         "assumptions": [
-            "Ye plan deterministic rules aur platform ke asal data se bana hai, AI se nahi.",
-            "Qeematein indicative/estimate hain; pakki qeemat hotel aur driver confirm karega.",
-            f"Fuel Rs {FUEL_PRICE_PKR} per litre maana hai; pump ki qeemat alag ho sakti hai.",
-            "Road status sirf verified reports se hai; taaza khabar na ho to plan mein saaf likha hai.",
+            "This plan is built from deterministic rules and the platform's real data, not AI.",
+            "Prices are indicative estimates; the hotel and driver will confirm the exact price.",
+            f"Fuel is assumed at Rs {FUEL_PRICE_PKR} per litre; the pump price may differ.",
+            "Road status comes only from verified reports; where there is no recent report, the plan says so clearly.",
         ],
     }
 
@@ -1349,11 +1354,11 @@ trips_router = APIRouter(prefix="/auth/me/trips", tags=["trips"])
         "Example values are illustrative."
     ),
     responses={200: {"description": "Day-by-day plan with budget", "content": {"application/json": {"example":
-        {"title": "3 din Naran — Islamabad se",
+        {"title": "3-day Naran trip — from Islamabad",
          "destination": {"name": "Naran", "slug": "naran", "category": "town"},
          "route": {"distance_one_way_km": 260.0, "round_trip_km": 520.0,
                    "distance_basis": "Illustrative example only.", "segments": []},
-         "itinerary": [{"day": 1, "title": "Islamabad se Naran", "detail": "Example.",
+         "itinerary": [{"day": 1, "title": "Islamabad to Naran", "detail": "Example.",
                         "places": [], "notes": [], "estimated_cost": 20000}],
          "budget": {"level": "standard", "total": 60000, "per_person": 30000,
                     "rooms": 1, "nights": 2,
@@ -1439,14 +1444,14 @@ def create_budget(data: PlanIn, request: Request, db: Session = Depends(get_db))
         "(rate limited). Read-only: a shared plan cannot be changed "
         "through this endpoint. Unknown or revoked tokens return 404."
     ),
-    responses={404: {"description": "Share link not found", "content": {"application/json": {"example": {"detail": "Ye share link nahi mila"}}}}},
+    responses={404: {"description": "Share link not found", "content": {"application/json": {"example": {"detail": "This share link was not found"}}}}},
 )
 def shared_trip(token: str, request: Request, db: Session = Depends(get_db)):
     """Share link wala plan — sirf parhna, badalna nahi."""
     shared_limiter.check(f"shared:{client_ip(request)}")
     trip = db.scalar(select(Trip).where(Trip.share_token == token))
     if trip is None:
-        raise HTTPException(status_code=404, detail="Ye share link nahi mila")
+        raise HTTPException(status_code=404, detail="This share link was not found")
     return {
         "title": trip.title,
         "inputs": trip.inputs,
@@ -1478,7 +1483,7 @@ def _own_trip(db: Session, user: User, trip_id: int) -> Trip:
         select(Trip).where(Trip.id == trip_id, Trip.user_id == user.id)
     )
     if trip is None:
-        raise HTTPException(status_code=404, detail="Trip nahi mila")
+        raise HTTPException(status_code=404, detail="Trip not found")
     return trip
 
 

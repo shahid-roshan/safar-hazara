@@ -9,7 +9,7 @@ load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL set nahi hai. backend folder mein .env file banao (.env.example dekho).")
+    raise RuntimeError("DATABASE_URL is not set. Create a .env file in the backend folder (see .env.example).")
 
 # Neon "postgresql://" deta hai. Hum psycopg (naya driver) istemal karte hain, isliye naam theek karte hain.
 if DATABASE_URL.startswith("postgresql://"):

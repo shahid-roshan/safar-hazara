@@ -54,8 +54,8 @@ export class Login implements OnInit {
         this.busy.set(false);
         this.errorMessage.set(
           err?.status === 429
-            ? 'Bohat zyada koshishen ho gayi hain. Thodi dair baad dobara koshish karein.'
-            : 'Email ya password ghalat hai.',
+            ? 'Too many attempts. Please wait a moment and try again.'
+            : 'Incorrect email or password.',
         );
       },
     });

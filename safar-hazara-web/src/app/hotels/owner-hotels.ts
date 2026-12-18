@@ -106,7 +106,7 @@ export class OwnerHotels implements OnInit {
       },
       error: (e) => {
         this.loading.set(false);
-        this.errorMessage.set(apiErrorMessage(e, 'Hotels load nahi hue.'));
+        this.errorMessage.set(apiErrorMessage(e, 'Hotels could not be loaded.'));
       },
     });
     this.loadBookings();
@@ -116,7 +116,7 @@ export class OwnerHotels implements OnInit {
     const filter = this.bookingFilter();
     this.hotelApi.ownerBookingRequests(filter || undefined).subscribe({
       next: (b) => this.bookings.set(b),
-      error: () => this.errorMessage.set('Booking requests load nahi hueen.'),
+      error: () => this.errorMessage.set('Booking requests could not be loaded.'),
     });
   }
 
@@ -181,7 +181,7 @@ export class OwnerHotels implements OnInit {
     }
     const v = this.hotelForm.getRawValue();
     if ((v.price_max ?? 0) < (v.price_min ?? 0)) {
-      this.errorMessage.set('Zyada qeemat kam qeemat se kam nahi ho sakti.');
+      this.errorMessage.set('The maximum price cannot be lower than the minimum price.');
       return;
     }
     const data: HotelForm = {
@@ -218,13 +218,13 @@ export class OwnerHotels implements OnInit {
         this.cancelHotelForm();
         this.done(
           id === null
-            ? 'Hotel jud gaya. Admin verify karke publish karega, phir public site par aayega.'
-            : 'Hotel update ho gaya.',
+            ? 'Hotel added. An admin will verify and publish it, then it will appear on the public site.'
+            : 'Hotel updated.',
         );
       },
       error: (e) => {
         this.savingHotel.set(false);
-        this.errorMessage.set(apiErrorMessage(e, 'Hotel save nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The hotel could not be saved.'));
       },
     });
   }
@@ -292,20 +292,20 @@ export class OwnerHotels implements OnInit {
       next: () => {
         this.savingRoom.set(false);
         this.cancelRoomForm();
-        this.done(roomId === null ? 'Kamra jud gaya.' : 'Kamra update ho gaya.');
+        this.done(roomId === null ? 'Room added.' : 'Room updated.');
       },
       error: (e) => {
         this.savingRoom.set(false);
-        this.errorMessage.set(apiErrorMessage(e, 'Kamra save nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The room could not be saved.'));
       },
     });
   }
 
   deleteRoom(hotel: HotelDetail, room: HotelRoom) {
-    if (!confirm(`"${room.name}" delete karein? Purani booking requests mehfooz rahengi.`)) return;
+    if (!confirm(`Delete "${room.name}"? Past booking requests will be kept safe.`)) return;
     this.hotelApi.ownerDeleteRoom(hotel.id, room.id).subscribe({
-      next: () => this.done('Kamra delete ho gaya.'),
-      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'Kamra delete nahi hua.')),
+      next: () => this.done('Room deleted.'),
+      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'The room could not be deleted.')),
     });
   }
 
@@ -314,7 +314,7 @@ export class OwnerHotels implements OnInit {
   decide(booking: BookingRequest, status: 'confirmed' | 'rejected' | 'cancelled') {
     const labels = { confirmed: 'confirm', rejected: 'reject', cancelled: 'cancel' };
     const note = prompt(
-      `${booking.guest_name} ki request ${labels[status]} karein?\nMehman ke liye note (ikhtiyari):`,
+      `${labels[status][0].toUpperCase() + labels[status].slice(1)} ${booking.guest_name}’s request?\nNote for the guest (optional):`,
       '',
     );
     if (note === null) return;
@@ -322,11 +322,11 @@ export class OwnerHotels implements OnInit {
     this.hotelApi.ownerDecideBooking(booking.id, status, note.trim() || undefined).subscribe({
       next: () => {
         this.deciding.set(null);
-        this.done(`Request ${labels[status]} ho gayi. Mehman ko phone par bhi bata dein.`);
+        this.done(`Request ${status}. Please also let the guest know by phone.`);
       },
       error: (e) => {
         this.deciding.set(null);
-        this.errorMessage.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The decision could not be saved.'));
       },
     });
   }

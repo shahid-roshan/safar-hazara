@@ -13,9 +13,9 @@ body {
 /* --- editorial nav --- */
 .home-page .ed-nav {display:flex;align-items:center;gap:32px;max-width:1180px;
   margin:0 auto;padding:26px 28px}
-.home-page .ed-logo {font-family:Georgia,'Times New Roman',serif;font-size:26px;
+.home-page .ed-logo {font-weight:800;font-size:24px;
   letter-spacing:-.02em;color:#17251d;text-decoration:none;white-space:nowrap}
-.home-page .ed-logo em {color:#0e6b4a}
+.home-page .ed-logo em {color:#0e6b4a;font-style:normal}
 .home-page .ed-nav nav {display:flex;gap:28px;font-size:13.5px;font-weight:700;margin-left:auto}
 .home-page .ed-nav nav a {color:#17251d;text-decoration:none}
 .home-page .ed-nav nav a:hover {color:#0e6b4a}
@@ -34,9 +34,9 @@ body {
   display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:start}
 .home-page .ed-hero .eyebrow {font-size:11px;font-weight:800;letter-spacing:.26em;
   text-transform:uppercase;color:#0e6b4a}
-.home-page .ed-hero h1 {font-family:Georgia,'Times New Roman',serif;font-weight:400;
-  font-size:clamp(46px,5.4vw,68px);letter-spacing:-.025em;line-height:1.04;margin:18px 0 16px}
-.home-page .ed-hero h1 em {color:#0e6b4a}
+.home-page .ed-hero h1 {font-weight:800;
+  font-size:clamp(40px,4.6vw,58px);letter-spacing:-.03em;line-height:1.08;margin:16px 0 14px}
+.home-page .ed-hero h1 em {color:#0e6b4a;font-style:normal}
 .home-page .ed-hero .lede {font-size:16.5px;line-height:1.75;font-weight:600;
   color:#4c5a51;max-width:500px}
 .home-page .ed-search {margin-top:28px;background:#fff;border:1px solid #e0d9c9;
@@ -65,16 +65,22 @@ body {
   align-items:center;cursor:pointer}
 .home-page .season button.on {background:#fff;box-shadow:0 4px 14px rgba(23,37,29,.12)}
 .home-page .hero-stats {display:flex;gap:34px}
-.home-page .hero-stats b {font-family:Georgia,serif;font-weight:400;font-size:27px;display:block;line-height:1.1}
+.home-page .hero-stats b {font-weight:800;font-size:25px;letter-spacing:-.02em;display:block;line-height:1.1}
 .home-page .hero-stats span {font-size:11.5px;font-weight:700;color:#6f6757;
   letter-spacing:.06em;text-transform:uppercase}
 .home-page .hero-fig {position:relative;margin:0;background:#fff;padding:12px;
   border:1px solid #e0d9c9;border-radius:30px;box-shadow:0 30px 70px rgba(23,37,29,.16)}
-.home-page .hero-fig img {width:100%;height:596px;object-fit:cover;border-radius:20px;display:block}
-.home-page .hero-fig figcaption {position:absolute;left:34px;bottom:34px;
+.home-page .hero-fig {overflow:hidden}
+.home-page .hero-fig img {position:absolute;inset:12px;width:calc(100% - 24px);height:596px;object-fit:cover;border-radius:20px;display:block;opacity:0;transition:opacity .9s ease}
+.home-page .hero-fig img.on {opacity:1}
+.home-page .hero-fig::before {content:'';display:block;height:596px}
+.home-page .hero-gal-ui {position:absolute;right:26px;bottom:26px;z-index:3;display:flex;align-items:center;gap:8px;background:rgba(10,24,17,.55);backdrop-filter:blur(6px);color:#fff;border-radius:99px;padding:5px 8px;font-size:12px;font-weight:800}
+.home-page .hero-gal-ui button {width:28px;height:28px;border:none;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:17px;line-height:1;cursor:pointer}
+.home-page .hero-gal-ui button:hover {background:rgba(255,255,255,.32)}
+.home-page .hero-fig figcaption {position:absolute;left:34px;bottom:34px;z-index:2;
   background:rgba(250,247,241,.94);backdrop-filter:blur(8px);padding:16px 20px;
   border-radius:16px;max-width:320px}
-.home-page .hero-fig figcaption b {font-family:Georgia,serif;font-weight:400;
+.home-page .hero-fig figcaption b {font-weight:800;
   font-size:18px;display:block}
 .home-page .hero-fig figcaption p {font-size:12.5px;font-weight:600;color:#4c5a51;
   line-height:1.55;margin-top:4px}
@@ -141,9 +147,9 @@ body {
   justify-content:space-between;gap:40px;flex-wrap:wrap;align-items:center}
 .home-page .emergency small {font-size:11px;font-weight:800;letter-spacing:.22em;
   text-transform:uppercase;color:#bfe9d4}
-.home-page .emergency h2 {font-family:Georgia,serif;font-weight:400;
+.home-page .emergency h2 {font-weight:800;
   font-size:clamp(28px,3.4vw,40px);letter-spacing:-.015em;line-height:1.08;margin-top:10px}
-.home-page .emergency h2 em {color:#bfe9d4}
+.home-page .emergency h2 em {color:#bfe9d4;font-style:normal}
 .home-page .emg-link {display:inline-block;margin-top:18px;color:#fff;font-weight:800;
   font-size:14px;text-decoration:underline;text-underline-offset:4px}
 .home-page .enums {display:grid;grid-template-columns:repeat(4,auto);gap:30px}
@@ -159,9 +165,9 @@ body {
 .home-page .ed-footer a {display:block;font-size:13.5px;font-weight:600;color:#4c5a51;
   padding:5px 0;text-decoration:none}
 .home-page .ed-footer a:hover {color:#0e6b4a}
-.home-page .ed-footer .f-brand b {font-family:Georgia,serif;font-weight:400;font-size:26px;margin-bottom:14px;
+.home-page .ed-footer .f-brand b {font-weight:800;font-size:24px;margin-bottom:14px;
   letter-spacing:-.02em}
-.home-page .f-brand b em {color:#0e6b4a}
+.home-page .f-brand b em {color:#0e6b4a;font-style:normal}
 .home-page .f-brand p {font-size:13.5px;line-height:1.7;font-weight:600;color:#4c5a51}
 .home-page .f-note {grid-column:1/-1;font-size:12.5px;font-weight:600;color:#6f6757;
   padding-top:22px;border-top:1px solid #e0d9c9}
@@ -186,6 +192,7 @@ body {
 @media (max-width: 900px) {
   .home-page .ed-hero {grid-template-columns:1fr;padding-top:10px;gap:40px}
   .home-page .hero-fig img {height:400px}
+  .home-page .hero-fig::before {height:400px}
   .home-page .hero-stats {gap:26px}
   .home-page .ticker {gap:14px;justify-content:flex-start}
   .home-page .ed-footer {grid-template-columns:1fr 1fr}
@@ -198,23 +205,34 @@ body {
   .home-page .seglabels .s small {display:none}
 }
 @media (max-width: 640px) {
-  .home-page .ed-nav {padding:20px;gap:14px}
+  .home-page .ed-nav {padding:16px 20px;gap:14px}
   .home-page .ed-logo {font-size:22px}
   .home-page .ed-right {gap:12px;font-size:13px;margin-left:auto}
   .home-page .ed-right .reg-link {display:none}
   .home-page .ed-right .ask {padding:10px 16px}
-  .home-page .ed-hero {padding:8px 20px 52px}
+  .home-page .ed-hero {padding:4px 20px 36px;gap:28px}
   .home-page .hero-fig {padding:8px;border-radius:24px}
-  .home-page .hero-fig img {height:330px;border-radius:17px}
-  .home-page .hero-fig figcaption {left:22px;bottom:22px;right:22px;max-width:none}
-  .home-page .hero-meta {gap:22px}
-  .home-page .ed-hero h1 {font-size:46px}
+  .home-page .hero-fig img {height:264px;border-radius:17px;inset:8px;width:calc(100% - 16px)}
+  .home-page .hero-fig::before {height:264px}
+  .home-page .hero-gal-ui {right:18px;bottom:auto;top:18px}
+  .home-page .hero-fig figcaption {left:20px;bottom:20px;right:20px;max-width:none;padding:12px 16px}
+  .home-page .hero-meta {gap:16px;margin-top:20px}
+  .home-page .ed-hero h1 {font-size:34px;margin:12px 0 10px}
+  .home-page .ed-hero .lede {font-size:14.5px;line-height:1.6}
+  .home-page .ed-hero .eyebrow {letter-spacing:.18em;font-size:10px}
+  .home-page .ed-search {margin-top:20px}
+  .home-page .season button {padding:8px 15px;font-size:12.5px}
+  .home-page .hero-stats {gap:20px}
+  .home-page .hero-stats b {font-size:22px}
+  .home-page .hero-stats span {font-size:10px;letter-spacing:.04em;white-space:nowrap}
   .home-page .trust {grid-template-columns:1fr;padding:36px 20px 0;gap:20px}
   .home-page .ticker {padding:16px 20px}
   .home-page .board-foot {flex-direction:column;gap:10px}
   .home-page .board-foot a {margin-left:0}
-  .home-page .ed-footer {grid-template-columns:1fr;padding:52px 20px 36px;gap:28px}
-  .home-page .enums b {font-size:34px}
+  .home-page .ed-footer {grid-template-columns:1fr 1fr;padding:40px 20px 32px;gap:24px;margin-top:44px}
+  .home-page .ed-footer .f-brand {grid-column:1/-1}
+  .home-page .enums b {font-size:30px}
+  .home-page .emergency {padding:28px 22px;margin-top:44px}
 }
 
 /* Keyboard focus har jagah saaf dikhe. */
@@ -257,3 +275,31 @@ body {
   animation:pulseDot 1.4s ease-in-out infinite}
 @keyframes pulseDot {0%,100% {opacity:.35;transform:scale(.85)} 50% {opacity:1;transform:scale(1.15)}}
 @media (prefers-reduced-motion: reduce) { .home-page .pulse-dot {animation:none} }
+
+/* Homepage loading skeleton + empty state (component budget). */
+.home-page .skel-card{height:250px;border-radius:20px;background:linear-gradient(100deg,#e9e2d2 40%,#f4efe2 50%,#e9e2d2 60%);background-size:200% 100%;animation:skel 1.6s ease-in-out infinite}
+.home-page .skel-card.light{height:300px}
+.home-page .skel-card.short{height:130px}
+@keyframes skel{from{background-position:120% 0}to{background-position:-80% 0}}
+.home-page .section-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:44px 20px;border:1px dashed var(--hair);border-radius:20px;background:#fff}
+.home-page .section-empty b{font-weight:800;font-size:18px}
+.home-page .section-empty span{color:var(--ink2);font-weight:600;font-size:14px}
+.home-page .section-empty .btn{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.skel-card{animation:none}}
+@media (max-width:640px){
+  .home-page .skel-card{height:192px}
+  .home-page .skel-card.light{height:220px}
+  .home-page .skel-card.short{height:104px}
+}
+
+/* Facts row: simple icon rows, Daytrip standard */
+.home-page .facts {max-width:1180px;margin:0 auto;padding:34px 28px 2px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.home-page .facts > div {display:flex;gap:13px;align-items:flex-start;color:#0e6b4a;font-size:23px}
+.home-page .facts b {display:block;font-size:14.5px;color:#17251d;letter-spacing:-.01em}
+.home-page .facts span {display:block;font-size:12.5px;font-weight:600;color:#4c5a51;margin-top:2px;line-height:1.5}
+@media (max-width:900px){.home-page .facts{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .home-page .facts{grid-template-columns:1fr;padding:26px 20px 0;gap:16px}
+  .home-page .facts > div{font-size:21px}
+}

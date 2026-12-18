@@ -25,7 +25,7 @@
 </header>
 
 @if (errorMessage()) {
-  <div class="wrap"><p class="empty">{{ errorMessage() }} <a routerLink="/">Wapas home par jayein</a></p></div>
+  <div class="wrap"><p class="empty">{{ errorMessage() }} <a routerLink="/">Back to home</a></p></div>
 }
 
 @if (destination(); as d) {
@@ -57,12 +57,12 @@
         <strong>Road status: {{ statusLabel[currentStatus()] }}</strong>
         @if (currentStatus() === 'unknown') {
           @if (statusStale()) {
-            <p>Aakhri verified khabar purani ho chuki hai. Safar se pehle dobara check karein.</p>
+            <p>The last verified report is out of date. Check again before you travel.</p>
           } @else {
-            <p>Abhi tak koi verified report nahi aayi. Safar se pehle check kar lein.</p>
+            <p>No verified report yet. Please check before you travel.</p>
           }
         } @else {
-          <p>Moderator ki verified report par mabni hai · {{ verifiedAgo(lastVerifiedAt()) }}.</p>
+          <p>Based on a moderator-verified report · {{ verifiedAgo(lastVerifiedAt()) }}.</p>
         }
       </div>
       <a class="btn outline" href="#report-road">Report the road</a>
@@ -73,13 +73,13 @@
 
     @if (advisories().length) {
       <section class="advisories">
-        <h2><app-icon name="warning" /> {{ d.name }} ke liye advisories</h2>
+        <h2><app-icon name="warning" /> Advisories for {{ d.name }}</h2>
         <div class="adv-stack">
           @for (advisory of advisories(); track advisory.id) {
             <app-advisory-card [advisory]="advisory" />
           }
         </div>
-        <p class="adv-more"><a routerLink="/advisories">Saari advisories dekhein →</a></p>
+        <p class="adv-more"><a routerLink="/advisories">View all advisories →</a></p>
       </section>
     }
 
@@ -94,7 +94,7 @@
         <div class="info-box"><h3>Entry fee</h3><p>{{ d.entry_fee }}</p></div>
       }
       @if (d.family_suitable !== null) {
-        <div class="info-box"><h3>Family suitable</h3><p>{{ d.family_suitable ? 'Yes — families ke liye theek hai' : 'No — sakht safar hai, tajurba chahiye' }}</p></div>
+        <div class="info-box"><h3>Family suitable</h3><p>{{ d.family_suitable ? 'Yes — suitable for families' : 'No — a demanding journey, experience needed' }}</p></div>
       }
       @if (d.transport) {
         <div class="info-box"><h3>How to reach</h3><p>{{ d.transport }}</p></div>
@@ -122,7 +122,7 @@
     @if (d.history) {
       <section class="history">
         <div class="eyebrow">History</div>
-        <h2>Is jagah ki kahani</h2>
+        <h2>The story of this place</h2>
         <p>{{ d.history }}</p>
       </section>
     }
@@ -145,7 +145,7 @@
     @if (d.attractions.length) {
       <section>
         <div class="eyebrow">Attractions</div>
-        <h2>{{ d.name }} se aage</h2>
+        <h2>Beyond {{ d.name }}</h2>
         <div class="chips">
           @for (a of d.attractions; track a.id) {
             <a class="chip" [routerLink]="['/destinations', a.slug]">{{ a.name }} →</a>
@@ -181,7 +181,7 @@
 
     <section>
       <div class="eyebrow">Local transport</div>
-      <h2>Jeep aur gaari — {{ d.name }}</h2>
+      <h2>Jeeps and cars — {{ d.name }}</h2>
       @if (transportFares().length) {
         <div class="fare-list">
           @for (fare of transportFares(); track fare.id) {
@@ -192,14 +192,14 @@
               </div>
               <div class="fare-price">
                 <b>{{ fareText(fare) }}</b>
-                <small>indicative · takreeban</small>
+                <small>indicative · approximate</small>
               </div>
               <a class="btn outline" routerLink="/transport"
-                 [queryParams]="{ from: fare.from_place, to: fare.to_place }">Request karein</a>
+                 [queryParams]="{ from: fare.from_place, to: fare.to_place }">Send request</a>
             </div>
           }
         </div>
-        <p class="fare-note">Kiraye sirf andaze ke liye hain. Pakka kiraya operator request par confirm karega, payment safar par driver ko hogi.</p>
+        <p class="fare-note">Fares are estimates only. The operator confirms the exact fare on your request, and you pay the driver during the trip.</p>
       }
       @if (transportOperators().length) {
         <div class="hotels">
@@ -211,9 +211,9 @@
               <p>{{ vehicleLabel(op) }} · {{ op.seats_capacity }} seats · Base: {{ op.base_place }}</p>
               @if (op.service_areas) { <p class="services">{{ op.service_areas }}</p> }
               <div class="hotel-actions">
-                <a class="btn outline" [routerLink]="['/transport', op.id]">Request karein</a>
+                <a class="btn outline" [routerLink]="['/transport', op.id]">Send request</a>
                 @if (op.phone) {
-                  <a class="btn outline" [href]="'tel:' + op.phone">Call karein</a>
+                  <a class="btn outline" [href]="'tel:' + op.phone">Call now</a>
                 }
               </div>
             </article>
@@ -221,19 +221,19 @@
         </div>
       } @else if (!transportFares().length) {
         <p class="empty">
-          Is jagah ke kiraye aur operators abhi directory mein nahi hain.
-          <a routerLink="/transport" [queryParams]="{ to: d.name }">Transport request bhej dein</a>,
-          hum munasib operator se rabta karwayenge.
+          Fares and operators for this place are not in the directory yet.
+          <a routerLink="/transport" [queryParams]="{ to: d.name }">Send a transport request</a>
+          and we will connect you with a suitable operator.
         </p>
       }
       <p class="fare-note">
-        <a routerLink="/transport" [queryParams]="{ base: d.slug }">Saara fare guide aur operators dekhein →</a>
+        <a routerLink="/transport" [queryParams]="{ base: d.slug }">View the full fare guide and operators →</a>
       </p>
     </section>
 
     <section id="report-road">
       <div class="eyebrow">Road reports</div>
-      <h2>Rasta ki khabar</h2>
+      <h2>Road reports</h2>
       <div class="reports">
         <div class="report-list">
           @if (segments().length > 0) {
@@ -247,7 +247,7 @@
                 <small class="verified-tag"><app-icon name="check" /> Moderator verified</small>
               </article>
             } @empty {
-              <p class="empty">Abhi tak koi verified report nahi. Pehle aap report karein — moderator verify karke publish karega.</p>
+              <p class="empty">No verified report yet. Be the first to report — a moderator will verify and publish it.</p>
             }
           } @else {
             @for (r of reports(); track r.id) {
@@ -275,7 +275,7 @@
           }
           @if (segments().length > 0) {
             <label>
-              Road ka hissa
+              Road section
               <select formControlName="segment_id">
                 @for (segment of segments(); track segment.id) {
                   <option [value]="segment.id">{{ segment.from_place }} → {{ segment.to_place }}</option>
@@ -293,7 +293,7 @@
             </select>
           </label>
           @if (segments().length > 0) {
-            <small class="verify-note">Report moderator verification ke baad publish hogi.</small>
+            <small class="verify-note">Your report will be published after moderator verification.</small>
           }
           <label>
             Note (optional)
@@ -307,7 +307,7 @@
 
     <section>
       <div class="eyebrow">Location</div>
-      <h2>Map par dekhein</h2>
+      <h2>See it on the map</h2>
       <div id="map"></div>
     </section>
 
@@ -316,7 +316,7 @@
     @if (d.nearby.length) {
       <section class="nearby-sec">
         <div class="eyebrow">Nearby</div>
-        <h2>Qareebi jaghein</h2>
+        <h2>Nearby places</h2>
         <div class="nearby-grid">
           @for (n of d.nearby; track n.id) {
             <a class="ncard" [routerLink]="['/destinations', n.slug]">

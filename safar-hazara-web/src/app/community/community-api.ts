@@ -434,6 +434,6 @@ export function ratingLabel(
   average: number | null | undefined,
   count: number | undefined,
 ): string {
-  if (!average || !count) return 'Abhi koi review nahi';
+  if (!average || !count) return 'No reviews yet';
   return `${average.toFixed(2)} (${count} review${count === 1 ? '' : 's'})`;
 }

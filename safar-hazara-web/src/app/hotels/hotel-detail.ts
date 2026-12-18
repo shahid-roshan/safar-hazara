@@ -123,7 +123,7 @@ export class HotelDetailPage implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id <= 0) {
       this.loading.set(false);
-      this.errorMessage.set('Ye hotel nahi mila.');
+      this.errorMessage.set('This hotel was not found.');
       return;
     }
     this.loading.set(true);
@@ -141,8 +141,8 @@ export class HotelDetailPage implements OnInit {
         this.loading.set(false);
         this.errorMessage.set(
           e?.status === 404
-            ? 'Ye hotel nahi mila.'
-            : 'Hotel load nahi hua. Server se rabta nahi ho raha.',
+            ? 'This hotel was not found.'
+            : 'The hotel could not be loaded. The server could not be reached.',
         );
       },
     });
@@ -174,16 +174,16 @@ export class HotelDetailPage implements OnInit {
     if (!hotel || this.submitting()) return;
     this.submitError.set('');
     if (this.form.getRawValue().check_in < this.today) {
-      this.submitError.set('Check-in aaj se pehle nahi ho sakta.');
+      this.submitError.set('Check-in cannot be before today.');
       return;
     }
     if (this.nights() <= 0) {
-      this.submitError.set('Check-out check-in ke baad hona chahiye.');
+      this.submitError.set('Check-out must be after check-in.');
       return;
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.submitError.set('Form mein kuch khaane theek karne wale hain — laal nishan dekhein.');
+      this.submitError.set('Some fields in the form need fixing — look for the red marks.');
       return;
     }
     const v = this.form.getRawValue();
@@ -211,7 +211,7 @@ export class HotelDetailPage implements OnInit {
           this.submitError.set(
             apiErrorMessage(
               e,
-              'Request nahi gayi. Dobara koshish karein ya hotel ko call kar lein.',
+              'The request was not sent. Please try again or call the hotel.',
             ),
           );
         },

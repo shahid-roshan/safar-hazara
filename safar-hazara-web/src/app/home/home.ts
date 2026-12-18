@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Observable, retry, timer } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -68,7 +68,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Near Naran · Jeep required',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Takreeban Jeep Rs 6,500 return',
+      priceLabel: 'Approx. Jeep Rs 6,500 return',
       image: '/saif.jpg',
     },
   },
@@ -79,7 +79,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · 2-day trek',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Takreeban Guided trek Rs 15,000',
+      priceLabel: 'Approx. Guided trek Rs 15,000',
       image: '/dudipatsar.jpg',
     },
   },
@@ -90,7 +90,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Near Saif-ul-Malook · Trek',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Takreeban Guided trek Rs 12,000',
+      priceLabel: 'Approx. Guided trek Rs 12,000',
       image: '/ansoo.jpg',
     },
   },
@@ -101,7 +101,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · 4,173 m',
       months: MONTHS(6, 9),
       bestTime: 'Jun – Sep',
-      priceLabel: 'Takreeban Jeep tour Rs 9,000',
+      priceLabel: 'Approx. Jeep tour Rs 9,000',
       image: '/babusar.jpg',
     },
   },
@@ -112,7 +112,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Meadows above the clouds',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Takreeban Hotels from Rs 3,800 / night',
+      priceLabel: 'Approx. Hotels from Rs 3,800 / night',
       image: '/shogran.jpg',
     },
   },
@@ -124,7 +124,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Tehsil Balakot · Waterfalls',
       months: MONTHS(4, 10),
       bestTime: 'Apr – Oct',
-      priceLabel: 'Takreeban Hotels from Rs 3,000 / night',
+      priceLabel: 'Approx. Hotels from Rs 3,000 / night',
       image: '/manoor.jpg',
     },
   },
@@ -135,7 +135,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Galiyat · District Abbottabad',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Takreeban Hotels from Rs 5,200 / night',
+      priceLabel: 'Approx. Hotels from Rs 5,200 / night',
       image: '/nathia.jpg',
     },
   },
@@ -146,7 +146,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Galiyat · Chairlift & pipeline walk',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Takreeban Chairlift Rs 600',
+      priceLabel: 'Approx. Chairlift Rs 600',
       image: '/ayubia.jpg',
     },
   },
@@ -157,7 +157,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Near Abbottabad · Snow views',
       months: MONTHS(1, 12),
       bestTime: 'Year round',
-      priceLabel: 'Takreeban Hotels from Rs 2,800 / night',
+      priceLabel: 'Approx. Hotels from Rs 2,800 / night',
       image: '/thandiani.jpg',
     },
   },
@@ -168,7 +168,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · Kunhar River',
       months: MONTHS(5, 10),
       bestTime: 'May – Oct',
-      priceLabel: 'Takreeban Hotels from Rs 4,000 / night',
+      priceLabel: 'Approx. Hotels from Rs 4,000 / night',
       image: '/kaghan.jpg',
     },
   },
@@ -179,7 +179,7 @@ const EXTRAS: { match: string; extras: CardExtras }[] = [
       meta: 'Kaghan Valley · 2,409 m',
       months: MONTHS(5, 10),
       bestTime: 'May – Oct',
-      priceLabel: 'Takreeban Hotels from Rs 4,500 / night',
+      priceLabel: 'Approx. Hotels from Rs 4,500 / night',
       image: '/naran.jpg',
     },
   },
@@ -203,7 +203,7 @@ const FALLBACK_EXTRAS: CardExtras = {
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class Home implements OnInit {
+export class Home implements OnInit, OnDestroy {
   private destinationApi = inject(DestinationApi);
   private homeApi = inject(HomeApi);
   private roadApi = inject(RoadApi);
@@ -219,6 +219,46 @@ export class Home implements OnInit {
 
   logout() {
     this.auth.logout();
+  }
+
+  // Hero gallery: Hazara ki 11 jagahon ki tasveerein khud badalti
+  // rehti hain (counter ke saath), teeron se haath se bhi badal sakte
+  // hain. Reduced-motion par auto-change band rehta hai.
+  heroSlides = [
+    { image: '/hero-1280.webp', name: 'Naran, Kaghan Valley', line: 'A town on the banks of the Kunhar River — the gateway to Saif-ul-Malook.' },
+    { image: '/saif.jpg', name: 'Saif-ul-Malook', line: 'A blue lake on the jeep track from Naran, among snow-covered mountains.' },
+    { image: '/shogran.jpg', name: 'Shogran', line: 'Pine forests and the green meadows of Siri Paye.' },
+    { image: '/nathia.jpg', name: 'Nathia Gali', line: 'The cool air of the Galiyat, the pipeline walk and drifting clouds.' },
+    { image: '/babusar.jpg', name: 'Babusar Top', line: 'The highest pass in the Kaghan Valley, at 4,173 metres.' },
+    { image: '/kaghan.jpg', name: 'Kaghan', line: 'An old town following the course of the Kunhar River.' },
+    { image: '/ayubia.jpg', name: 'Ayubia', line: 'A chairlift, forest trails and an easy outing for families.' },
+    { image: '/thandiani.jpg', name: 'Thandiani', line: 'A cool hill near Abbottabad, an hour from the city.' },
+    { image: '/manoor.jpg', name: 'Manoor Valley', line: 'A quiet valley hidden behind Balakot.' },
+    { image: '/dudipatsar.jpg', name: 'Dudipatsar Lake', line: 'A lake among white peaks, reached by a two-day trek.' },
+    { image: '/ansoo.jpg', name: 'Ansoo Lake', line: 'A teardrop-shaped lake in the shadow of Malika Parbat.' },
+  ];
+  heroIndex = signal(0);
+  private heroTimer: ReturnType<typeof setInterval> | null = null;
+
+  private startHeroTimer() {
+    this.stopHeroTimer();
+    if (typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.heroTimer = setInterval(() => {
+      this.heroIndex.update((i) => (i + 1) % this.heroSlides.length);
+    }, 4000);
+  }
+  private stopHeroTimer() {
+    if (this.heroTimer) clearInterval(this.heroTimer);
+    this.heroTimer = null;
+  }
+  heroStep(step: number) {
+    const n = this.heroSlides.length;
+    this.heroIndex.update((i) => (i + step + n) % n);
+    this.startHeroTimer();
+  }
+  ngOnDestroy() {
+    this.stopHeroTimer();
   }
 
   destinations = signal<Destination[]>([]);
@@ -381,8 +421,8 @@ export class Home implements OnInit {
           text:
             segment.current_status === 'unknown'
               ? segment.stale
-                ? 'Verified khabar purani hai'
-                : 'Verified report nahi aayi'
+                ? 'Verified report is outdated'
+                : 'No verified report yet'
               : ROAD_STATUS_LABELS[segment.current_status],
         });
       }
@@ -405,7 +445,7 @@ export class Home implements OnInit {
     if (segment.current_status !== 'unknown') {
       parts.push(verifiedAgo(segment.last_verified_at));
     } else if (segment.stale) {
-      parts.push('khabar purani hai');
+      parts.push('report outdated');
     }
     return parts.join(' · ');
   }
@@ -416,7 +456,7 @@ export class Home implements OnInit {
       .map((s) => s.last_verified_at)
       .filter((t): t is string => !!t)
       .sort();
-    if (times.length === 0) return 'Abhi tak koi verified report nahi';
+    if (times.length === 0) return 'No verified report yet';
     return verifiedAgo(times[times.length - 1]);
   });
 
@@ -456,6 +496,7 @@ export class Home implements OnInit {
   }
 
   ngOnInit() {
+    this.startHeroTimer();
     this.community.ensureFavouritesLoaded();
     this.buildPlan(false);
     this.loadAll();
@@ -474,7 +515,7 @@ export class Home implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Destinations load nahi hue. Thodi der baad dobara koshish karein.');
+        this.errorMessage.set('Destinations could not be loaded. Please try again shortly.');
         this.loading.set(false);
       },
     });
@@ -632,7 +673,7 @@ export class Home implements OnInit {
         error: () => {
           this.quickPlanning.set(false);
           this.quickPlanError.set(
-            'Plan abhi nahi ban saka. Planner page par dobara koshish karein.',
+            'Your plan could not be built yet. Please try again on the planner page.',
           );
         },
       });

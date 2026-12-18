@@ -2,14 +2,14 @@
   <div class="eyebrow">Community reporting</div>
   <h3>Report a road</h3>
   <p class="hint">
-    Jo halat aap ne khud dekhi hai woh batayein. Report pehle moderator
-    verify karega, phir sab ko nazar aayegi.
+    Tell us about the conditions you saw yourself. A moderator verifies
+    every report before it becomes visible to everyone.
   </p>
 
   <label>
-    Road ka hissa
+    Road section
     <select formControlName="segment_id">
-      <option value="" disabled>— Hissa chunein —</option>
+      <option value="" disabled>— Choose a section —</option>
       @for (route of routes(); track route.id) {
         <optgroup [label]="route.name">
           @for (segment of route.segments; track segment.id) {
@@ -22,19 +22,19 @@
     </select>
   </label>
   @if (form.controls.segment_id.touched && form.controls.segment_id.invalid) {
-    <small class="field-error">Pehle road ka hissa chunein.</small>
+    <small class="field-error">Please choose a road section first.</small>
   }
 
   <label>
-    Aap ka naam
-    <input type="text" formControlName="reporter_name" autocomplete="name" placeholder="Masalan Ali Raza">
+    Your name
+    <input type="text" formControlName="reporter_name" autocomplete="name" placeholder="For example, Ali Raza">
   </label>
   @if (form.controls.reporter_name.touched && form.controls.reporter_name.invalid) {
-    <small class="field-error">Naam likhein (2 se 50 haroof).</small>
+    <small class="field-error">Enter your name (2 to 50 characters).</small>
   }
 
   <fieldset class="status-pick">
-    <legend>Rasta kaisa hai?</legend>
+    <legend>What is the road like?</legend>
     <div class="pills">
       <label class="pill open">
         <input type="radio" formControlName="status" value="open"> Open
@@ -53,36 +53,36 @@
 
   @if (needsClosureReason()) {
     <label>
-      Wajah kya hai?
+      What is the reason?
       <select formControlName="closure_reason">
-        <option value="">— Wajah chunein (ikhtiyari) —</option>
-        <option value="snowfall">Snowfall / baraf</option>
+        <option value="">— Choose a reason (optional) —</option>
+        <option value="snowfall">Snowfall</option>
         <option value="landslide">Landslide</option>
-        <option value="flooding">Flooding / paani</option>
-        <option value="maintenance">Maintenance ka kaam</option>
-        <option value="other">Koi aur wajah</option>
+        <option value="flooding">Flooding</option>
+        <option value="maintenance">Maintenance work</option>
+        <option value="other">Another reason</option>
       </select>
     </label>
   }
 
   <label>
-    Road ki halat (ikhtiyari)
+    Road condition (optional)
     <select formControlName="condition">
-      <option value="">— Na batayein —</option>
-      <option value="good">Achi halat mein hai</option>
-      <option value="damaged">Tooti hui / damaged</option>
-      <option value="under_construction">Kaam chal raha hai</option>
+      <option value="">— Not specified —</option>
+      <option value="good">In good condition</option>
+      <option value="damaged">Damaged</option>
+      <option value="under_construction">Work in progress</option>
     </select>
   </label>
 
   <label>
-    Note (ikhtiyari)
+    Note (optional)
     <textarea formControlName="note" rows="3" maxlength="300"
-      placeholder="Masalan: Lulusar ke paas baraf hai, sirf jeep ja rahi hai"></textarea>
+      placeholder="For example: snow near Lulusar, only jeeps are getting through"></textarea>
   </label>
 
   <button class="btn teal" type="submit" [disabled]="submitting()">
-    {{ submitting() ? 'Bhej rahe hain…' : 'Send report' }}
+    {{ submitting() ? 'Sending…' : 'Send report' }}
   </button>
 
   @if (message()) {

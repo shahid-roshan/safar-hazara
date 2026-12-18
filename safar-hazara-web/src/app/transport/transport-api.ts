@@ -37,7 +37,7 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
 export type FareType = 'per_vehicle' | 'per_person';
 
 export const FARE_TYPE_LABELS: Record<FareType, string> = {
-  per_vehicle: 'poori gaari',
+  per_vehicle: 'whole vehicle',
   per_person: 'per person',
 };
 
@@ -388,7 +388,7 @@ export function fareLabel(fare: {
 }): string {
   const type = fare.fare_type ? ` · ${FARE_TYPE_LABELS[fare.fare_type]}` : '';
   if (fare.fare_min === null && fare.fare_max === null) {
-    return 'Kiraya driver se tay karein';
+    return 'Agree the fare with the driver';
   }
   const fmt = (n: number) => n.toLocaleString('en-PK');
   if (fare.fare_min !== null && fare.fare_max !== null && fare.fare_max > fare.fare_min) {

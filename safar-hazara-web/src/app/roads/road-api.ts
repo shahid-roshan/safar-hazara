@@ -166,16 +166,16 @@ export const CLOSURE_LABELS: Record<ClosureReason, string> = {
 
 // "2 ghante pehle" jaisi insani zuban; purani khabar par saaf pata chale.
 export function verifiedAgo(iso: string | null): string {
-  if (!iso) return 'Abhi tak koi verified report nahi';
+  if (!iso) return 'No verified report yet';
   const verifiedAt = new Date(iso).getTime();
-  if (!Number.isFinite(verifiedAt)) return 'Abhi tak koi verified report nahi';
+  if (!Number.isFinite(verifiedAt)) return 'No verified report yet';
   const minutes = Math.max(0, Math.round((Date.now() - verifiedAt) / 60000));
-  if (minutes < 2) return 'Abhi abhi verify hua';
-  if (minutes < 60) return `${minutes} minute pehle verify hua`;
+  if (minutes < 2) return 'Verified just now';
+  if (minutes < 60) return `Verified ${minutes} minute${minutes === 1 ? '' : 's'} ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} ${hours === 1 ? 'ghanta' : 'ghante'} pehle verify hua`;
+  if (hours < 48) return `Verified ${hours} hour${hours === 1 ? '' : 's'} ago`;
   const days = Math.round(hours / 24);
-  return `${days} ${days === 1 ? 'din' : 'din'} pehle verify hua — khabar purani hai`;
+  return `Verified ${days} day${days === 1 ? '' : 's'} ago — report is out of date`;
 }
 
 export function travelTime(minutes: number | null): string {

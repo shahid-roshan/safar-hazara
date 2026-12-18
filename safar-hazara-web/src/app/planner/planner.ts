@@ -30,9 +30,9 @@ export function formatTravelMinutes(minutes: number | null): string {
   if (!minutes || minutes < 0) return '';
   const hours = Math.floor(minutes / 60);
   const mins = Math.round(minutes % 60);
-  if (!hours) return `${mins} minute`;
-  const hourText = `${hours} ${hours === 1 ? 'ghanta' : 'ghante'}`;
-  return mins ? `${hourText} ${mins} minute` : hourText;
+  if (!hours) return `${mins} minute${mins === 1 ? '' : 's'}`;
+  const hourText = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return mins ? `${hourText} ${mins} minute${mins === 1 ? '' : 's'}` : hourText;
 }
 
 @Component({
@@ -117,7 +117,7 @@ export class Planner implements OnInit {
         },
         error: () => {
           this.planning.set(false);
-          this.errorMessage.set('Ye share link nahi mila. Ho sakta hai link band kar diya gaya ho.');
+          this.errorMessage.set('This share link was not found. The link may have been turned off.');
         },
       });
       return;
@@ -138,7 +138,7 @@ export class Planner implements OnInit {
         },
         error: () => {
           this.planning.set(false);
-          this.errorMessage.set('Save kiya hua trip load nahi hua.');
+          this.errorMessage.set('The saved trip could not be loaded.');
         },
       });
       return;
@@ -206,7 +206,7 @@ export class Planner implements OnInit {
       error: (e) => {
         this.planning.set(false);
         this.errorMessage.set(
-          apiErrorMessage(e, 'Plan nahi ban saka. Thodi der baad dobara koshish karein.'),
+          apiErrorMessage(e, 'The plan could not be built. Please try again in a little while.'),
         );
       },
     });
@@ -227,11 +227,11 @@ export class Planner implements OnInit {
       next: (trip) => {
         this.saving.set(false);
         this.savedTripId.set(trip.id);
-        this.saveMessage.set('Plan save ho gaya hai. Account page par "Mere trip plans" mein milega.');
+        this.saveMessage.set('Plan saved. You will find it under "My trip plans" on your account page.');
       },
       error: (e) => {
         this.saving.set(false);
-        this.saveMessage.set(apiErrorMessage(e, 'Plan save nahi hua.'));
+        this.saveMessage.set(apiErrorMessage(e, 'The plan could not be saved.'));
       },
     });
   }
@@ -244,11 +244,11 @@ export class Planner implements OnInit {
       next: (res) => {
         this.saving.set(false);
         this.shareToken.set(res.share_token);
-        this.saveMessage.set('Share link tayyar hai — jo bhi kholega, yehi plan dekhega.');
+        this.saveMessage.set('Your share link is ready — anyone who opens it will see this plan.');
       },
       error: () => {
         this.saving.set(false);
-        this.saveMessage.set('Share link nahi ban saka.');
+        this.saveMessage.set('The share link could not be created.');
       },
     });
   }
@@ -257,12 +257,12 @@ export class Planner implements OnInit {
     const url = this.shareUrl();
     if (!url) return;
     if (!navigator.clipboard) {
-      this.saveMessage.set('Link upar se haath se copy kar lein.');
+      this.saveMessage.set('Please copy the link above manually.');
       return;
     }
     navigator.clipboard.writeText(url).then(
-      () => this.saveMessage.set('Link copy ho gaya hai.'),
-      () => this.saveMessage.set('Link copy nahi hua — upar se haath se copy kar lein.'),
+      () => this.saveMessage.set('Link copied.'),
+      () => this.saveMessage.set('The link could not be copied — please copy it above manually.'),
     );
   }
 

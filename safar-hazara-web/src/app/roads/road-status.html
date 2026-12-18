@@ -3,7 +3,7 @@
     <span class="mark">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
     </span>
-    Safar Hazara <small>سفر ہزارہ</small>
+    Safar&nbsp;<small>Hazara</small>
   </a>
   <nav>
     <a routerLink="/" fragment="destinations">Destinations</a>
@@ -27,11 +27,11 @@
 <section class="page-head">
   <div class="wrap">
     <div class="eyebrow">Before you leave</div>
-    <h1>Road conditions,<br><em>hissa ba hissa</em></h1>
+    <h1>Road conditions,<br><em>section by section</em></h1>
     <p>
-      Har raste ka har hissa alag check hota hai. Status sirf us report se
-      banta hai jo moderator ne verify ki ho aur 48 ghante se purani na ho —
-      warna hum saaf kehte hain ke verified khabar nahi hai.
+      Every section of every route is checked separately. A status is shown
+      only from a moderator-verified report no older than 48 hours —
+      otherwise we say clearly that there is no verified report.
     </p>
     @if (!loading() && !errorMessage()) {
       <div class="summary">
@@ -47,9 +47,9 @@
 <div class="wrap layout">
   <main>
     @if (loading()) {
-      <p class="state-note">Road status load ho raha hai…</p>
+      <p class="state-note">Loading road status…</p>
     } @else if (errorMessage()) {
-      <p class="state-note">{{ errorMessage() }} <button type="button" class="retry" (click)="load()">Dobara koshish</button></p>
+      <p class="state-note">{{ errorMessage() }} <button type="button" class="retry" (click)="load()">Try again</button></p>
     }
 
     @for (route of routes(); track route.id) {
@@ -89,9 +89,9 @@
                 @if (segment.current_status === 'unknown') {
                   <p class="seg-note unknown-note">
                     @if (segment.stale) {
-                      <app-icon name="warning" /> Aakhri verified khabar purani ho chuki hai — safar se pehle dobara check karein.
+                      <app-icon name="warning" /> The last verified report is out of date — check again before you travel.
                     } @else {
-                      Abhi tak koi verified report nahi aayi. Aap wahan hain to report karke dusron ki madad karein.
+                      No verified report yet. If you are there, send a report and help other travellers.
                     }
                   </p>
                 } @else {
@@ -106,11 +106,11 @@
                 }
                 <div class="seg-actions">
                   <button type="button" class="btn small outline" (click)="reportSegment(segment)">
-                    Is hisse ki report karein
+                    Report this section
                   </button>
                   @if (segment.to_destination_slug) {
                     <a class="seg-link" [routerLink]="['/destinations', segment.to_destination_slug]">
-                      {{ segment.to_place }} ka page →
+                      {{ segment.to_place }} page →
                     </a>
                   }
                 </div>
@@ -121,29 +121,29 @@
       </article>
     } @empty {
       @if (!loading() && !errorMessage()) {
-        <p class="state-note">Abhi koi route publish nahi hua.</p>
+        <p class="state-note">No routes have been published yet.</p>
       }
     }
 
     @if (advisories().length) {
       <div class="road-advisories">
-        <h2><app-icon name="warning" /> Road aur mosam advisories</h2>
+        <h2><app-icon name="warning" /> Road and weather advisories</h2>
         <div class="adv-stack">
           @for (advisory of advisories(); track advisory.id) {
             <app-advisory-card [advisory]="advisory" />
           }
         </div>
-        <p class="adv-more"><a routerLink="/advisories">Saari advisories dekhein →</a></p>
+        <p class="adv-more"><a routerLink="/advisories">View all advisories →</a></p>
       </div>
     }
 
     <div class="how">
-      <h2>Verification kaise hoti hai?</h2>
+      <h2>How verification works</h2>
       <div class="steps">
-        <div class="step"><b>1</b><h4>Report bhejein</h4><p>Tourist ya local jo halat dekhe, woh batata hai.</p></div>
-        <div class="step"><b>2</b><h4>Moderator check</h4><p>Report pending rehti hai; moderator jaanch karke approve ya reject karta hai.</p></div>
-        <div class="step"><b>3</b><h4>Publish</h4><p>Approve hote hi status sab ko nazar aata hai, 48 ghante tak taaza.</p></div>
-        <div class="step"><b>4</b><h4>Purani khabar</h4><p>48 ghante baad status unknown ho jata hai — purani khabar par bharosa nahi.</p></div>
+        <div class="step"><b>1</b><h4>Send a report</h4><p>A tourist or local reports the conditions they saw.</p></div>
+        <div class="step"><b>2</b><h4>Moderator check</h4><p>The report stays pending while a moderator reviews and approves or rejects it.</p></div>
+        <div class="step"><b>3</b><h4>Publish</h4><p>Once approved, the status is visible to everyone and stays fresh for 48 hours.</p></div>
+        <div class="step"><b>4</b><h4>Out-of-date reports</h4><p>After 48 hours the status returns to unknown — never rely on an old report.</p></div>
       </div>
     </div>
   </main>
@@ -157,11 +157,11 @@
       />
     }
     <div class="emergency-card">
-      <h4><app-icon name="phone" /> Safar mein madad</h4>
+      <h4><app-icon name="phone" /> Help on the road</h4>
       <a href="tel:1422"><b>1422</b><span>KP Tourist Helpline</span></a>
       <a href="tel:130"><b>130</b><span>Motorway Police</span></a>
       <a href="tel:1122"><b>1122</b><span>Rescue</span></a>
-      <a class="emg-all" routerLink="/emergency">Poori emergency directory →</a>
+      <a class="emg-all" routerLink="/emergency">Full emergency directory →</a>
     </div>
   </aside>
 </div>
@@ -172,7 +172,7 @@
       <span class="mark">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
       </span>
-      Safar Hazara <small>سفر ہزارہ</small>
+      Safar&nbsp;<small>Hazara</small>
     </a>
     <p>Explore, plan, travel safely — Hazara Division, Khyber Pakhtunkhwa.</p>
     <a class="back" routerLink="/">← Back to home</a>

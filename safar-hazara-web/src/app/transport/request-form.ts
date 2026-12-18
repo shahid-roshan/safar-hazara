@@ -112,11 +112,11 @@ export class TransportRequestForm implements OnInit {
     }
     const v = this.form.getRawValue();
     if (v.travel_date < this.today) {
-      this.errorMessage.set('Safar ki tareekh aaj se pehle nahi ho sakti.');
+      this.errorMessage.set('The travel date cannot be before today.');
       return;
     }
     if (v.from_place.trim().toLowerCase() === v.to_place.trim().toLowerCase()) {
-      this.errorMessage.set('Kahan se aur kahan tak ek hi jagah nahi ho sakti.');
+      this.errorMessage.set('The starting place and destination cannot be the same.');
       return;
     }
     this.sending.set(true);
@@ -142,7 +142,7 @@ export class TransportRequestForm implements OnInit {
         error: (e) => {
           this.sending.set(false);
           this.errorMessage.set(
-            apiErrorMessage(e, 'Request nahi gayi. Dobara koshish karein.'),
+            apiErrorMessage(e, 'The request was not sent. Please try again.'),
           );
         },
       });

@@ -8,9 +8,9 @@ describe('formatTravelMinutes', () => {
   });
 
   it('formats minutes, whole hours and mixed durations', () => {
-    expect(formatTravelMinutes(45)).toBe('45 minute');
-    expect(formatTravelMinutes(60)).toBe('1 ghanta');
-    expect(formatTravelMinutes(120)).toBe('2 ghante');
-    expect(formatTravelMinutes(150)).toBe('2 ghante 30 minute');
+    expect(formatTravelMinutes(45)).toBe('45 minutes');
+    expect(formatTravelMinutes(60)).toBe('1 hour');
+    expect(formatTravelMinutes(120)).toBe('2 hours');
+    expect(formatTravelMinutes(150)).toBe('2 hours 30 minutes');
   });
 });

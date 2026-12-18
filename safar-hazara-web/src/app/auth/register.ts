@@ -53,11 +53,11 @@ export class Register {
       error: (err) => {
         this.busy.set(false);
         if (err?.status === 409) {
-          this.errorMessage.set('Is email par account pehle se maujood hai. Login karein.');
+          this.errorMessage.set('An account with this email already exists. Please log in.');
         } else if (err?.status === 429) {
-          this.errorMessage.set('Bohat zyada koshishen ho gayi hain. Thodi dair baad dobara koshish karein.');
+          this.errorMessage.set('Too many attempts. Please wait a moment and try again.');
         } else {
-          this.errorMessage.set('Account nahi ban saka. Maloomat check karke dobara koshish karein.');
+          this.errorMessage.set('We could not create your account. Check your details and try again.');
         }
       },
     });

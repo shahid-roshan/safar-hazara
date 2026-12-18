@@ -77,7 +77,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       },
       error: () => {
         this.errorMessage.set(
-          'Map ka data abhi load nahi hua. Thodi dair baad dobara koshish karein.',
+          'Map data could not be loaded right now. Please try again in a little while.',
         );
         this.loading.set(false);
       },
@@ -119,7 +119,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   statusLabel(status: string): string {
     return (
-      ROAD_STATUS_LABELS[status as CurrentRoadStatus] ?? 'Verified khabar nahi'
+      ROAD_STATUS_LABELS[status as CurrentRoadStatus] ?? 'No verified report'
     );
   }
 
@@ -184,7 +184,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
              ${place.image_url ? `<img src="${escapeHtml(place.image_url)}" alt="">` : ''}
              <b>${escapeHtml(place.name)}</b>
              <span>${escapeHtml(CATEGORY_LABELS[place.category] ?? place.category)} · ${place.rating_count ? iconSvg('star', true) + ' ' : ''}${ratingLabel(place.rating_average, place.rating_count)}</span>
-             <a href="/destinations/${encodeURIComponent(place.slug)}">Jagah dekhein →</a>
+             <a href="/destinations/${encodeURIComponent(place.slug)}">View place →</a>
            </div>`,
         );
         marker.addTo(group);
@@ -233,9 +233,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       <b>${escapeHtml(segment.from_place)} → ${escapeHtml(segment.to_place)}</b>
       <span>${escapeHtml(segment.route_name)}</span>
       <span class="map-status" style="color:${this.statusColor(segment.current_status)}">
-        <span class="status-dot" style="background:${this.statusColor(segment.current_status)}"></span>${this.statusLabel(segment.current_status)}${segment.stale ? ' (khabar purani hai)' : ''}
+        <span class="status-dot" style="background:${this.statusColor(segment.current_status)}"></span>${this.statusLabel(segment.current_status)}${segment.stale ? ' (report is out of date)' : ''}
       </span>
-      <a href="/road-status">Road status tafseel →</a>
+      <a href="/road-status">Road status details →</a>
     </div>`;
   }
 
@@ -244,16 +244,16 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       <b>${escapeHtml(hotel.name)}</b>
       <span>${escapeHtml(hotel.destination_name ?? 'Hazara')} · Rs ${hotel.price_min.toLocaleString('en-US')} – ${hotel.price_max.toLocaleString('en-US')} / night (indicative)</span>
       <span>${hotel.rating_count ? iconSvg('star', true) + ' ' : ''}${ratingLabel(hotel.rating_average, hotel.rating_count)}</span>
-      ${hotel.approximate ? '<span>Pin jagah ke markaz par hai, hotel ki asal jagah nahi.</span>' : ''}
-      <a href="/hotels/${hotel.id}">Hotel dekhein →</a>
+      ${hotel.approximate ? '<span>The pin is at the centre of the place, not the hotel’s exact location.</span>' : ''}
+      <a href="/hotels/${hotel.id}">View hotel →</a>
     </div>`;
   }
 
   private emergencyPopup(contact: MapEmergency): string {
     return `<div class="map-pop">
       <b>${escapeHtml(contact.name)}</b>
-      <span>${escapeHtml(contact.scope_label)}${contact.approximate ? ' · pin jagah ke markaz par hai' : ''}</span>
-      <a href="tel:${escapeHtml(contact.phone.replace(/[^+0-9]/g, ''))}">${iconSvg('phone')} ${escapeHtml(contact.phone)} par call karein</a>
+      <span>${escapeHtml(contact.scope_label)}${contact.approximate ? ' · pin at the centre of the place' : ''}</span>
+      <a href="tel:${escapeHtml(contact.phone.replace(/[^+0-9]/g, ''))}">${iconSvg('phone')} ${escapeHtml(contact.phone)} — call now</a>
     </div>`;
   }
 }

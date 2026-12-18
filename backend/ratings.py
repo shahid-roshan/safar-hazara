@@ -19,7 +19,7 @@ def rating_summary(db: Session, *, destination_id=None, hotel_id=None) -> dict:
     "abhi koi review nahi" likhta hai, farzi number nahi dikhata.
     """
     if (destination_id is None) == (hotel_id is None):
-        raise ValueError("rating_summary ko destination ya hotel, ek chahiye")
+        raise ValueError("rating_summary needs exactly one of destination or hotel")
     query = select(func.avg(Review.rating), func.count()).where(
         Review.status == "approved"
     )

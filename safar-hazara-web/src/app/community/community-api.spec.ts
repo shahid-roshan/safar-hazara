@@ -12,8 +12,8 @@ describe('ratingLabel', () => {
   it('shows the real average only when reviews exist', () => {
     expect(ratingLabel(4.5, 12)).toBe('4.50 (12 reviews)');
     expect(ratingLabel(5, 1)).toBe('5.00 (1 review)');
-    expect(ratingLabel(null, 0)).toBe('Abhi koi review nahi');
-    expect(ratingLabel(undefined, undefined)).toBe('Abhi koi review nahi');
+    expect(ratingLabel(null, 0)).toBe('No reviews yet');
+    expect(ratingLabel(undefined, undefined)).toBe('No reviews yet');
   });
 });
 

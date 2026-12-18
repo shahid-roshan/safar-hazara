@@ -45,7 +45,7 @@ export class OperatorDetail implements OnInit {
   load(id: number) {
     if (!Number.isInteger(id) || id <= 0) {
       this.loading.set(false);
-      this.errorMessage.set('Ye operator nahi mila. Shayad profile hat gaya hai.');
+      this.errorMessage.set('This operator was not found. The profile may have been removed.');
       return;
     }
     this.loading.set(true);
@@ -60,8 +60,8 @@ export class OperatorDetail implements OnInit {
         this.loading.set(false);
         this.errorMessage.set(
           e?.status === 404
-            ? 'Ye operator nahi mila. Shayad profile hat gaya hai.'
-            : 'Operator load nahi hua. Server se rabta nahi ho raha.',
+            ? 'This operator was not found. The profile may have been removed.'
+            : 'The operator could not be loaded. The server could not be reached.',
         );
       },
     });
@@ -97,7 +97,7 @@ export class OperatorDetail implements OnInit {
   whatsappFor(operator: TransportOperatorDetail): string {
     return whatsappLink(
       operator.whatsapp!,
-      `Assalam o alaikum, Safar Hazara se rabta kar raha hun. ${operator.base_place} se gaari chahiye thi.`,
+      `Hello, I am contacting you through Safar Hazara. I need a vehicle from ${operator.base_place}.`,
     );
   }
 

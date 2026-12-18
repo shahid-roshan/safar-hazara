@@ -88,7 +88,7 @@ export class RoadReportForm implements OnInit {
         this.submitting.set(false);
         this.isError.set(false);
         this.message.set(
-          'Shukriya! ' + res.message + ' Aap ki khabar dusre musafiron ki hifazat karegi.',
+          'Thank you! ' + res.message + ' Your report will help keep other travellers safe.',
         );
         this.form.controls.note.reset('');
         this.submitted.emit();
@@ -97,7 +97,7 @@ export class RoadReportForm implements OnInit {
         this.submitting.set(false);
         this.isError.set(true);
         this.message.set(
-          apiErrorMessage(err, 'Report nahi bheji ja saki. Thodi der baad dobara koshish karein.'),
+          apiErrorMessage(err, 'The report could not be sent. Please try again in a little while.'),
         );
       },
     });

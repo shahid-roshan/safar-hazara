@@ -147,8 +147,8 @@ export class DestinationDetail implements OnInit, OnDestroy {
         this.destination.set(null);
         this.errorMessage.set(
           e?.status === 404
-            ? 'Yeh jagah nahi mili.'
-            : 'Jagah load nahi hui. Server se rabta nahi ho raha.',
+            ? 'This place was not found.'
+            : 'The place could not be loaded. The server could not be reached.',
         );
       },
     });
@@ -187,12 +187,12 @@ export class DestinationDetail implements OnInit, OnDestroy {
         .subscribe({
           next: (res) => {
             this.form.patchValue({ note: '' });
-            this.formMessage.set('Shukriya! ' + res.message);
+            this.formMessage.set('Thank you! ' + res.message);
             this.submitting.set(false);
           },
           error: (err) => {
             this.formMessage.set(
-              apiErrorMessage(err, 'Report nahi bheji ja saki. Dobara koshish karein.'),
+              apiErrorMessage(err, 'The report could not be sent. Please try again.'),
             );
             this.submitting.set(false);
           },
@@ -210,13 +210,13 @@ export class DestinationDetail implements OnInit, OnDestroy {
         next: () => {
           this.form.patchValue({ note: '' });
           this.formMessage.set(
-            'Shukriya! Report mil gayi hai — moderator verification ke baad publish hogi.',
+            'Thank you! Your report has been received — it will be published after moderator verification.',
           );
           this.submitting.set(false);
           this.loadReports(slug);
         },
         error: () => {
-          this.formMessage.set('Report nahi bheji ja saki. Dobara koshish karein.');
+          this.formMessage.set('The report could not be sent. Please try again.');
           this.submitting.set(false);
         },
       });

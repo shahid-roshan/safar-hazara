@@ -18,7 +18,7 @@ import { apiErrorMessage } from '../shared/error-message';
       <div class="reviews-head">
         <div>
           <div class="eyebrow">Reviews</div>
-          <h2>Musafiron ki raaye</h2>
+          <h2>What travellers say</h2>
         </div>
         <div class="reviews-score">
           @if (data()?.rating_count) {
@@ -26,13 +26,13 @@ import { apiErrorMessage } from '../shared/error-message';
             <span>{{ data()!.rating_count }} approved review{{ data()!.rating_count === 1 ? '' : 's' }}</span>
           } @else {
             <b>—</b>
-            <span>Abhi koi review nahi</span>
+            <span>No reviews yet</span>
           }
         </div>
       </div>
 
       @if (loading()) {
-        <p class="reviews-note">Reviews load ho rahe hain…</p>
+        <p class="reviews-note">Loading reviews…</p>
       } @else if (errorMessage()) {
         <p class="reviews-note">{{ errorMessage() }}</p>
       } @else {
@@ -50,35 +50,35 @@ import { apiErrorMessage } from '../shared/error-message';
           </article>
         } @empty {
           <p class="reviews-note">
-            Is jagah ka pehla review aap likhein — asal tajurba dusre
-            musafiron ke bohat kaam aata hai.
+            Be the first to review this place — a real experience helps
+            other travellers a great deal.
           </p>
         }
       }
 
       @if (data()?.my_review; as mine) {
         <div class="my-review">
-          <b>Aap ka review:</b>
+          <b>Your review:</b>
           <span class="review-stars">@for (filled of stars(mine.rating); track $index) {<app-icon name="star" [filled]="filled" />}</span>
           @switch (mine.status) {
             @case ('pending') {
-              <span class="pill pending">Moderator ki nazar mein hai</span>
+              <span class="pill pending">With the moderator</span>
             }
             @case ('approved') {
-              <span class="pill open">Publish ho chuka hai</span>
+              <span class="pill open">Published</span>
             }
             @case ('rejected') {
-              <span class="pill closed">Publish nahi hua</span>
+              <span class="pill closed">Not published</span>
             }
           }
           @if (mine.status === 'rejected' && mine.rejection_reason) {
-            <p class="reviews-note">Wajah: {{ mine.rejection_reason }}</p>
+            <p class="reviews-note">Reason: {{ mine.rejection_reason }}</p>
           }
           <p>{{ mine.body }}</p>
           <div class="review-actions">
-            <button type="button" (click)="startEdit(mine)">Review badlein</button>
+            <button type="button" (click)="startEdit(mine)">Edit review</button>
             <button type="button" class="danger" (click)="removeMine(mine)">
-              Review hatayein
+              Remove review
             </button>
           </div>
         </div>
@@ -87,14 +87,14 @@ import { apiErrorMessage } from '../shared/error-message';
       @if (currentUser()) {
         @if (!data()?.my_review || editing()) {
           <form class="review-form" (submit)="submit(); $event.preventDefault()">
-            <h3>{{ editing() ? 'Apna review badlein' : 'Apna review likhein' }}</h3>
+            <h3>{{ editing() ? 'Edit your review' : 'Write your review' }}</h3>
             <div class="star-row" role="radiogroup" aria-label="Rating">
               @for (value of [1, 2, 3, 4, 5]; track value) {
                 <button
                   type="button"
                   class="star"
                   [class.on]="rating() >= value"
-                  [attr.aria-label]="value + ' sitaare'"
+                  [attr.aria-label]="value + ' stars'"
                   [attr.aria-pressed]="rating() >= value"
                   (click)="rating.set(value)"
                 >
@@ -106,8 +106,8 @@ import { apiErrorMessage } from '../shared/error-message';
             <input
               type="text"
               maxlength="120"
-              aria-label="Review ka unwaan (ikhtiyari)"
-              placeholder="Unwaan (ikhtiyari) — masalan: Barf mein Naran"
+              aria-label="Review title (optional)"
+              placeholder="Title (optional) — for example: Naran in the snow"
               [value]="title()"
               (input)="title.set($any($event.target).value)"
             />
@@ -116,8 +116,8 @@ import { apiErrorMessage } from '../shared/error-message';
               minlength="10"
               maxlength="2000"
               required
-              aria-label="Apna review"
-              placeholder="Apna asal tajurba likhein — road, mosam, hotel, khana, jo dekha wohi…"
+              aria-label="Your review"
+              placeholder="Write about your real experience — the road, weather, hotel, food, what you actually saw…"
               [value]="body()"
               (input)="body.set($any($event.target).value)"
             ></textarea>
@@ -128,19 +128,19 @@ import { apiErrorMessage } from '../shared/error-message';
               <p class="form-ok">{{ formMessage() }}</p>
             }
             <button class="btn teal" type="submit" [disabled]="saving()">
-              {{ saving() ? 'Bhej raha hai…' : 'Review bhejein' }}
+              {{ saving() ? 'Sending…' : 'Send review' }}
             </button>
             <p class="reviews-note">
-              Review pehle moderator check karta hai, phir publish hota hai.
-              Farzi ya na-munasib review publish nahi hota.
+              A moderator checks every review before it is published.
+              Fake or inappropriate reviews are not published.
             </p>
           </form>
         }
       } @else {
         <p class="reviews-note">
-          Review likhne ke liye <a routerLink="/login">login karein</a> ya
-          <a routerLink="/register">account banayein</a> — taake har raaye
-          ke peeche asal musafir ho.
+          To write a review, <a routerLink="/login">log in</a> or
+          <a routerLink="/register">create an account</a> — so that every
+          opinion comes from a real traveller.
         </p>
       }
     </section>
@@ -196,7 +196,7 @@ export class Reviews implements OnInit, OnChanges {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Reviews abhi load nahi hue.');
+        this.errorMessage.set('Reviews could not be loaded right now.');
         this.loading.set(false);
       },
     });
@@ -218,7 +218,7 @@ export class Reviews implements OnInit, OnChanges {
   submit() {
     if (this.saving()) return;
     if (this.body().trim().length < 10) {
-      this.formError.set('Review kam se kam 10 huroof ka likhein.');
+      this.formError.set('Please write a review of at least 10 characters.');
       return;
     }
     this.saving.set(true);
@@ -241,22 +241,22 @@ export class Reviews implements OnInit, OnChanges {
         this.saving.set(false);
         this.editing.set(false);
         this.formMessage.set(
-          'Shukriya! Aap ka review moderator ke paas chala gaya hai — approve hote hi yahan nazar aayega.',
+          'Thank you! Your review has gone to the moderator — it will appear here once approved.',
         );
         this.load();
       },
       error: (e) => {
         this.saving.set(false);
-        this.formError.set(apiErrorMessage(e, 'Review save nahi hua. Dobara koshish karein.'));
+        this.formError.set(apiErrorMessage(e, 'The review could not be saved. Please try again.'));
       },
     });
   }
 
   removeMine(review: Review) {
-    if (!confirm('Apna review hata dein?')) return;
+    if (!confirm('Remove your review?')) return;
     this.community.deleteReview(review.id).subscribe({
       next: () => this.load(),
-      error: () => this.formError.set('Review nahi hata. Dobara koshish karein.'),
+      error: () => this.formError.set('The review could not be removed. Please try again.'),
     });
   }
 }

@@ -18,19 +18,19 @@ export type TravelType =
 export type StayLevel = 'economy' | 'standard' | 'premium';
 
 export const VEHICLE_OPTIONS: { value: TripVehicle; label: string }[] = [
-  { value: 'own_car', label: 'Apni car' },
-  { value: 'own_jeep', label: 'Apni jeep / 4x4' },
-  { value: 'rented_jeep', label: 'Rented jeep (driver samet)' },
+  { value: 'own_car', label: 'Own car' },
+  { value: 'own_jeep', label: 'Own jeep / 4x4' },
+  { value: 'rented_jeep', label: 'Rented jeep (with driver)' },
   { value: 'public', label: 'Public transport' },
 ];
 
 export const TRAVEL_TYPE_OPTIONS: { value: TravelType; label: string }[] = [
   { value: 'family', label: 'Family' },
   { value: 'couple', label: 'Couple' },
-  { value: 'friends', label: 'Dost' },
-  { value: 'solo', label: 'Akela' },
+  { value: 'friends', label: 'Friends' },
+  { value: 'solo', label: 'Solo' },
   { value: 'adventure', label: 'Adventure' },
-  { value: 'relaxed', label: 'Araam se' },
+  { value: 'relaxed', label: 'Relaxed' },
 ];
 
 export const STAY_LEVEL_OPTIONS: { value: StayLevel; label: string }[] = [
@@ -41,12 +41,12 @@ export const STAY_LEVEL_OPTIONS: { value: StayLevel; label: string }[] = [
 
 // Basis ka insaani matlab, budget line ke neeche chhota sa likha jata hai.
 export const BASIS_LABELS: Record<string, string> = {
-  estimate: 'andaza',
-  fare_guide: 'fare guide se, indicative',
-  indicative_hotel_price: 'hotel ki indicative qeemat se',
-  destination_data: 'destination ki maloomat se',
-  included: 'shamil hai',
-  not_included: 'shamil nahi',
+  estimate: 'estimate',
+  fare_guide: 'from the fare guide, indicative',
+  indicative_hotel_price: 'from indicative hotel prices',
+  destination_data: 'from destination information',
+  included: 'included',
+  not_included: 'not included',
 };
 
 export interface PlanInputs {

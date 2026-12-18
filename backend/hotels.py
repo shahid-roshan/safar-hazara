@@ -287,7 +287,7 @@ class HotelIn(BaseModel):
     @classmethod
     def phone_must_look_right(cls, value: str | None) -> str | None:
         if value and not PHONE_PATTERN.match(value):
-            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+            raise ValueError("Please enter a valid phone number, for example 03xx-xxxxxxx")
         return value
 
     @field_validator("image_url")
@@ -298,10 +298,10 @@ class HotelIn(BaseModel):
     @model_validator(mode="after")
     def check_prices_and_times(self):
         if self.price_max < self.price_min:
-            raise ValueError("Zyada qeemat kam qeemat se kam nahi ho sakti")
+            raise ValueError("The maximum price cannot be lower than the minimum price")
         for value in (self.check_in_time, self.check_out_time):
             if value and not TIME_PATTERN.match(value):
-                raise ValueError("Waqt 24 ghante ki shakal mein likhein, masalan 14:00")
+                raise ValueError("Please enter the time in 24-hour format, for example 14:00")
         return self
 
 
@@ -338,7 +338,7 @@ class BookingIn(BaseModel):
     @classmethod
     def phone_must_look_right(cls, value: str) -> str:
         if not PHONE_PATTERN.match(value):
-            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+            raise ValueError("Please enter a valid phone number, for example 03xx-xxxxxxx")
         return value
 
     @field_validator("guest_email")
@@ -347,20 +347,20 @@ class BookingIn(BaseModel):
         if value:
             value = value.lower()
             if not EMAIL_PATTERN.match(value):
-                raise ValueError("Email ka format theek nahi hai")
+                raise ValueError("Please enter a valid email address")
         return value
 
     @model_validator(mode="after")
     def check_dates(self):
         today = pk_today()
         if self.check_in < today:
-            raise ValueError("Check-in ki tareekh guzri hui nahi ho sakti")
+            raise ValueError("The check-in date cannot be in the past")
         if self.check_out <= self.check_in:
-            raise ValueError("Check-out check-in ke baad hona chahiye")
+            raise ValueError("Check-out must be after check-in")
         if (self.check_out - self.check_in).days > 60:
-            raise ValueError("Ek request mein zyada se zyada 60 raatein ho sakti hain")
+            raise ValueError("A single request can cover at most 60 nights")
         if self.check_in > today + timedelta(days=365):
-            raise ValueError("Check-in ek saal se zyada aage nahi ho sakta")
+            raise ValueError("Check-in cannot be more than one year ahead")
         return self
 
 
@@ -400,8 +400,8 @@ def booking_out(booking: BookingRequest) -> BookingOut:
         ) * booking.rooms_requested
         if booking.guests > capacity:
             capacity_note = (
-                "Mehman kamray ki aam gunjaish se zyada hain — "
-                "hotel extra bed ya extra room confirm karega."
+                "The number of guests is above the room's usual capacity — "
+                "the hotel will confirm an extra bed or an extra room."
             )
     return BookingOut(
         id=booking.id,
@@ -456,7 +456,7 @@ def apply_decision(
     if data.status not in ALLOWED_TRANSITIONS.get(booking.status, set()):
         raise HTTPException(
             status_code=400,
-            detail=f"{booking.status} request ko {data.status} nahi kiya ja sakta",
+            detail=f"A {booking.status} request cannot be changed to {data.status}",
         )
     old_status = booking.status
     booking.status = data.status
@@ -477,16 +477,16 @@ def apply_decision(
     if actor.id != booking.user_id:
         hotel_name = booking.hotel.name if booking.hotel else "Hotel"
         titles = {
-            "confirmed": "Booking request confirm ho gayi",
-            "rejected": "Booking request confirm nahi ho saki",
-            "cancelled": "Booking request cancel ho gayi",
+            "confirmed": "Booking request confirmed",
+            "rejected": "Booking request could not be confirmed",
+            "cancelled": "Booking request cancelled",
         }
         body = (
-            f"{hotel_name}: {booking.check_in} se {booking.check_out} tak ki "
-            f"request {data.status} hai."
+            f"{hotel_name}: your request for {booking.check_in} to "
+            f"{booking.check_out} is {data.status}."
         )
         if data.note:
-            body += f" Hotel ka note: {data.note}"
+            body += f" Hotel's note: {data.note}"
         notify_requester(
             db, booking.user_id, booking.guest_email,
             "booking_decided", titles[data.status], body, "/account",
@@ -699,7 +699,7 @@ def create_booking_request(
             )
         )
         if room is None:
-            raise HTTPException(status_code=404, detail="Kamra is hotel ka nahi hai")
+            raise HTTPException(status_code=404, detail="This room does not belong to this hotel")
 
     nights = (data.check_out - data.check_in).days
     price_per_night = room.price_normal if room else hotel.price_min
@@ -759,7 +759,7 @@ def cancel_my_booking_request(
         )
     )
     if booking is None:
-        raise HTTPException(status_code=404, detail="Booking request nahi mili")
+        raise HTTPException(status_code=404, detail="Booking request not found")
     return booking_out(
         apply_decision(db, booking, user, DecisionIn(status="cancelled"))
     )
@@ -859,7 +859,7 @@ def find_own_room(
         )
     )
     if room is None:
-        raise HTTPException(status_code=404, detail="Kamra nahi mila")
+        raise HTTPException(status_code=404, detail="Room not found")
     return room
 
 
@@ -951,7 +951,7 @@ def owner_decide_booking(
         )
     )
     if booking is None:
-        raise HTTPException(status_code=404, detail="Booking request nahi mili")
+        raise HTTPException(status_code=404, detail="Booking request not found")
     return booking_out(apply_decision(db, booking, owner, data))
 
 
@@ -1042,11 +1042,11 @@ def check_owner(owner_id: int | None, db: Session) -> None:
         return
     owner = db.get(User, owner_id)
     if owner is None:
-        raise HTTPException(status_code=404, detail="Owner user nahi mila")
+        raise HTTPException(status_code=404, detail="Owner user not found")
     if owner.role != Role.HOTEL_OWNER.value:
         raise HTTPException(
             status_code=400,
-            detail="Hotel sirf hotel_owner role wale user ko assign ho sakta hai",
+            detail="A hotel can only be assigned to a user with the hotel_owner role",
         )
 
 
@@ -1235,5 +1235,5 @@ def admin_decide_booking(
         )
     )
     if booking is None:
-        raise HTTPException(status_code=404, detail="Booking request nahi mili")
+        raise HTTPException(status_code=404, detail="Booking request not found")
     return booking_out(apply_decision(db, booking, admin, data))

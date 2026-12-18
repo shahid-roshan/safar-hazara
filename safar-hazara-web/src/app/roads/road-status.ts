@@ -88,7 +88,7 @@ export class RoadStatus implements OnInit {
       },
       error: () => {
         this.errorMessage.set(
-          'Road status load nahi hua. Thodi der baad dobara koshish karein.',
+          'Road status could not be loaded. Please try again in a little while.',
         );
         this.loading.set(false);
       },

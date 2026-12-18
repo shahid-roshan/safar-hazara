@@ -39,21 +39,21 @@ import { isInternalLink } from '../shared/error-message';
       <div class="page-head">
         <div>
           <div class="eyebrow">Notifications</div>
-          <h1>Aap ki khabrein</h1>
+          <h1>Your notifications</h1>
           <p>
-            Booking aur transport ke faisle, apni save ki jagah ki
-            advisories, aur apni reports/reviews ki khabar — sab yahan.
+            Booking and transport decisions, advisories for your saved places,
+            and updates on your reports and reviews — all in one place.
           </p>
         </div>
         @if (unread() > 0) {
           <button class="btn outline" type="button" (click)="markAll()">
-            Sab parha hua kar dein ({{ unread() }})
+            Mark all as read ({{ unread() }})
           </button>
         }
       </div>
 
       @if (loading()) {
-        <p class="note">Khabrein load ho rahi hain…</p>
+        <p class="note">Loading notifications…</p>
       } @else if (errorMessage()) {
         <p class="note error">{{ errorMessage() }}</p>
       } @else {
@@ -71,17 +71,17 @@ import { isInternalLink } from '../shared/error-message';
               <small>{{ note.created_at | date: 'd MMM yyyy, h:mm a' }}</small>
             </span>
             @if (!note.is_read) {
-              <span class="dot" aria-label="Na-parhi khabar"></span>
+              <span class="dot" aria-label="Unread notification"></span>
             }
           </button>
         } @empty {
           <div class="empty">
-            <h2>Abhi koi khabar nahi</h2>
+            <h2>No notifications yet</h2>
             <p>
-              Jab aap ki booking request ka faisla hoga, ya aap ki save ki
-              jagah par koi advisory aayegi, to khabar yahan nazar aayegi.
+              When a decision is made on your booking request, or an advisory
+              is issued for a saved place, you will see it here.
             </p>
-            <a class="btn teal" routerLink="/destinations">Jagahen dekhein</a>
+            <a class="btn teal" routerLink="/destinations">Browse destinations</a>
           </div>
         }
       }
@@ -107,7 +107,7 @@ export class Notifications implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMessage.set('Khabrein load nahi hueen. Dobara koshish karein.');
+        this.errorMessage.set('Could not load notifications. Please try again.');
         this.loading.set(false);
       },
     });
@@ -147,7 +147,7 @@ export class Notifications implements OnInit {
       next: () =>
         this.notes.update((rows) => rows.map((row) => ({ ...row, is_read: true }))),
       error: () =>
-        this.errorMessage.set('Khabrein parhi hui nahi hueen. Dobara koshish karein.'),
+        this.errorMessage.set('Could not mark notifications as read. Please try again.'),
     });
   }
 }

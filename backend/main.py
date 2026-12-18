@@ -61,6 +61,7 @@ from planner import router as planner_router
 from planner import trips_router
 from community import admin_router as community_admin_router
 from community import router as community_router
+from seed import ensure_english_content
 
 # Tests aur purana code hash_password yahin se lete hain.
 __all__ = ["app", "get_db", "hash_password"]
@@ -339,6 +340,10 @@ async def lifespan(app: FastAPI):
             ensure_hotels(db)
             ensure_transport(db)
             ensure_assistance(db)
+            # Purana Roman Urdu seed text English mein; sirf woh field
+            # badalta hai jo purane seed text se bilkul milta ho, admin
+            # ki tabdeeli mehfooz rehti hai.
+            ensure_english_content(db)
         ensure_admin()
     yield
 
@@ -408,7 +413,7 @@ async def security_headers(request: Request, call_next):
     if content_length and content_length.isdigit() and int(content_length) > MAX_REQUEST_BYTES:
         return JSONResponse(
             status_code=413,
-            content={"detail": "Request bohat bari hai"},
+            content={"detail": "Request is too large"},
             headers=SECURITY_HEADERS,
         )
     response = await call_next(request)
@@ -428,7 +433,7 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
     first = exc.errors()[0] if exc.errors() else {}
-    message = first.get("msg", "Data theek nahi hai")
+    message = first.get("msg", "The submitted data is not valid")
     return JSONResponse(status_code=422, content={"detail": message})
 
 
@@ -438,7 +443,7 @@ async def server_error(request: Request, exc: Exception):
     # yahan haath se lagte hain — 500 par bhi headers lazmi hain.
     return JSONResponse(
         status_code=500,
-        content={"detail": "Server par kuch masla ho gaya hai. Thodi dair baad koshish karein."},
+        content={"detail": "Something went wrong on the server. Please try again in a little while."},
         headers=SECURITY_HEADERS,
     )
 
@@ -517,7 +522,7 @@ class HealthOut(BaseModel):
 
 @app.get("/", response_model=HealthOut, summary="Health check")
 def home():
-    return {"message": "Safar Hazara API chal rahi hai"}
+    return {"message": "Safar Hazara API is running"}
 
 
 @app.get("/destinations/{slug}/reports", response_model=ReportsOut)
@@ -596,7 +601,7 @@ def create_report(
     if db.scalar(duplicate_query) is not None:
         raise HTTPException(
             status_code=409,
-            detail="Is jagah par aap ki report pehle se verification mein hai.",
+            detail="You already have a report for this place awaiting verification.",
         )
     report = Report(
         destination_id=destination.id,
@@ -707,7 +712,7 @@ def admin_stats(admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session 
         ),
         "favourites": db.scalar(select(func.count()).select_from(Favourite)),
         "destinations_by_district": [
-            {"district": name or "District nahi", "count": count}
+            {"district": name or "No district", "count": count}
             for name, count in db.execute(
                 select(District.name, func.count())
                 .outerjoin(Destination, Destination.district_id == District.id)

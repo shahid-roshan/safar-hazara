@@ -14,11 +14,11 @@ import { Icon } from '../shared/icon';
       type="button"
       [class.saved]="saved()"
       [attr.aria-pressed]="saved()"
-      [attr.aria-label]="saved() ? 'Save ki hui jagah hatayein' : 'Jagah save karein'"
+      [attr.aria-label]="saved() ? 'Remove from saved places' : 'Save this place'"
       (click)="toggle($event)"
     >
       <span><app-icon name="heart" [filled]="saved()" /></span>
-      {{ saved() ? 'Save hai' : 'Save karein' }}
+      {{ saved() ? 'Saved' : 'Save' }}
     </button>
   `,
   styleUrl: './community.css',

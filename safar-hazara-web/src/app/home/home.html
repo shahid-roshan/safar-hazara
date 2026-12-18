@@ -32,7 +32,7 @@
   <div class="ed-hero-copy">
     <span class="eyebrow">Hazara Division · Khyber Pakhtunkhwa</span>
     <h1>The mountains are<br>closer than<br><em>you think.</em></h1>
-    <p class="lede">Verified roads, honest prices aur saaf plan — poora Hazara, ek jagah.</p>
+    <p class="lede">Verified roads, honest prices and a clear plan — all of Hazara, in one place.</p>
     <div class="ed-search">
       <label>
         <app-icon name="pin" />
@@ -73,15 +73,21 @@
     </div>
   </div>
   <figure class="hero-fig">
-    <img src="/hero-1280.webp"
-         srcset="/hero-768.webp 768w, /hero-1280.webp 1280w, /hero-2048.webp 2048w"
-         sizes="(max-width: 900px) calc(100vw - 40px), 540px"
-         width="2048" height="1152" fetchpriority="high" decoding="async"
-         alt="Naran town and the Kunhar river bridge in Kaghan Valley">
+    @for (slide of heroSlides; track slide.image; let i = $index) {
+      <img [src]="slide.image" [class.on]="i === heroIndex()"
+           [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+           [attr.fetchpriority]="i === 0 ? 'high' : null"
+           decoding="async" [alt]="slide.name + ', Hazara'">
+    }
     <figcaption>
-      <b>Naran, Kaghan Valley</b>
-      <p>Kunhar darya ke kinare basa sheher — Saif-ul-Malook ka darwaza.</p>
+      <b>{{ heroSlides[heroIndex()].name }}</b>
+      <p>{{ heroSlides[heroIndex()].line }}</p>
     </figcaption>
+    <div class="hero-gal-ui">
+      <button type="button" (click)="heroStep(-1)" aria-label="Previous image">&#8249;</button>
+      <span>{{ heroIndex() + 1 }} / {{ heroSlides.length }}</span>
+      <button type="button" (click)="heroStep(1)" aria-label="Next image">&#8250;</button>
+    </div>
   </figure>
 </header>
 
@@ -96,20 +102,27 @@
     <span><i class="dot" [class]="item.status"></i><b>{{ item.place }}</b> {{ item.text }}</span>
   } @empty {
     @if (!tickerAdvisories().length) {
-      <span>Verified road status load ho raha hai…</span>
+      <span>Loading verified road status…</span>
     }
   }
-  <a class="tick-link" routerLink="/road-status">Road status dekho <app-icon name="road" /></a>
+  <a class="tick-link" routerLink="/road-status">View road status <app-icon name="road" /></a>
 </section>
 
+
+<section class="facts" aria-label="What you get on Safar Hazara">
+  <div><app-icon name="road" /><div><b>Verified road reports</b><span>The condition of every bend, verified</span></div></div>
+  <div><app-icon name="hotel" /><div><b>Clear hotel prices</b><span>No hidden charges</span></div></div>
+  <div><app-icon name="car" /><div><b>Jeep fares up front</b><span>Know the cost before you travel</span></div></div>
+  <div><app-icon name="check" /><div><b>Free trip planner</b><span>Days, people, budget — your plan is ready</span></div></div>
+</section>
 
 <main class="wrap">
   <section id="road-status" appReveal>
     <div class="sec-head">
       <div><small>Road status</small>
-        <h2>Mansehra se Babusar tak,<br><em>har mor ki khabar.</em></h2></div>
-      <p>Segment by segment verified reports — jo confirm nahi, woh saaf
-        likha hai: verified report nahi aayi. Jhooti khabar kabhi nahi.
+        <h2>From Mansehra to Babusar,<br><em>news from every bend.</em></h2></div>
+      <p>Segment-by-segment verified reports — where nothing is confirmed,
+        we say so plainly: no verified report yet. Never a false update.
         <br><b>{{ boardUpdatedLabel() }}</b></p>
     </div>
     @if (boardRoute(); as route) {
@@ -147,8 +160,8 @@
           }
         </div></div>
         <p class="board-waiting-note"><span class="pulse-dot"></span>
-          @if (roadsLoading()) { Verified reports check ho rahi hain… }
-          @else { Reports abhi nahi aayi — <a routerLink="/road-status">road status page</a> par taaza halat dekhein. }
+          @if (roadsLoading()) { Checking verified reports… }
+          @else { No reports yet — <a routerLink="/road-status">road status page</a> for the latest conditions. }
         </p>
       </div>
     }
@@ -157,10 +170,10 @@
   @if (featuredAdvisories().length) {
   <section id="advisories" appReveal>
     <div class="sec-head">
-      <div><small>Safar se pehle</small>
-        <h2>Advisories, <em>elaan ke saath.</em></h2></div>
-      <p>Admin ke publish kiye hue elaan.
-        <a class="link" routerLink="/advisories">Saari advisories →</a></p>
+      <div><small>Before you travel</small>
+        <h2>Advisories, <em>with official announcements.</em></h2></div>
+      <p>Announcements published by the admin.
+        <a class="link" routerLink="/advisories">All advisories →</a></p>
     </div>
     @if (featuredAdvisories().length) {
       <div class="adv-grid">
@@ -175,7 +188,11 @@
   <section id="destinations" appReveal>
     <div class="sec-head">
       <div><small>{{ destinations().length || 11 }} destinations</small>
-        <h2>Kahan jana hai<br><em>is dafa?</em></h2></div>
+        <h2>Where are you going<br><em>this time?</em></h2>
+        <p class="sec-intro">Hazara is home to Pakistan's greenest valleys, alpine lakes and
+        high mountain passes — from the pine forests of Galiyat to the
+        Babusar Pass. Choose a place to see verified road status, honest
+        hotel prices and jeep fares before you travel.</p></div>
       <div class="chips" role="group" aria-label="Destination category">
         @for (cat of categories; track cat.key) {
           <button type="button" [class.on]="activeCategory() === cat.key"
@@ -195,14 +212,14 @@
       </div>
     </div>
     @if (loading()) {
-      <div class="dgrid" aria-busy="true" aria-label="Destinations load ho rahi hain">
+      <div class="dgrid" aria-busy="true" aria-label="Loading destinations">
         @for (n of [1,2,3,4]; track n) { <div class="skel-card"></div> }
       </div>
     } @else if (errorMessage()) {
       <div class="section-empty">
-        <b>Jagahen abhi load nahi hui</b>
-        <span>Net slow hai, hum dobara koshish kar rahe hain.</span>
-        <button class="btn outline" type="button" (click)="loadAll()">Dobara koshish karein</button>
+        <b>Places haven't loaded yet</b>
+        <span>The connection is slow; we're trying again.</span>
+        <button class="btn outline" type="button" (click)="loadAll()">Try again</button>
       </div>
     }
     <div class="dgrid">
@@ -212,9 +229,11 @@
             <img [src]="imageFor(d)" [alt]="d.name" width="800" height="600"
                  loading="lazy" decoding="async">
             <div class="card-b">
+              <span class="card-place">{{ metaFor(d) }}</span>
               <h3>{{ d.name }}</h3>
-              <p>{{ metaFor(d) }}</p>
+              <p class="card-desc">{{ d.description }}</p>
               <p class="card-meta">{{ priceLabelFor(d) }}</p>
+              <span class="card-more">View more &#8594;</span>
             </div>
           </a>
           <button class="heart" type="button" [class.saved]="isFavourite(d)"
@@ -239,9 +258,9 @@
        alt="Siri Paye meadow above Shogran under a dramatic sky">
   <div class="grand-b">
     <small>The Hazara Grand Tour</small>
-    <h2>Ek safar, <em>poora Hazara.</em></h2>
-    <p>Mansehra se Babusar, Galiyat se Shogran — din ba din ka plan,
-      road ki halat aur budget ke sath.</p>
+    <h2>One journey, <em>all of Hazara.</em></h2>
+    <p>From Mansehra to Babusar, Galiyat to Shogran — a day-by-day plan
+      with road conditions and a budget.</p>
     <div class="stops">
       <span><b>01</b> Abbottabad</span><span><b>02</b> Nathia Gali</span>
       <span><b>03</b> Mansehra</span><span><b>04</b> Shogran</span>
@@ -249,7 +268,7 @@
     </div>
     <a class="btn" routerLink="/planner"
        [queryParams]="{ destination: 'babusar-pass', days: 6 }">
-      Grand Tour plan karo <app-icon name="road" /></a>
+      Plan the Grand Tour <app-icon name="road" /></a>
   </div>
 </section>
 
@@ -257,7 +276,7 @@
   <section id="experiences" appReveal>
     <div class="sec-head">
       <div><small>Experiences</small>
-        <h2>Safar sirf manzil nahi,<br><em>rasta bhi hai.</em></h2></div>
+        <h2>A journey is not only the destination —<br><em>it's the road too.</em></h2></div>
     </div>
     <div class="exp">
       <a class="xcard" routerLink="/destinations/saif-ul-malook">
@@ -265,25 +284,25 @@
              sizes="(max-width: 900px) calc(100vw - 40px), 360px"
              width="1280" height="720" loading="lazy" decoding="async"
              alt="Boats on Lake Saif-ul-Malook">
-        <div><b>Jheel ki subah</b>
-          <p>Saif-ul-Malook par kashti, thandi hawa aur khamoshi.
-            Takreeban Rs 1,500 — operator se confirm karein.</p></div>
+        <div><b>Morning on the lake</b>
+          <p>A boat on Saif-ul-Malook, cool air and quiet.
+            Around Rs 1,500 — please confirm with the operator.</p></div>
       </a>
       <a class="xcard" routerLink="/destinations/nathia-gali">
         <img src="/nathia-hi-768.webp" srcset="/nathia-hi-768.webp 768w, /nathia-hi-1280.webp 1280w"
              sizes="(max-width: 900px) calc(100vw - 40px), 360px"
              width="1280" height="720" loading="lazy" decoding="async"
              alt="Pine forest in the Galiyat hills">
-        <div><b>Cheerh ke jangal</b>
-          <p>Nathia Gali aur Ayubia ki paidal sair, saaf hawa aur
-            pipeline walk.</p></div>
+        <div><b>Pine forests</b>
+          <p>Walking trails in Nathia Gali and Ayubia, clean air and
+            the pipeline walk.</p></div>
       </a>
       <a class="xcard" routerLink="/destinations/babusar-pass">
         <img src="/babusar.jpg" width="900" height="600"
              decoding="async" alt="Babusar Pass">
-        <div><b>Badalon se oopar</b>
-          <p>Babusar Pass — Hazara ki chhat, 4,173 metre. Jeep tour
-            takreeban Rs 9,000.</p></div>
+        <div><b>Above the clouds</b>
+          <p>Babusar Pass — the roof of Hazara, 4,173 metres. Jeep tour
+            around Rs 9,000.</p></div>
       </a>
     </div>
   </section>
@@ -291,15 +310,15 @@
   <section class="planner" id="planner" appReveal>
     <div class="plan-l">
       <small>Manual trip planner</small>
-      <h2>Apna safar khud banao,<br><em>budget ke sath.</em></h2>
-      <p>Din, log aur jagah chuno — itinerary aur kharcha saamne. Koi
-        chhupa charge nahi, har rakam ki wajah likhi hai.</p>
+      <h2>Build your own trip,<br><em>with a budget.</em></h2>
+      <p>Choose your days, group size and destination — your itinerary and
+        costs, up front. No hidden charges; every amount is explained.</p>
       <div class="plan-form">
         <label><app-icon name="pin" /> From
           <input type="text" [value]="planFrom()"
                  (input)="planFrom.set($any($event.target).value)" aria-label="Start place">
         </label>
-        <label><app-icon name="mountain" /> Kahan
+        <label><app-icon name="mountain" /> Where to
           <select [value]="planDestination()"
                   (change)="planDestination.set($any($event.target).value)"
                   aria-label="Plan destination">
@@ -308,11 +327,11 @@
             }
           </select>
         </label>
-        <label><app-icon name="clock" /> Din
+        <label><app-icon name="clock" /> Days
           <input type="number" min="1" max="15" [value]="planDays()"
                  (input)="setPlanDays($event)" aria-label="Plan days">
         </label>
-        <label><app-icon name="users" /> Log
+        <label><app-icon name="users" /> Travellers
           <input type="number" min="1" max="20" [value]="planTravellers()"
                  (input)="setPlanTravellers($event)" aria-label="Plan travellers">
         </label>
@@ -323,16 +342,16 @@
       </div>
       <div class="plan-actions">
         <button class="btn" type="button" [disabled]="quickPlanning()" (click)="buildPlan()">
-          {{ quickPlanning() ? 'Plan ban raha hai…' : 'Plan banao' }} <app-icon name="road" />
+          {{ quickPlanning() ? 'Building your plan…' : 'Build my plan' }} <app-icon name="road" />
         </button>
         <a class="link" routerLink="/planner"
            [queryParams]="{ destination: planDestination(), from: planFrom(), days: planDays(), adults: planTravellers() }">
-          Poora planner kholein →</a>
+          Open the full planner →</a>
       </div>
     </div>
     <div class="plan-r">
       @if (quickPlan(); as plan) {
-        <small>{{ plan.title }} · {{ plan.inputs.adults }} travellers · apni car</small>
+        <small>{{ plan.title }} · {{ plan.inputs.adults }} travellers · own car</small>
         @for (day of plan.itinerary; track day.day) {
           <div class="day">
             <span class="day-n">{{ day.day }}</span>
@@ -341,24 +360,24 @@
           </div>
         }
         <div class="brow"><span>Hotel (indicative)</span><b>Rs {{ budgetLineAmount('stay') | number }}</b></div>
-        <div class="brow"><span>Khana</span><b>Rs {{ budgetLineAmount('food') | number }}</b></div>
+        <div class="brow"><span>Food</span><b>Rs {{ budgetLineAmount('food') | number }}</b></div>
         <div class="brow"><span>Fuel</span><b>Rs {{ budgetLineAmount('travel') | number }}</b></div>
         <div class="brow"><span>Local jeep / transport</span><b>Rs {{ budgetLineAmount('local_transport') | number }}</b></div>
         <div class="brow total"><span>Estimated total</span><b>Rs {{ plan.budget.total | number }}</b></div>
         @if (plan.over_budget) {
-          <p class="note">Ye estimate aap ke budget se zyada hai — planner page
-            par economy level aur kam din ka hisaab bhi hai.</p>
+          <p class="note">This estimate is over your budget — the planner page also
+            shows economy options and shorter trips.</p>
         } @else {
-          <p class="note">Har rakam indicative hai — asal qeemat hotel aur
-            mausam par hai, bunyaad planner page par likhi hai.</p>
+          <p class="note">All amounts are indicative — actual prices depend on the hotel
+            and season; the basis is explained on the planner page.</p>
         }
       } @else if (quickPlanError()) {
         <small>Plan</small>
         <p class="plan-msg">{{ quickPlanError() }}</p>
-        <a class="btn light" routerLink="/planner">Planner page kholein</a>
+        <a class="btn light" routerLink="/planner">Open the planner page</a>
       } @else {
-        <small>Plan ban raha hai…</small>
-        <p class="plan-msg">Road, hotels aur kiraye check ho rahe hain.</p>
+        <small>Building your plan…</small>
+        <p class="plan-msg">Checking roads, hotels and fares.</p>
       }
     </div>
   </section>
@@ -367,8 +386,8 @@
   <section id="hotels" appReveal>
     <div class="sec-head">
       <div><small>{{ hotels().length || 14 }} verified hotels</small>
-        <h2>Thaharna kahan hai?<br><em>Saaf qeemat, saaf baat.</em></h2></div>
-      <a class="link" routerLink="/hotels">Sab hotels dekho →</a>
+        <h2>Where will you stay?<br><em>Clear prices, straight talk.</em></h2></div>
+      <a class="link" routerLink="/hotels">See all hotels →</a>
     </div>
     <div class="hotels">
       @for (hotel of featuredHotels(); track hotel.id) {
@@ -378,7 +397,7 @@
           <div>
             <p class="hotel-loc">{{ hotelLocationFor(hotel) }}@if (hotel.is_verified) { · Verified }</p>
             <h3>{{ hotel.name }}</h3>
-            <b>Rs {{ hotel.price_min | number }} – {{ hotel.price_max | number }} <small>/ night · takreeban</small></b>
+            <b>Rs {{ hotel.price_min | number }} – {{ hotel.price_max | number }} <small>/ night · approx.</small></b>
             <a class="btn outline" [routerLink]="['/hotels', hotel.id]">Request booking</a>
           </div>
         </article>
@@ -394,9 +413,9 @@
   <section id="transport" appReveal>
     <div class="sec-head">
       <div><small>Local transport</small>
-        <h2>Jeep ka kiraya,<br><em>pehle se maloom.</em></h2></div>
-      <p>Takreeban kiraye, bina farzi naam ke.
-        <a class="link" routerLink="/transport">Fare guide aur request →</a></p>
+        <h2>Jeep fares,<br><em>known in advance.</em></h2></div>
+      <p>Approximate fares, with no made-up names.
+        <a class="link" routerLink="/transport">Fare guide and requests →</a></p>
     </div>
     <div class="faregrid">
       @for (fare of featuredFares(); track fare.id) {
@@ -405,23 +424,23 @@
           <div class="fare-route"><b>{{ fare.from_place }}</b><span>→</span><b>{{ fare.to_place }}</b></div>
           <div class="fare-meta">@if (fare.vehicle_type) { {{ fareVehicleFor(fare) }} · }{{ fare.season_note }}</div>
           <div class="fare-row">
-            <div class="fare-price"><b>{{ fareTextFor(fare) }}</b><small>takreeban</small></div>
-            <span class="btn outline">Request karein</span>
+            <div class="fare-price"><b>{{ fareTextFor(fare) }}</b><small>approx.</small></div>
+            <span class="btn outline">Request</span>
           </div>
         </a>
       } @empty {
         @for (n of [1,2]; track n) { <div class="skel-card light short"></div> }
       }
     </div>
-    <p class="fare-note">Asal kiraya operator confirm karega, payment driver ko hogi.</p>
+    <p class="fare-note">The operator will confirm the actual fare; payment is made to the driver.</p>
   </section>
   }
 
 <section class="emergency" id="emergency">
   <div>
     <small>Emergency</small>
-    <h2>Musibat mein ye number,<br><em>hamesha yaad rakho.</em></h2>
-    <a class="emg-link" routerLink="/emergency">Poori emergency directory →</a>
+    <h2>In an emergency,<br><em>keep these numbers handy.</em></h2>
+    <a class="emg-link" routerLink="/emergency">Full emergency directory →</a>
   </div>
   <div class="enums">
     @for (num of emergencyNums(); track num.phone) {
@@ -448,8 +467,7 @@
   <div><b>Help</b>
     <a routerLink="/emergency">Emergency</a>
     <a routerLink="/advisories">Advisories</a>
-    <a routerLink="/road-status">Report road halat</a>
+    <a routerLink="/road-status">Report road conditions</a>
     <a routerLink="/login">Login</a></div>
-  <p class="f-note">© 2026 Safar Hazara · Verified data only — jo confirm
-    nahi, woh hum nahi likhte. · English · اردو version jald aa raha hai</p>
+  <p class="f-note">© 2026 Safar Hazara · Verified data only — if it isn't confirmed, we don't publish it.</p>
 </footer>

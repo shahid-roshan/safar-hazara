@@ -75,7 +75,7 @@ def test_emergency_contacts_flat_and_grouped_shapes(client, db_session):
     flat = client.get("/emergency-contacts")
     assert flat.status_code == 200, flat.text
     assert flat.json()[0]["phone"] == "1122"
-    assert flat.json()[0]["scope_label"] == "Poori Hazara"
+    assert flat.json()[0]["scope_label"] == "All of Hazara"
 
     grouped = client.get("/emergency-contacts", params={"grouped": True})
     assert grouped.status_code == 200, grouped.text

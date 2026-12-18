@@ -91,7 +91,7 @@ export class Emergency implements OnInit {
           if (sequence !== this.loadSequence) return;
           this.loading.set(false);
           this.errorMessage.set(
-            'Emergency directory load nahi hui. Neeche wale mashhoor number phir bhi kaam karte hain.',
+            'The emergency directory could not be loaded. The well-known numbers below still work.',
           );
         },
       });

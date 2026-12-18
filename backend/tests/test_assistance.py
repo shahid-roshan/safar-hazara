@@ -131,7 +131,7 @@ def test_inactive_advisory_detail_is_404(client, db_session):
     response = client.get(f"/advisories/{active.id}")
     assert response.status_code == 200
     assert response.json()["is_active"] is True
-    assert response.json()["scope_label"] == "Poori Hazara"
+    assert response.json()["scope_label"] == "All of Hazara"
 
 
 def test_danger_comes_before_info(client, db_session):
@@ -262,7 +262,7 @@ def test_seed_has_only_well_known_numbers(client, db_session):
     rows = client.get("/emergency-contacts").json()
     assert [row["phone"] for row in rows] == ["1122", "15", "130", "1422"]
     assert all(row["is_24h"] for row in rows)
-    assert all(row["scope_label"] == "Poori Hazara" for row in rows)
+    assert all(row["scope_label"] == "All of Hazara" for row in rows)
     # Koi local hospital/mechanic number seed se nahi banta.
     assert {row["category"] for row in rows} <= {"rescue", "police", "helpline"}
     assert len(SEED_CONTACTS) == 4

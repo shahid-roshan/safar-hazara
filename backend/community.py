@@ -270,7 +270,7 @@ def write_hotel_review(
     # Apne hi hotel par review nahi — ye farzi rating ka sab se aasan rasta hai.
     if hotel.owner_id is not None and hotel.owner_id == user.id:
         raise HTTPException(
-            status_code=403, detail="Apne hotel par khud review nahi de sakte"
+            status_code=403, detail="You cannot review your own hotel"
         )
     review = _write_review(db, user, data, hotel_id=hotel.id)
     return review_out(review, user)
@@ -313,7 +313,7 @@ class FavouriteTargetIn(BaseModel):
     @model_validator(mode="after")
     def exactly_one(self):
         if (self.destination_id is None) == (self.hotel_id is None):
-            raise ValueError("Ek jagah ya ek hotel chunein")
+            raise ValueError("Please choose either a destination or a hotel")
         return self
 
 
@@ -852,7 +852,7 @@ def map_layers(response: Response, db: Session = Depends(get_db)):
                     else (
                         f"District {contact.district.name}"
                         if contact.district
-                        else "Poori Hazara"
+                        else "All of Hazara"
                     )
                 ),
             )
@@ -905,13 +905,13 @@ def admin_decide_review(
         raise HTTPException(status_code=404, detail="Review not found")
     if data.status == "rejected" and not data.reason:
         raise HTTPException(
-            status_code=422, detail="Reject karne ki wajah likhna lazmi hai"
+            status_code=422, detail="A reason is required when rejecting a review"
         )
     if review.status == data.status:
         # Wahi faisla dobara: author ko dusri khabar aur audit mein
         # dusri entry nahi jani chahiye.
         raise HTTPException(
-            status_code=409, detail="Yeh review pehle hi is halat mein hai"
+            status_code=409, detail="This review is already in that state"
         )
     review.status = data.status
     review.moderator_id = staff.id
@@ -929,8 +929,8 @@ def admin_decide_review(
     if data.status == "approved":
         notify(
             db, review.user_id, "review_moderated",
-            "Aap ka review publish ho gaya",
-            f"{target_name} par aap ka review ab sab ko nazar aayega. Shukriya!",
+            "Your review has been published",
+            f"Your review of {target_name} is now visible to everyone. Thank you!",
             f"/destinations/{review.destination.slug}"
             if review.destination
             else f"/hotels/{review.hotel_id}",
@@ -938,8 +938,8 @@ def admin_decide_review(
     else:
         notify(
             db, review.user_id, "review_moderated",
-            "Aap ka review publish nahi ho saka",
-            f"{target_name} ka review: {data.reason} — theek karke dobara bhej sakte hain.",
+            "Your review could not be published",
+            f"Review of {target_name}: {data.reason} — you can fix it and submit it again.",
             "/account",
         )
     db.commit()

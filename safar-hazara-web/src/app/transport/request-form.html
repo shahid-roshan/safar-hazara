@@ -1,106 +1,106 @@
 @if (sent(); as req) {
   <div class="sent">
     <div class="sent-mark"><app-icon name="check" /></div>
-    <h3>Request bhej di gayi hai</h3>
+    <h3>Request sent</h3>
     <p>
-      {{ req.from_place }} se {{ req.to_place }} ·
-      {{ req.travel_date }} · {{ req.passengers }} musafir.
+      {{ req.from_place }} to {{ req.to_place }} ·
+      {{ req.travel_date }} · {{ req.passengers }} passengers.
       @if (req.operator_name) {
-        Ye request <b>{{ req.operator_name }}</b> ko gayi hai.
+        This request has gone to <b>{{ req.operator_name }}</b>.
       } @else {
-        Ye aam request hai; hum munasib operator se rabta karwayenge.
+        This is a general request; we will connect you with a suitable operator.
       }
     </p>
     @if (req.fare_estimate_min !== null || req.fare_estimate_max !== null) {
       <p class="estimate">
-        Takreeban kiraya: <b>{{ estimateLabel(req) }}</b> (indicative)
+        Approximate fare: <b>{{ estimateLabel(req) }}</b> (indicative)
       </p>
     }
     @if (req.capacity_note) {
       <p class="estimate">{{ req.capacity_note }}</p>
     }
     <p class="honest">
-      Ye abhi <b>request</b> hai, pakki booking nahi. Operator gaari aur
-      pakka kiraya confirm karke aap ko phone karega. Payment safar par
-      driver ko dein, advance koi nahi.
+      This is still a <b>request</b>, not a confirmed booking. The operator
+      will call you to confirm the vehicle and exact fare. Pay the driver
+      during the trip, with no advance.
     </p>
     @if (currentUser()) {
-      <a class="btn outline small" routerLink="/account">Meri requests dekhein</a>
+      <a class="btn outline small" routerLink="/account">View my requests</a>
     }
     <button type="button" class="btn ghost small" (click)="sendAnother()">
-      Ek aur request bhejein
+      Send another request
     </button>
   </div>
 } @else {
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="grid2">
       <div class="field">
-        <label for="tr-from">Kahan se</label>
+        <label for="tr-from">From</label>
         <input id="tr-from" type="text" formControlName="from_place"
-               placeholder="Masalan Naran">
+               placeholder="For example, Naran">
         @if (form.controls.from_place.touched && form.controls.from_place.invalid) {
-          <span class="error">Shuruaat ki jagah likhein.</span>
+          <span class="error">Enter the starting place.</span>
         }
       </div>
       <div class="field">
-        <label for="tr-to">Kahan tak</label>
+        <label for="tr-to">To</label>
         <input id="tr-to" type="text" formControlName="to_place"
-               placeholder="Masalan Lake Saif-ul-Malook">
+               placeholder="For example, Lake Saif-ul-Malook">
         @if (form.controls.to_place.touched && form.controls.to_place.invalid) {
-          <span class="error">Manzil likhein.</span>
+          <span class="error">Enter the destination.</span>
         }
       </div>
       <div class="field">
-        <label for="tr-date">Safar ki tareekh</label>
+        <label for="tr-date">Travel date</label>
         <input id="tr-date" type="date" formControlName="travel_date" [min]="today">
         @if (form.controls.travel_date.touched && form.controls.travel_date.invalid) {
-          <span class="error">Tareekh chunein, guzri hui na ho.</span>
+          <span class="error">Choose a date that has not passed.</span>
         }
       </div>
       <div class="field">
-        <label for="tr-passengers">Musafir</label>
+        <label for="tr-passengers">Passengers</label>
         <input id="tr-passengers" type="number" formControlName="passengers"
                min="1" max="50">
         @if (form.controls.passengers.touched && form.controls.passengers.invalid) {
-          <span class="error">1 se 50 musafir likhein.</span>
+          <span class="error">Enter between 1 and 50 passengers.</span>
         }
       </div>
       <div class="field">
-        <label for="tr-vehicle">Gaari ki pasand (ikhtiyari)</label>
+        <label for="tr-vehicle">Vehicle preference (optional)</label>
         <select id="tr-vehicle" formControlName="vehicle_preference">
-          <option value="">Koi bhi munasib gaari</option>
+          <option value="">Any suitable vehicle</option>
           @for (option of vehicleOptions; track option.value) {
             <option [value]="option.value">{{ option.label }}</option>
           }
         </select>
       </div>
       <div class="field">
-        <label for="tr-name">Aap ka naam</label>
+        <label for="tr-name">Your name</label>
         <input id="tr-name" type="text" formControlName="guest_name"
-               placeholder="Poora naam">
+               placeholder="Full name">
         @if (form.controls.guest_name.touched && form.controls.guest_name.invalid) {
-          <span class="error">Naam likhein.</span>
+          <span class="error">Enter your name.</span>
         }
       </div>
       <div class="field">
         <label for="tr-phone">Mobile number</label>
         <input id="tr-phone" type="tel" formControlName="guest_phone"
                placeholder="03xx-xxxxxxx">
-        <span class="hint">Operator isi number par confirm karega.</span>
+        <span class="hint">The operator will confirm on this number.</span>
         @if (form.controls.guest_phone.touched && form.controls.guest_phone.invalid) {
-          <span class="error">Phone number theek likhein, masalan 0341-1234567.</span>
+          <span class="error">Enter a valid phone number, for example 0341-1234567.</span>
         }
       </div>
       <div class="field">
-        <label for="tr-email">Email (ikhtiyari)</label>
+        <label for="tr-email">Email (optional)</label>
         <input id="tr-email" type="email" formControlName="guest_email"
                placeholder="name@example.com">
       </div>
     </div>
     <div class="field message">
-      <label for="tr-message">Paigham (ikhtiyari)</label>
+      <label for="tr-message">Message (optional)</label>
       <textarea id="tr-message" rows="3" formControlName="message"
-                placeholder="Masalan: subah 8 baje nikalna hai, wapsi shaam ko. Bachay bhi saath hain."></textarea>
+                placeholder="For example: leaving at 8 in the morning, returning in the evening. Children are travelling too."></textarea>
     </div>
 
     @if (errorMessage()) {
@@ -108,17 +108,17 @@
     }
 
     <button type="submit" class="btn" [disabled]="sending()">
-      {{ sending() ? 'Request ja rahi hai…' : 'Transport request bhejein' }}
+      {{ sending() ? 'Sending request…' : 'Send transport request' }}
     </button>
     <p class="honest">
-      Ye <b>request</b> hai, pakki booking nahi.
+      This is a <b>request</b>, not a confirmed booking.
       @if (operatorName()) {
-        <b>{{ operatorName() }}</b> confirm karega
+        <b>{{ operatorName() }}</b> will confirm
       } @else {
-        Operator confirm karega
+        The operator will confirm
       }
-      aur pakka kiraya batayega. Payment safar par driver ko hogi,
-      advance koi nahi.
+      and tell you the exact fare. You pay the driver during the trip,
+      with no advance.
     </p>
   </form>
 }

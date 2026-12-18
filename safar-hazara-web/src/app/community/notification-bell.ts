@@ -38,13 +38,13 @@ import { isInternalLink } from '../shared/error-message';
         @if (open()) {
           <div class="bell-panel">
             <div class="bell-head">
-              <b>Khabrein</b>
+              <b>Notifications</b>
               @if (unread() > 0) {
-                <button type="button" (click)="markAll()">Sab parha hua</button>
+                <button type="button" (click)="markAll()">Mark all as read</button>
               }
             </div>
             @if (loading()) {
-              <p class="bell-empty">Load ho raha hai…</p>
+              <p class="bell-empty">Loading…</p>
             } @else if (loadError()) {
               <p class="bell-empty">{{ loadError() }}</p>
             } @else {
@@ -61,12 +61,12 @@ import { isInternalLink } from '../shared/error-message';
                 </button>
               } @empty {
                 <p class="bell-empty">
-                  Abhi koi khabar nahi. Booking ka faisla ya apni save ki
-                  jagah par advisory aaye to yahan nazar aayegi.
+                  No notifications yet. Booking decisions and advisories for
+                  your saved places will appear here.
                 </p>
               }
               <a class="bell-all" routerLink="/notifications" (click)="open.set(false)">
-                Saari khabrein dekhein →
+                View all notifications →
               </a>
             }
           </div>
@@ -120,7 +120,7 @@ export class NotificationBell implements OnInit {
         },
         error: () => {
           this.loading.set(false);
-          this.loadError.set('Khabrein load nahi hueen. Dobara koshish karein.');
+          this.loadError.set('Notifications could not be loaded. Please try again.');
         },
       });
     }
@@ -146,7 +146,7 @@ export class NotificationBell implements OnInit {
       next: () =>
         this.notes.update((rows) => rows.map((row) => ({ ...row, is_read: true }))),
       error: () =>
-        this.loadError.set('Khabrein parhi hui nahi hueen. Dobara koshish karein.'),
+        this.loadError.set('Notifications could not be marked as read. Please try again.'),
     });
   }
 }

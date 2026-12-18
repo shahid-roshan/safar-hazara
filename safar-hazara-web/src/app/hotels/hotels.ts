@@ -108,7 +108,7 @@ export class Hotels implements OnInit, OnDestroy {
         error: () => {
           if (sequence !== this.loadSequence) return;
           this.loading.set(false);
-          this.errorMessage.set('Hotels load nahi hue. Server se rabta nahi ho raha.');
+          this.errorMessage.set('Hotels could not be loaded. The server could not be reached.');
         },
       });
   }

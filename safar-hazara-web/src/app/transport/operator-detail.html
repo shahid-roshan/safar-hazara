@@ -3,7 +3,7 @@
     <span class="mark">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
     </span>
-    Safar Hazara <small>سفر ہزارہ</small>
+    Safar&nbsp;<small>Hazara</small>
   </a>
   <nav>
     <a routerLink="/" fragment="destinations">Destinations</a>
@@ -26,12 +26,12 @@
 
 <div class="wrap">
   @if (loading()) {
-    <p class="state-note">Operator load ho raha hai…</p>
+    <p class="state-note">Loading operator…</p>
   } @else if (errorMessage()) {
     <div class="empty">
       <h2>{{ errorMessage() }}</h2>
-      <p>Saare operators aur fare guide transport page par hain.</p>
-      <a class="btn" routerLink="/transport">Transport page kholein</a>
+      <p>All operators and the fare guide are on the transport page.</p>
+      <a class="btn" routerLink="/transport">Open the transport page</a>
     </div>
   } @else if (operator(); as op) {
     <nav class="crumbs">
@@ -52,7 +52,7 @@
           @if (op.is_verified) {
             <span class="badge verified"><app-icon name="check" /> Verified operator</span>
           } @else {
-            <span class="badge pending">Verification baaki hai</span>
+            <span class="badge pending">Verification pending</span>
           }
         </div>
         <h1>{{ op.name }}</h1>
@@ -67,7 +67,7 @@
           <p class="desc">{{ op.description }}</p>
         }
         @if (areasList(op).length) {
-          <h3>Kin ilaqon mein jata hai</h3>
+          <h3>Areas served</h3>
           <div class="fac">
             @for (area of areasList(op); track area) {
               <span>{{ area }}</span>
@@ -75,13 +75,13 @@
           </div>
         }
 
-        <h3>Raston ke takreeban kiraye</h3>
+        <h3>Approximate route fares</h3>
         @if (op.fares.length === 0) {
           <p class="desc">
-            Is operator ne abhi apne kiraye nahi lagaye.
+            This operator has not added their fares yet.
             <a routerLink="/transport" class="inline-link">Fare guide</a>
-            se andaza lein aur request mein rasta likh dein — pakka
-            kiraya operator confirm karega.
+            for an estimate and write your route in the request — the
+            operator will confirm the exact fare.
           </p>
         } @else {
           <div class="fare-list">
@@ -99,51 +99,51 @@
                 </div>
                 <div class="fare-price">
                   <b>{{ fareText(fare) }}</b>
-                  <small>indicative · takreeban</small>
+                  <small>indicative · approximate</small>
                 </div>
                 <button type="button" class="btn small outline" (click)="requestForFare(fare)">
-                  Is raste ki request
+                  Request this route
                 </button>
               </article>
             }
           </div>
           <p class="desc">
-            Kiraye indicative hain. Asal kiraya season aur gaari par hai;
-            safar se pehle operator se pakka tay karein.
+            Fares are indicative. The actual fare depends on the season and
+            vehicle; agree it firmly with the operator before you travel.
           </p>
         }
       </div>
 
       <aside class="side">
         <div class="contact-card">
-          <h3>Seedha rabta</h3>
+          <h3>Contact directly</h3>
           @if (op.phone) {
-            <a class="btn outline" [href]="'tel:' + op.phone">Call karein: {{ op.phone }}</a>
+            <a class="btn outline" [href]="'tel:' + op.phone">Call: {{ op.phone }}</a>
           }
           @if (op.whatsapp) {
             <a class="btn ghost" [href]="whatsappFor(op)" target="_blank" rel="noopener">
-              WhatsApp par paigham
+              Message on WhatsApp
             </a>
           }
           @if (!op.phone && !op.whatsapp) {
             <p class="desc">
-              Is operator ka number public nahi hai. Neeche request
-              bhej dein, operator aap ko phone karega.
+              This operator’s number is not public. Send a request below
+              and the operator will call you.
             </p>
           }
           <p class="honest">
             @if (op.is_verified) {
-              Verified ka matlab hai operator ki maujoodgi confirm hai;
-              gaari ki halat ya availability ki guarantee nahi.
+              Verified means the operator’s existence is confirmed; it is
+              not a guarantee of vehicle condition or availability.
             } @else {
-              Is operator ki verification abhi baaki hai. Kiraya aur
-              gaari safar se pehle khud pakka kar lein.
+              This operator’s verification is still pending. Confirm the
+              fare and vehicle yourself before you travel.
             }
           </p>
         </div>
 
         <div class="request-card" id="request">
-          <h3>{{ op.name }} ko request</h3>
+          <h3>Request {{ op.name }}</h3>
           <app-transport-request-form
             [operatorId]="op.id"
             [operatorName]="op.name"

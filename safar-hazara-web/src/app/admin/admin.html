@@ -45,12 +45,12 @@
             <strong>{{ d.name }}</strong>
             <small>/{{ d.slug }} · {{ d.category }}@if (d.district; as district) { · District {{ district.name }} } · {{ d.status }}</small>
           </div>
-          <button class="mini-btn" type="button" (click)="toggleDestinationStatus(d)">{{ d.status === 'published' ? 'Draft karein' : 'Publish karein' }}</button>
+          <button class="mini-btn" type="button" (click)="toggleDestinationStatus(d)">{{ d.status === 'published' ? 'Move to draft' : 'Publish' }}</button>
           <button class="mini-btn" type="button" (click)="editDestination(d)">Edit</button>
           <button class="mini-btn danger" type="button" (click)="deleteDestination(d)">Delete</button>
         </div>
       } @empty {
-        <p class="empty-note">Koi jagah nahi hai.</p>
+        <p class="empty-note">No destinations yet.</p>
       }
     </div>
 
@@ -93,9 +93,9 @@
       </div>
       <div class="two-col">
         <label>
-          Parent place (attraction ho to)
+          Parent place (if this is an attraction)
           <select formControlName="parent_id">
-            <option value="">— Koi nahi —</option>
+            <option value="">— None —</option>
             @for (place of destinations(); track place.id) {
               <option [value]="place.id">{{ place.name }}</option>
             }
@@ -108,7 +108,7 @@
         <label>
           Family suitable
           <select formControlName="family_suitable">
-            <option value="">Maloom nahi</option>
+            <option value="">Unknown</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
           </select>
@@ -128,7 +128,7 @@
           </select>
         </label>
         <label class="check-label">
-          <input type="checkbox" formControlName="is_featured" /> Featured jagah
+          <input type="checkbox" formControlName="is_featured" /> Featured destination
         </label>
       </div>
       <div class="form-actions">
@@ -144,7 +144,7 @@
   <div class="admin-grid">
     <div class="list-card">
       @for (country of geography(); track country.id) {
-        <p class="geo-country">{{ country.name }}@if (country.name_ur) { · {{ country.name_ur }} }</p>
+        <p class="geo-country">{{ country.name }}</p>
         @for (province of country.provinces; track province.id) {
           <p class="geo-province">{{ province.name }}</p>
           @for (division of province.divisions; track division.id) {
@@ -153,14 +153,14 @@
               <div class="row">
                 <div class="row-main">
                   <strong>{{ district.name }}</strong>
-                  <small>{{ district.destinations }} jaghein</small>
+                  <small>{{ district.destinations }} destinations</small>
                 </div>
               </div>
             }
           }
         }
       } @empty {
-        <p class="empty-note">Geography load ho rahi hai…</p>
+        <p class="empty-note">Loading geography…</p>
       }
     </div>
 
@@ -230,19 +230,19 @@
           <button class="mini-btn danger" type="button" (click)="deleteHotel(h)">Delete</button>
         </div>
       } @empty {
-        <p class="empty-note">Koi hotel nahi hai.</p>
+        <p class="empty-note">No hotels yet.</p>
       }
 
       @if (roomHotel(); as rh) {
         <div class="rooms-panel">
-          <h3>{{ rh.name }} — kamray</h3>
+          <h3>{{ rh.name }} — rooms</h3>
           @for (room of rh.rooms; track room.id) {
             <div class="row">
               <div class="row-main">
                 <strong>{{ room.name }}{{ room.is_indicative ? ' (indicative)' : '' }}</strong>
                 <small>
-                  {{ room.capacity_adults }} baray
-                  @if (room.capacity_children) { + {{ room.capacity_children }} bachay }
+                  {{ room.capacity_adults }} adults
+                  @if (room.capacity_children) { + {{ room.capacity_children }} children }
                   • Rs {{ room.price_normal }}/night
                   @if (room.price_peak) { • peak Rs {{ room.price_peak }} }
                   {{ room.status === 'draft' ? ' • draft' : '' }}
@@ -252,7 +252,7 @@
               <button class="mini-btn danger" type="button" (click)="deleteRoom(room)">Delete</button>
             </div>
           } @empty {
-            <p class="empty-note">Is hotel ka koi kamra nahi hai.</p>
+            <p class="empty-note">This hotel has no rooms yet.</p>
           }
           <form class="form-card room-form" [formGroup]="roomForm" (ngSubmit)="saveRoom()">
             <h3>{{ editingRoom() === null ? 'Add Room' : 'Edit Room' }}</h3>
@@ -280,7 +280,7 @@
             </label>
             <div class="form-actions">
               <button class="save-btn" type="submit">Save Room</button>
-              <button class="cancel-btn" type="button" (click)="closeRooms()">Band karein</button>
+              <button class="cancel-btn" type="button" (click)="closeRooms()">Close</button>
             </div>
           </form>
         </div>
@@ -331,13 +331,13 @@
         Owner (hotel_owner user)
         @if (hotelOwners().length) {
           <select formControlName="owner_id">
-            <option value="">— Koi owner nahi —</option>
+            <option value="">— No owner —</option>
             @for (owner of hotelOwners(); track owner.id) {
               <option [value]="owner.id">{{ owner.name }} ({{ owner.email }})</option>
             }
           </select>
         } @else {
-          <input type="text" inputmode="numeric" formControlName="owner_id" placeholder="Owner user ID (khaali = koi nahi)" />
+          <input type="text" inputmode="numeric" formControlName="owner_id" placeholder="Owner user ID (blank = no owner)" />
         }
       </label>
       <label>Description <textarea rows="2" formControlName="description"></textarea></label>
@@ -393,7 +393,7 @@
           <button class="mini-btn danger" type="button" (click)="deleteOperator(o)">Delete</button>
         </div>
       } @empty {
-        <p class="empty-note">Koi operator registered nahi hai. Farzi operator add na karein — asal driver register kare to yahan verify karein.</p>
+        <p class="empty-note">No operators registered yet. Do not add invented operators — verify real drivers here once they register.</p>
       }
     </div>
 
@@ -423,17 +423,17 @@
         <label>Vehicle model <input type="text" formControlName="vehicle_model" /></label>
         <label>Seats <input type="text" inputmode="numeric" formControlName="seats_capacity" /></label>
       </div>
-      <label>Base place <input type="text" formControlName="base_place" placeholder="Masalan Naran bazaar" /></label>
+      <label>Base place <input type="text" formControlName="base_place" placeholder="e.g. Naran bazaar" /></label>
       <label>
         Base destination
         <select formControlName="base_destination_id">
-          <option value="">— List mein nahi —</option>
+          <option value="">— Not in the list —</option>
           @for (d of destinations(); track d.id) {
             <option [value]="d.id">{{ d.name }}</option>
           }
         </select>
       </label>
-      <label>Service areas (comma se alag) <input type="text" formControlName="service_areas" /></label>
+      <label>Service areas (comma-separated) <input type="text" formControlName="service_areas" /></label>
       <div class="two-col">
         <label>
           Verification
@@ -455,13 +455,13 @@
         Owner (transport_operator user)
         @if (transportOwners().length) {
           <select formControlName="owner_id">
-            <option value="">— Koi owner nahi —</option>
+            <option value="">— No owner —</option>
             @for (owner of transportOwners(); track owner.id) {
               <option [value]="owner.id">{{ owner.name }} ({{ owner.email }})</option>
             }
           </select>
         } @else {
-          <input type="text" inputmode="numeric" formControlName="owner_id" placeholder="Owner user ID (khaali = koi nahi)" />
+          <input type="text" inputmode="numeric" formControlName="owner_id" placeholder="Owner user ID (blank = no owner)" />
         }
       </label>
       <label>Description <textarea rows="2" formControlName="description"></textarea></label>
@@ -497,14 +497,14 @@
           <button class="mini-btn danger" type="button" (click)="deleteFare(f)">Delete</button>
         </div>
       } @empty {
-        <p class="empty-note">Koi fare nahi hai.</p>
+        <p class="empty-note">No fares yet.</p>
       }
     </div>
 
     <form id="fare-form" class="form-card" [formGroup]="fareForm" (ngSubmit)="saveFare()">
       <h3>{{ editingFare() === null ? 'Add Fare' : 'Edit Fare' }}</h3>
       <label>
-        Operator (khaali = fare guide)
+        Operator (blank = fare guide)
         <select formControlName="operator_id">
           <option value="">— Fare guide (platform) —</option>
           @for (o of transportOperators(); track o.id) {
@@ -520,7 +520,7 @@
         <label>
           From destination
           <select formControlName="from_destination_id">
-            <option value="">— List mein nahi —</option>
+            <option value="">— Not in the list —</option>
             @for (d of destinations(); track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
             }
@@ -529,7 +529,7 @@
         <label>
           To destination
           <select formControlName="to_destination_id">
-            <option value="">— List mein nahi —</option>
+            <option value="">— Not in the list —</option>
             @for (d of destinations(); track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
             }
@@ -552,7 +552,7 @@
         <label>
           Vehicle
           <select formControlName="vehicle_type">
-            <option value="">— Koi bhi —</option>
+            <option value="">— Any —</option>
             @for (option of vehicleTypeOptions; track option.value) {
               <option [value]="option.value">{{ option.label }}</option>
             }
@@ -588,8 +588,8 @@
           <strong>{{ r.from_place }} → {{ r.to_place }}</strong>
           <small>
             {{ r.guest_name }} • {{ r.guest_phone }} • {{ r.travel_date | date: 'd MMM yyyy' }}
-            • {{ r.passengers }} musafir • {{ transportStatusLabel(r) }}
-            @if (r.operator_name) { • operator: {{ r.operator_name }} } @else { • aam request }
+            • {{ r.passengers }} passengers • {{ transportStatusLabel(r) }}
+            @if (r.operator_name) { • operator: {{ r.operator_name }} } @else { • general request }
             @if (r.message) { • “{{ r.message }}” }
           </small>
         </div>
@@ -601,7 +601,7 @@
         }
       </div>
     } @empty {
-      <p class="empty-note">Abhi koi transport request nahi aayi.</p>
+      <p class="empty-note">No transport requests yet.</p>
     }
   </div>
 
@@ -612,7 +612,7 @@
         <div class="row">
           <div class="row-main">
             <strong>{{ r.name }}</strong>
-            <small>{{ r.start_place }} → {{ r.end_place }} · {{ r.segments.length }} hisse · {{ r.is_published ? 'Published' : 'Unpublished' }} · Status: {{ r.overall_status }}</small>
+            <small>{{ r.start_place }} → {{ r.end_place }} · {{ r.segments.length }} segments · {{ r.is_published ? 'Published' : 'Unpublished' }} · Status: {{ r.overall_status }}</small>
           </div>
           <button class="mini-btn" type="button" (click)="editRoute(r)">Edit</button>
           <button class="mini-btn danger" type="button" (click)="deleteRoute(r)">Delete</button>
@@ -628,7 +628,7 @@
           </div>
         }
       } @empty {
-        <p class="empty-note">Koi route nahi hai.</p>
+        <p class="empty-note">No routes yet.</p>
       }
     </div>
 
@@ -643,10 +643,10 @@
           <label>End place <input type="text" formControlName="end_place" /></label>
         </div>
         <div class="two-col">
-          <label>Total distance km (takreeban) <input type="text" inputmode="decimal" formControlName="total_distance_km" /></label>
+          <label>Total distance (km, approx.) <input type="text" inputmode="decimal" formControlName="total_distance_km" /></label>
           <label>Sort order <input type="text" inputmode="numeric" formControlName="sort_order" /></label>
         </div>
-        <label class="check-label"><input type="checkbox" formControlName="is_published" /> Published (public ko nazar aaye)</label>
+        <label class="check-label"><input type="checkbox" formControlName="is_published" /> Published (visible to the public)</label>
         <div class="form-actions">
           <button class="save-btn" type="submit">{{ editingRoute() === null ? 'Add Route' : 'Save Changes' }}</button>
           @if (editingRoute() !== null) {
@@ -659,7 +659,7 @@
         <h3>{{ editingSegment() === null ? 'Add Segment' : 'Edit Segment' }}</h3>
         <label>Route
           <select formControlName="route_id">
-            <option value="" disabled>— Route chunein —</option>
+            <option value="" disabled>— Choose a route —</option>
             @for (r of roadRoutes(); track r.id) {
               <option [value]="r.id">{{ r.name }}</option>
             }
@@ -670,17 +670,17 @@
           <label>To place <input type="text" formControlName="to_place" /></label>
         </div>
         <div class="two-col">
-          <label>From destination (agar hai)
+          <label>From destination (if any)
             <select formControlName="from_destination_id">
-              <option value="">— Koi nahi —</option>
+              <option value="">— None —</option>
               @for (d of destinations(); track d.id) {
                 <option [value]="d.id">{{ d.name }}</option>
               }
             </select>
           </label>
-          <label>To destination (agar hai)
+          <label>To destination (if any)
             <select formControlName="to_destination_id">
-              <option value="">— Koi nahi —</option>
+              <option value="">— None —</option>
               @for (d of destinations(); track d.id) {
                 <option [value]="d.id">{{ d.name }}</option>
               }
@@ -691,7 +691,7 @@
           <label>Sort order <input type="text" inputmode="numeric" formControlName="sort_order" /></label>
           <label>Vehicle suitability
             <select formControlName="vehicle_suitability">
-              <option value="car">Car — sab gaariyan</option>
+              <option value="car">Car — all cars</option>
               <option value="suv">SUV / high clearance</option>
               <option value="jeep">Jeep only</option>
               <option value="4x4">4x4 only</option>
@@ -699,7 +699,7 @@
           </label>
         </div>
         <div class="two-col">
-          <label>Distance km (takreeban) <input type="text" inputmode="decimal" formControlName="distance_km" /></label>
+          <label>Distance (km, approx.) <input type="text" inputmode="decimal" formControlName="distance_km" /></label>
           <label>Travel minutes <input type="text" inputmode="numeric" formControlName="travel_minutes" /></label>
         </div>
         <div class="two-col">
@@ -742,17 +742,17 @@
           <button class="mini-btn danger" type="button" (click)="deleteAdvisory(a)">Delete</button>
         </div>
       } @empty {
-        <p class="empty-note">Abhi koi advisory nahi hai. Mosam ya road ka elaan ho to yahan se publish karein — farzi live weather kabhi nahi.</p>
+        <p class="empty-note">No advisories yet. Publish weather or road announcements here — never invented live weather.</p>
       }
     </div>
 
     <form id="advisory-form" class="form-card" [formGroup]="advisoryForm" (ngSubmit)="saveAdvisory()">
       <h3>{{ editingAdvisory() === null ? 'Add Advisory' : 'Edit Advisory' }}</h3>
-      <label>Title <input type="text" formControlName="title" placeholder="Masalan: Babusar road baraf ki wajah se band" /></label>
-      <label>Tafseel <textarea rows="3" formControlName="body" placeholder="Tourist ko kya karna chahiye, saade alfaaz mein…"></textarea></label>
+      <label>Title <input type="text" formControlName="title" placeholder="e.g. Babusar Road closed due to snow" /></label>
+      <label>Details <textarea rows="3" formControlName="body" placeholder="What tourists should do, in plain words…"></textarea></label>
       <div class="two-col">
         <label>
-          Qisam
+          Type
           <select formControlName="advisory_type">
             @for (option of advisoryTypeOptions; track option.value) {
               <option [value]="option.value">{{ option.label }}</option>
@@ -770,28 +770,28 @@
       </div>
       <div class="two-col">
         <label>
-          District (khaali = poori Hazara)
+          District (blank = all of Hazara)
           <select formControlName="district_id">
-            <option value="">— Poori Hazara —</option>
+            <option value="">— All of Hazara —</option>
             @for (district of allDistricts(); track district.id) {
               <option [value]="district.id">{{ district.name }}</option>
             }
           </select>
         </label>
         <label>
-          Destination (ikhtiyari)
+          Destination (optional)
           <select formControlName="destination_id">
-            <option value="">— Koi khaas jagah nahi —</option>
+            <option value="">— No specific place —</option>
             @for (d of destinations(); track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
             }
           </select>
         </label>
       </div>
-      <label>Source <input type="text" formControlName="source" placeholder="Masalan PDMA, Met Office, admin note" /></label>
+      <label>Source <input type="text" formControlName="source" placeholder="e.g. PDMA, Met Office, admin note" /></label>
       <div class="two-col">
-        <label>Aaghaz (khaali = abhi) <input type="datetime-local" formControlName="starts_at" /></label>
-        <label>Ikhtitam (khaali = aglay elaan tak) <input type="datetime-local" formControlName="ends_at" /></label>
+        <label>Starts (blank = now) <input type="datetime-local" formControlName="starts_at" /></label>
+        <label>Ends (blank = until the next announcement) <input type="datetime-local" formControlName="ends_at" /></label>
       </div>
       <label>
         Status
@@ -819,7 +819,7 @@
             <strong>{{ c.name }} — {{ c.phone }}</strong>
             <small>
               {{ contactCategoryLabel(c) }} • {{ c.scope_label }}
-              @if (c.is_24h) { • 24 ghante }
+              @if (c.is_24h) { • 24 hours }
               @if (c.status === 'draft') { • draft }
               @if (c.address) { • {{ c.address }} }
             </small>
@@ -828,7 +828,7 @@
           <button class="mini-btn danger" type="button" (click)="deleteContact(c)">Delete</button>
         </div>
       } @empty {
-        <p class="empty-note">Directory khaali hai. Sirf tasdeeq shuda number jodein — ghalat emergency number na hone se zyada khatarnak hai.</p>
+        <p class="empty-note">The directory is empty. Add only verified numbers — a wrong emergency number is more dangerous than none.</p>
       }
     </div>
 
@@ -851,25 +851,25 @@
           </select>
         </label>
       </div>
-      <label>Name <input type="text" formControlName="name" placeholder="Masalan District Hospital Mansehra" /></label>
+      <label>Name <input type="text" formControlName="name" placeholder="e.g. District Hospital Mansehra" /></label>
       <div class="two-col">
-        <label>Phone <input type="text" formControlName="phone" placeholder="Masalan 0997-123456 ya 1122" /></label>
-        <label>WhatsApp <input type="text" formControlName="whatsapp" placeholder="Ikhtiyari" /></label>
+        <label>Phone <input type="text" formControlName="phone" placeholder="e.g. 0997-123456 or 1122" /></label>
+        <label>WhatsApp <input type="text" formControlName="whatsapp" placeholder="Optional" /></label>
       </div>
       <div class="two-col">
         <label>
-          District (khaali = qaumi/soobai)
+          District (blank = national/provincial)
           <select formControlName="district_id">
-            <option value="">— Poori Hazara / qaumi —</option>
+            <option value="">— All of Hazara / national —</option>
             @for (district of allDistricts(); track district.id) {
               <option [value]="district.id">{{ district.name }}</option>
             }
           </select>
         </label>
         <label>
-          Destination (ikhtiyari)
+          Destination (optional)
           <select formControlName="destination_id">
-            <option value="">— Koi khaas jagah nahi —</option>
+            <option value="">— No specific place —</option>
             @for (d of destinations(); track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
             }
@@ -880,7 +880,7 @@
       <label>Notes <textarea rows="2" formControlName="notes"></textarea></label>
       <div class="two-col">
         <label>Sort order <input type="text" inputmode="numeric" formControlName="sort_order" /></label>
-        <label class="check-label"><input type="checkbox" formControlName="is_24h" /> 24 ghante khula hai</label>
+        <label class="check-label"><input type="checkbox" formControlName="is_24h" /> Open 24 hours</label>
       </div>
       <div class="form-actions">
         <button class="save-btn" type="submit">{{ editingContact() === null ? 'Add Contact' : 'Save Changes' }}</button>
@@ -905,7 +905,7 @@
         <button class="mini-btn danger" type="button" (click)="deleteReport(r)">Delete</button>
       </div>
     } @empty {
-      <p class="empty-note">Koi report nahi hai.</p>
+      <p class="empty-note">No reports yet.</p>
     }
   </div>
 </section>

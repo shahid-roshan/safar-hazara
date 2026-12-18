@@ -5,8 +5,8 @@ import { isoDate } from './date';
 describe('apiErrorMessage', () => {
   it('returns the backend detail sentence', () => {
     expect(
-      apiErrorMessage({ error: { detail: 'Hotel nahi mila.' } }, 'fallback'),
-    ).toBe('Hotel nahi mila.');
+      apiErrorMessage({ error: { detail: 'Hotel not found.' } }, 'fallback'),
+    ).toBe('Hotel not found.');
   });
 
   it('joins FastAPI validation messages instead of [object Object]', () => {

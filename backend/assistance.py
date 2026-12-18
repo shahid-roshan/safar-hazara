@@ -62,13 +62,13 @@ EMERGENCY_PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s\-]{1,18}$")
 # pakke public number hain. (category, name, phone, notes, sort_order)
 SEED_CONTACTS = [
     ("rescue", "Rescue 1122", "1122",
-     "Medical emergency, aag aur rescue ke liye. Poore Pakistan mein muft hai.", 1),
+     "For medical emergencies, fire and rescue. Free of charge across Pakistan.", 1),
     ("police", "Police Emergency", "15",
-     "Police ki fori madad ke liye.", 2),
+     "For immediate police assistance.", 2),
     ("helpline", "Motorway Police (NHMP)", "130",
-     "National highways aur motorway par madad aur road ki maloomat.", 3),
+     "Help and road information on national highways and motorways.", 3),
     ("helpline", "KP Tourist Helpline", "1422",
-     "Khyber Pakhtunkhwa mein tourist ki rehnumai aur shikayat ke liye.", 4),
+     "Tourist guidance and complaints in Khyber Pakhtunkhwa.", 4),
 ]
 
 
@@ -172,7 +172,7 @@ def _find_destination(
 
 def _check_scope(db: Session, district_id: int | None, destination_id: int | None) -> None:
     if district_id is not None and db.get(District, district_id) is None:
-        raise HTTPException(status_code=422, detail="District theek chunein")
+        raise HTTPException(status_code=422, detail="Please select a valid district")
     _find_destination(db, destination_id)
 
 
@@ -216,7 +216,7 @@ class AdvisoryIn(BaseModel):
         starts = _as_utc(self.starts_at)
         ends = _as_utc(self.ends_at)
         if starts and ends and ends <= starts:
-            raise ValueError("Advisory ka ikhtitam (ends_at) aaghaz (starts_at) ke baad hona chahiye")
+            raise ValueError("The advisory end time (ends_at) must be after the start time (starts_at)")
         return self
 
 
@@ -265,14 +265,14 @@ class EmergencyContactIn(BaseModel):
     @classmethod
     def phone_must_look_right(cls, value: str) -> str:
         if not EMERGENCY_PHONE_PATTERN.match(value):
-            raise ValueError("Phone number theek likhein, masalan 1122 ya 0341-1234567")
+            raise ValueError("Please enter a valid phone number, for example 1122 or 0341-1234567")
         return value
 
     @field_validator("whatsapp")
     @classmethod
     def whatsapp_must_look_right(cls, value: str | None) -> str | None:
         if value and not PHONE_PATTERN.match(value):
-            raise ValueError("WhatsApp number theek likhein, masalan 0341-1234567")
+            raise ValueError("Please enter a valid WhatsApp number, for example 0341-1234567")
         return value
 
 
@@ -287,7 +287,7 @@ def _scope_label(district: District | None, destination: Destination | None) -> 
         return destination.name
     if district is not None:
         return f"District {district.name}"
-    return "Poori Hazara"
+    return "All of Hazara"
 
 
 def advisory_out(advisory: Advisory) -> AdvisoryOut:
@@ -357,7 +357,7 @@ _SEVERITY_ORDER = case(
     ),
     responses={200: {"description": "Active advisories", "content": {"application/json": {"example": [
         {"id": 9, "title": "Illustrative advisory", "body": "Example text only.",
-         "advisory_type": "weather", "severity": "caution", "scope_label": "Poori Hazara",
+         "advisory_type": "weather", "severity": "caution", "scope_label": "All of Hazara",
          "source": "Example source", "starts_at": "2026-12-18T00:00:00Z", "ends_at": None,
          "status": "published", "is_active": True, "published_at": "2026-12-18T00:00:00Z",
          "created_at": "2026-12-18T00:00:00Z", "updated_at": None}
@@ -420,7 +420,7 @@ def list_advisories(
     ),
     responses={200: {"description": "Active advisory", "content": {"application/json": {"example":
         {"id": 9, "title": "Illustrative advisory", "body": "Example text only.",
-         "advisory_type": "weather", "severity": "caution", "scope_label": "Poori Hazara",
+         "advisory_type": "weather", "severity": "caution", "scope_label": "All of Hazara",
          "source": "Example source", "starts_at": "2026-12-18T00:00:00Z", "ends_at": None,
          "status": "published", "is_active": True, "published_at": "2026-12-18T00:00:00Z",
          "created_at": "2026-12-18T00:00:00Z", "updated_at": None}
@@ -460,7 +460,7 @@ def get_advisory(advisory_id: int, db: Session = Depends(get_db)):
     ),
     responses={200: {"description": "Emergency contacts, or category groups when grouped=true", "content": {"application/json": {"example": [
         {"id": 1, "category": "rescue", "name": "Rescue 1122", "phone": "1122",
-         "scope_label": "Poori Hazara", "is_24h": True, "sort_order": 1, "status": "published"}
+         "scope_label": "All of Hazara", "is_24h": True, "sort_order": 1, "status": "published"}
     ]}}}},
 )
 def list_emergency_contacts(
@@ -615,7 +615,7 @@ def _notify_advisory_audience(db: Session, advisory: Advisory, actor: User) -> i
     for user_id in user_ids:
         notify(
             db, user_id, "advisory_published",
-            f"Nayi advisory: {advisory.title}",
+            f"New advisory: {advisory.title}",
             advisory.body[:300],
             "/advisories",
         )

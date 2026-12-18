@@ -3,7 +3,7 @@
     <span class="mark">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
     </span>
-    Safar Hazara <small>سفر ہزارہ</small>
+    Safar&nbsp;<small>Hazara</small>
   </a>
   <nav>
     <a routerLink="/hotels">Hotels</a>
@@ -20,14 +20,14 @@
 <section class="page-head">
   <div class="wrap">
     <div class="eyebrow">Hotel owner panel</div>
-    <h1>Mere hotels,<br><em>meri requests</em></h1>
+    <h1>My hotels,<br><em>my requests</em></h1>
     <p>
-      Yahan sirf aap ke hotels hain. Naya hotel admin ki verification ke
-      baad public site par aata hai. Booking request confirm karna aap ka
-      faisla hai — payment mehman hotel par dega.
+      Only your hotels appear here. A new hotel goes on the public site
+      after admin verification. Confirming a booking request is your
+      decision — the guest pays at the hotel.
     </p>
     @if (pendingCount()) {
-      <p class="pending-note">{{ pendingCount() }} booking request(s) jawab ki muntazir hain.</p>
+      <p class="pending-note">{{ pendingCount() }} booking request(s) waiting for your reply.</p>
     }
   </div>
 </section>
@@ -37,21 +37,21 @@
   @if (errorMessage()) { <p class="form-error">{{ errorMessage() }}</p> }
 
   <div class="section-head">
-    <h2>Mere hotels</h2>
-    <button type="button" class="btn small" (click)="newHotel()">+ Naya hotel jodein</button>
+    <h2>My hotels</h2>
+    <button type="button" class="btn small" (click)="newHotel()">+ Add a new hotel</button>
   </div>
 
   @if (showHotelForm()) {
     <form id="hotel-form" class="panel form-grid" [formGroup]="hotelForm" (ngSubmit)="saveHotel()">
-      <h3>{{ editingHotel() === null ? 'Naya hotel' : 'Hotel badlein' }}</h3>
+      <h3>{{ editingHotel() === null ? 'New hotel' : 'Edit hotel' }}</h3>
       <div class="field">
-        <label for="oh-name">Hotel ka naam</label>
+        <label for="oh-name">Hotel name</label>
         <input id="oh-name" type="text" formControlName="name">
       </div>
       <div class="field">
-        <label for="oh-destination">Jagah</label>
+        <label for="oh-destination">Place</label>
         <select id="oh-destination" formControlName="destination_id">
-          <option [ngValue]="null">Jagah chunein</option>
+          <option [ngValue]="null">Choose a place</option>
           @for (place of destinations(); track place.id) {
             <option [ngValue]="place.id">{{ place.name }}</option>
           }
@@ -74,31 +74,31 @@
         <input id="oh-whatsapp" type="tel" formControlName="whatsapp" placeholder="+92 3xx xxxxxxx">
       </div>
       <div class="field">
-        <label for="oh-address">Pata</label>
+        <label for="oh-address">Address</label>
         <input id="oh-address" type="text" formControlName="address">
       </div>
       <div class="field">
-        <label for="oh-min">Kam qeemat / night (Rs)</label>
+        <label for="oh-min">Minimum price / night (Rs)</label>
         <input id="oh-min" type="number" formControlName="price_min" min="0">
       </div>
       <div class="field">
-        <label for="oh-max">Zyada qeemat / night (Rs)</label>
+        <label for="oh-max">Maximum price / night (Rs)</label>
         <input id="oh-max" type="number" formControlName="price_max" min="0">
       </div>
       <div class="field">
-        <label for="oh-in">Check-in waqt</label>
+        <label for="oh-in">Check-in time</label>
         <input id="oh-in" type="time" formControlName="check_in_time">
       </div>
       <div class="field">
-        <label for="oh-out">Check-out waqt</label>
+        <label for="oh-out">Check-out time</label>
         <input id="oh-out" type="time" formControlName="check_out_time">
       </div>
       <div class="field wide">
-        <label for="oh-desc">Taaruf</label>
+        <label for="oh-desc">Description</label>
         <textarea id="oh-desc" rows="3" formControlName="description"></textarea>
       </div>
       <div class="field wide">
-        <label for="oh-services">Sahulatein (comma se alag)</label>
+        <label for="oh-services">Facilities (separated by commas)</label>
         <input id="oh-services" type="text" formControlName="services" placeholder="WiFi, Parking, Restaurant, Hot Water">
       </div>
       <div class="field wide">
@@ -111,7 +111,7 @@
       </div>
       <div class="actions wide">
         <button type="submit" class="btn" [disabled]="savingHotel()">
-          {{ savingHotel() ? 'Save ho raha hai…' : 'Hotel save karein' }}
+          {{ savingHotel() ? 'Saving…' : 'Save hotel' }}
         </button>
         <button type="button" class="btn ghost" (click)="cancelHotelForm()">Cancel</button>
       </div>
@@ -119,13 +119,13 @@
   }
 
   @if (loading()) {
-    <p class="state-note">Hotels load ho rahe hain…</p>
+    <p class="state-note">Loading hotels…</p>
   } @else if (hotels().length === 0) {
     <div class="empty">
-      <h3>Abhi koi hotel aap ke account se juda nahi</h3>
-      <p>Naya hotel jodein — admin verify karke public site par lagayega.
-         Agar aap ka hotel pehle se list mein hai to admin se kahen ke woh
-         aap ke account se jod de.</p>
+      <h3>No hotel is linked to your account yet</h3>
+      <p>Add a new hotel — an admin will verify it and put it on the public site.
+         If your hotel is already listed, ask the admin to link it
+         to your account.</p>
     </div>
   } @else {
     @for (hotel of hotels(); track hotel.id) {
@@ -141,12 +141,12 @@
               @if (hotel.is_verified) {
                 <span class="badge verified"><app-icon name="check" /> Verified listing</span>
               } @else if (hotel.verification_status === 'pending') {
-                <span class="badge pending">Verification baaki hai</span>
+                <span class="badge pending">Verification pending</span>
               } @else {
                 <span class="badge">Unverified</span>
               }
               @if (hotel.status === 'draft') {
-                <span class="badge pending">Draft — public ko nazar nahi aata</span>
+                <span class="badge pending">Draft — not visible to the public</span>
               } @else {
                 <span class="badge verified">Published</span>
               }
@@ -157,7 +157,7 @@
               <a class="btn outline small" [routerLink]="['/hotels', hotel.id]">Public page</a>
             }
             <button type="button" class="btn outline small" (click)="editHotel(hotel)">Edit</button>
-            <button type="button" class="btn small" (click)="newRoom(hotel)">+ Kamra</button>
+            <button type="button" class="btn small" (click)="newRoom(hotel)">+ Room</button>
           </div>
         </div>
 
@@ -169,8 +169,8 @@
                 @if (room.is_indicative) { <span class="badge pending">Indicative</span> }
                 @if (room.status === 'draft') { <span class="badge">Draft</span> }
                 <small>
-                  {{ room.capacity_adults }} baray
-                  @if (room.capacity_children) { · {{ room.capacity_children }} bachay }
+                  {{ room.capacity_adults }} adults
+                  @if (room.capacity_children) { · {{ room.capacity_children }} children }
                   · Rs {{ room.price_normal | number }}/night
                   @if (room.price_peak) { · peak Rs {{ room.price_peak | number }} }
                 </small>
@@ -181,59 +181,59 @@
               </div>
             </div>
           } @empty {
-            <p class="muted">Abhi koi kamra nahi joda. Kamra jodein taake mehman sahi qeemat dekh sake.</p>
+            <p class="muted">No rooms added yet. Add a room so guests can see the right price.</p>
           }
         </div>
 
         @if (roomHotelId() === hotel.id) {
           <form class="form-grid room-form" [formGroup]="roomForm" (ngSubmit)="saveRoom()">
-            <h4>{{ editingRoom() === null ? 'Naya kamra' : 'Kamra badlein' }} — {{ hotel.name }}</h4>
+            <h4>{{ editingRoom() === null ? 'New room' : 'Edit room' }} — {{ hotel.name }}</h4>
             <div class="field">
-              <label>Kamray ka naam</label>
-              <input type="text" formControlName="name" aria-label="Kamray ka naam" placeholder="Family Room">
+              <label>Room name</label>
+              <input type="text" formControlName="name" aria-label="Room name" placeholder="Family Room">
             </div>
             <div class="field">
-              <label>Baray (gunjaish)</label>
-              <input type="number" formControlName="capacity_adults" min="1" aria-label="Baray (gunjaish)">
+              <label>Adults (capacity)</label>
+              <input type="number" formControlName="capacity_adults" min="1" aria-label="Adults (capacity)">
             </div>
             <div class="field">
-              <label>Bachay (gunjaish)</label>
-              <input type="number" formControlName="capacity_children" min="0" aria-label="Bachay (gunjaish)">
+              <label>Children (capacity)</label>
+              <input type="number" formControlName="capacity_children" min="0" aria-label="Children (capacity)">
             </div>
             <div class="field">
-              <label>Bistar</label>
-              <input type="text" formControlName="beds" aria-label="Bistar" placeholder="1 double + 1 single">
+              <label>Beds</label>
+              <input type="text" formControlName="beds" aria-label="Beds" placeholder="1 double + 1 single">
             </div>
             <div class="field">
-              <label>Aam qeemat / night (Rs)</label>
-              <input type="number" formControlName="price_normal" min="0" aria-label="Aam qeemat / night (Rs)">
+              <label>Standard price / night (Rs)</label>
+              <input type="number" formControlName="price_normal" min="0" aria-label="Standard price / night (Rs)">
             </div>
             <div class="field">
-              <label>Weekend qeemat (Rs)</label>
-              <input type="number" formControlName="price_weekend" min="0" aria-label="Weekend qeemat (Rs)">
+              <label>Weekend price (Rs)</label>
+              <input type="number" formControlName="price_weekend" min="0" aria-label="Weekend price (Rs)">
             </div>
             <div class="field">
-              <label>Peak season qeemat (Rs)</label>
-              <input type="number" formControlName="price_peak" min="0" aria-label="Peak season qeemat (Rs)">
+              <label>Peak season price (Rs)</label>
+              <input type="number" formControlName="price_peak" min="0" aria-label="Peak season price (Rs)">
             </div>
             <div class="field">
-              <label>Kul kamray</label>
-              <input type="number" formControlName="total_units" min="1" aria-label="Kul kamray">
+              <label>Total rooms</label>
+              <input type="number" formControlName="total_units" min="1" aria-label="Total rooms">
             </div>
             <div class="field">
-              <label>Halat</label>
-              <select formControlName="status" aria-label="Halat">
+              <label>Status</label>
+              <select formControlName="status" aria-label="Status">
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
               </select>
             </div>
             <div class="field wide">
-              <label>Sahulatein (comma se alag)</label>
-              <input type="text" formControlName="amenities" aria-label="Sahulatein" placeholder="Hot water, Heater, Balcony">
+              <label>Facilities (separated by commas)</label>
+              <input type="text" formControlName="amenities" aria-label="Facilities" placeholder="Hot water, Heater, Balcony">
             </div>
             <div class="actions wide">
               <button type="submit" class="btn" [disabled]="savingRoom()">
-                {{ savingRoom() ? 'Save ho raha hai…' : 'Kamra save karein' }}
+                {{ savingRoom() ? 'Saving…' : 'Save room' }}
               </button>
               <button type="button" class="btn ghost" (click)="cancelRoomForm()">Cancel</button>
             </div>
@@ -246,7 +246,7 @@
   <div class="section-head">
     <h2>Booking requests</h2>
     <select class="filter-select" aria-label="Booking requests filter" [value]="bookingFilter()" (change)="onBookingFilter($event)">
-      <option value="">Saari requests</option>
+      <option value="">All requests</option>
       <option value="pending">Pending</option>
       <option value="confirmed">Confirmed</option>
       <option value="rejected">Rejected</option>
@@ -265,12 +265,12 @@
           {{ b.hotel_name }}
           @if (b.room_name) { · {{ b.room_name }} }
           · {{ b.check_in | date: 'd MMM' }} – {{ b.check_out | date: 'd MMM yyyy' }}
-          ({{ b.nights }} raatein) · {{ b.guests }} mehman · {{ b.rooms_requested }} kamra
+          ({{ b.nights }} nights) · {{ b.guests }} guests · {{ b.rooms_requested }} room(s)
         </div>
         <div class="meta">
           <a [href]="'tel:' + b.guest_phone">{{ b.guest_phone }}</a>
           @if (b.guest_email) { · {{ b.guest_email }} }
-          @if (b.estimated_total) { · andaza Rs {{ b.estimated_total | number }} (indicative) }
+          @if (b.estimated_total) { · estimate Rs {{ b.estimated_total | number }} (indicative) }
         </div>
         @if (b.message) { <p class="message">“{{ b.message }}”</p> }
         @if (b.capacity_note) { <p class="capacity">{{ b.capacity_note }}</p> }
@@ -290,6 +290,6 @@
       }
     </article>
   } @empty {
-    <p class="state-note">Is filter par koi booking request nahi hai.</p>
+    <p class="state-note">No booking requests match this filter.</p>
   }
 </div>

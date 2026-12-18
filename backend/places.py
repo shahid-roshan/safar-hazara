@@ -134,7 +134,7 @@ def ensure_geography(db: Session) -> None:
             place.is_featured = True
         if slug == "manoor-valley" and not place.mobile_coverage:
             # Purane local_tips mein yehi likha tha; wahi baat sahi khane mein.
-            place.mobile_coverage = "Raste mein mobile signal kam ho jata hai"
+            place.mobile_coverage = "Mobile signal is weak along the way"
     db.commit()
 
 
@@ -557,15 +557,15 @@ class DestinationIn(BaseModel):
 
 def check_links(data: DestinationIn, db: Session, own_id: int | None = None) -> None:
     if data.district_id is not None and db.get(District, data.district_id) is None:
-        raise HTTPException(status_code=400, detail="District nahi mila")
+        raise HTTPException(status_code=400, detail="District not found")
     if data.parent_id is not None:
         if data.parent_id == own_id:
             raise HTTPException(
-                status_code=400, detail="Jagah apni hi parent nahi ho sakti"
+                status_code=400, detail="A place cannot be its own parent"
             )
         parent = db.get(Destination, data.parent_id)
         if parent is None or parent.deleted_at is not None:
-            raise HTTPException(status_code=400, detail="Parent jagah nahi mili")
+            raise HTTPException(status_code=400, detail="Parent place not found")
         # Gol chakkar (A ka parent B, B ka parent A) bhi rokna hai,
         # warna breadcrumb/attractions ki tartib kabhi khatam na ho.
         seen = {own_id}
@@ -574,7 +574,7 @@ def check_links(data: DestinationIn, db: Session, own_id: int | None = None) -> 
             if cursor.id in seen:
                 raise HTTPException(
                     status_code=400,
-                    detail="Parent ka gol chakkar ban raha hai; dusri jagah chunein",
+                    detail="That would create a parent loop; please choose a different place",
                 )
             seen.add(cursor.id)
             cursor = (
@@ -609,7 +609,7 @@ def admin_create_destination(
     data: DestinationIn, admin: User = Depends(managers), db: Session = Depends(get_db)
 ):
     if db.scalar(select(Destination).where(Destination.slug == data.slug)) is not None:
-        raise HTTPException(status_code=400, detail="Is slug ki jagah pehle se maujood hai")
+        raise HTTPException(status_code=400, detail="A place with this slug already exists")
     check_links(data, db)
     place = Destination(**data.model_dump())
     db.add(place)
@@ -636,7 +636,7 @@ def admin_update_destination(
         )
     )
     if clash is not None:
-        raise HTTPException(status_code=400, detail="Is slug ki jagah pehle se maujood hai")
+        raise HTTPException(status_code=400, detail="A place with this slug already exists")
     check_links(data, db, own_id=destination_id)
     for field, value in data.model_dump().items():
         setattr(place, field, value)
@@ -765,9 +765,9 @@ def admin_create_division(
     data: DivisionIn, admin: User = Depends(managers), db: Session = Depends(get_db)
 ):
     if db.get(Province, data.province_id) is None:
-        raise HTTPException(status_code=400, detail="Province nahi mili")
+        raise HTTPException(status_code=400, detail="Province not found")
     if db.scalar(select(Division).where(Division.slug == data.slug)) is not None:
-        raise HTTPException(status_code=400, detail="Is slug ki division pehle se hai")
+        raise HTTPException(status_code=400, detail="A division with this slug already exists")
     division = Division(**data.model_dump())
     db.add(division)
     db.flush()
@@ -781,9 +781,9 @@ def admin_create_district(
     data: DistrictIn, admin: User = Depends(managers), db: Session = Depends(get_db)
 ):
     if db.get(Division, data.division_id) is None:
-        raise HTTPException(status_code=400, detail="Division nahi mili")
+        raise HTTPException(status_code=400, detail="Division not found")
     if db.scalar(select(District).where(District.slug == data.slug)) is not None:
-        raise HTTPException(status_code=400, detail="Is slug ka district pehle se hai")
+        raise HTTPException(status_code=400, detail="A district with this slug already exists")
     district = District(**data.model_dump())
     db.add(district)
     db.flush()

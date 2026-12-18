@@ -321,7 +321,7 @@ export class Admin implements OnInit {
     });
     this.destinationApi.getGeography().subscribe({
       next: (g) => this.geography.set(g),
-      error: () => this.errorMessage.set('Geography load nahi hui.'),
+      error: () => this.errorMessage.set('Could not load geography.'),
     });
     // Admin list mein draft aur pending hotels bhi aate hain.
     this.hotelApi.adminHotels().subscribe({
@@ -332,7 +332,7 @@ export class Admin implements OnInit {
           this.roomHotel.set(h.find((hotel) => hotel.id === current.id) ?? null);
         }
       },
-      error: () => this.errorMessage.set('Server se data nahi aaya. Backend chal raha hai?'),
+      error: () => this.errorMessage.set('No data from the server. Is the backend running?'),
     });
     // Owner assign karne ke liye hotel_owner users (sirf super admin ko
     // users list milti hai; regional admin owner ID likh sakta hai).
@@ -351,15 +351,15 @@ export class Admin implements OnInit {
     // Transport admin list mein draft/pending operators bhi aate hain.
     this.transportApi.adminOperators().subscribe({
       next: (o) => this.transportOperators.set(o),
-      error: () => this.errorMessage.set('Transport operators load nahi hue.'),
+      error: () => this.errorMessage.set('Could not load transport operators.'),
     });
     this.transportApi.adminFares().subscribe({
       next: (f) => this.transportFares.set(f),
-      error: () => this.errorMessage.set('Transport fares load nahi hue.'),
+      error: () => this.errorMessage.set('Could not load transport fares.'),
     });
     this.transportApi.adminRequests().subscribe({
       next: (r) => this.transportRequests.set(r),
-      error: () => this.errorMessage.set('Transport requests load nahi hueen.'),
+      error: () => this.errorMessage.set('Could not load transport requests.'),
     });
     this.roadApi.getAdminRoutes().subscribe({
       next: (r) => this.roadRoutes.set(r),
@@ -371,11 +371,11 @@ export class Admin implements OnInit {
     });
     this.assistanceApi.adminAdvisories().subscribe({
       next: (a) => this.advisories.set(a),
-      error: () => this.errorMessage.set('Advisories load nahi hueen.'),
+      error: () => this.errorMessage.set('Could not load advisories.'),
     });
     this.assistanceApi.adminEmergencyContacts().subscribe({
       next: (c) => this.emergencyContacts.set(c),
-      error: () => this.errorMessage.set('Emergency contacts load nahi hue.'),
+      error: () => this.errorMessage.set('Could not load emergency contacts.'),
     });
   }
 
@@ -386,7 +386,7 @@ export class Admin implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(apiErrorMessage(err, 'Kuch ghalat ho gaya. Dobara koshish karein.'));
+    this.errorMessage.set(apiErrorMessage(err, 'Something went wrong. Please try again.'));
   }
 
   private done(text: string) {
@@ -464,7 +464,7 @@ export class Admin implements OnInit {
     const latitude = Number(v.latitude);
     const longitude = Number(v.longitude);
     if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-      this.errorMessage.set('Latitude -90 se 90 aur longitude -180 se 180 ke darmiyan rakhein.');
+      this.errorMessage.set('Latitude must be between -90 and 90, and longitude between -180 and 180.');
       return;
     }
     const data: DestinationForm = {
@@ -501,18 +501,18 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelDestinationEdit();
-        this.done(id === null ? 'Jagah add ho gayi.' : 'Jagah update ho gayi.');
+        this.done(id === null ? 'Destination added.' : 'Destination updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   deleteDestination(d: Destination) {
-    if (!confirm(`"${d.name}" delete karein? Jagah public site se hat jayegi; record aur us ke hotels/reports mehfooz rahenge.`)) {
+    if (!confirm(`Delete "${d.name}"? It will be removed from the public site; the record and its hotels and reports will be kept.`)) {
       return;
     }
     this.adminApi.deleteDestination(d.id).subscribe({
-      next: () => this.done('Jagah delete ho gayi.'),
+      next: () => this.done('Destination deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -523,8 +523,8 @@ export class Admin implements OnInit {
       next: () =>
         this.done(
           next === 'published'
-            ? `"${d.name}" publish ho gayi.`
-            : `"${d.name}" draft ho gayi, public site se hat gayi.`,
+            ? `"${d.name}" is now published.`
+            : `"${d.name}" is now a draft and has been removed from the public site.`,
         ),
       error: (e) => this.fail(e),
     });
@@ -548,7 +548,7 @@ export class Admin implements OnInit {
       .subscribe({
         next: () => {
           this.districtForm.reset();
-          this.done('District add ho gaya.');
+          this.done('District added.');
         },
         error: (e) => this.fail(e),
       });
@@ -570,7 +570,7 @@ export class Admin implements OnInit {
       .subscribe({
         next: () => {
           this.divisionForm.reset();
-          this.done('Division add ho gayi.');
+          this.done('Division added.');
         },
         error: (e) => this.fail(e),
       });
@@ -619,7 +619,7 @@ export class Admin implements OnInit {
     }
     const v = this.hotelForm.getRawValue();
     if (Number(v.price_max) < Number(v.price_min)) {
-      this.errorMessage.set('Zyada qeemat kam qeemat se kam nahi ho sakti.');
+      this.errorMessage.set('The maximum price cannot be lower than the minimum price.');
       return;
     }
     const data: HotelForm = {
@@ -652,27 +652,27 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelHotelEdit();
-        this.done(id === null ? 'Hotel add ho gaya.' : 'Hotel update ho gaya.');
+        this.done(id === null ? 'Hotel added.' : 'Hotel updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   setVerification(h: AdminHotel, status: VerificationStatus) {
-    const label = status === 'verified' ? 'verify karke publish' : status;
-    if (!confirm(`"${h.name}" ko ${label} karein?`)) return;
+    const label = status === 'verified' ? 'Verify and publish' : 'Mark as unverified';
+    if (!confirm(`${label} "${h.name}"?`)) return;
     this.hotelApi.adminSetVerification(h.id, status).subscribe({
-      next: () => this.done(`Hotel ${status} ho gaya.`),
+      next: () => this.done(`Hotel marked as ${status}.`),
       error: (e) => this.fail(e),
     });
   }
 
   deleteHotel(h: AdminHotel) {
-    if (!confirm(`"${h.name}" delete karein? Public site se hat jayega; record aur booking history mehfooz rahegi.`)) {
+    if (!confirm(`Delete "${h.name}"? It will be removed from the public site; the record and booking history will be kept.`)) {
       return;
     }
     this.hotelApi.adminDeleteHotel(h.id).subscribe({
-      next: () => this.done('Hotel delete ho gaya.'),
+      next: () => this.done('Hotel deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -735,7 +735,7 @@ export class Admin implements OnInit {
       next: () => {
         this.editingRoom.set(null);
         this.roomForm.reset({ capacity_adults: '2', capacity_children: '0', status: 'published' });
-        this.done(roomId === null ? 'Kamra add ho gaya.' : 'Kamra update ho gaya.');
+        this.done(roomId === null ? 'Room added.' : 'Room updated.');
       },
       error: (e) => this.fail(e),
     });
@@ -744,9 +744,9 @@ export class Admin implements OnInit {
   deleteRoom(room: HotelRoom) {
     const hotel = this.roomHotel();
     if (!hotel) return;
-    if (!confirm(`"${room.name}" delete karein?`)) return;
+    if (!confirm(`Delete "${room.name}"?`)) return;
     this.hotelApi.adminDeleteRoom(hotel.id, room.id).subscribe({
-      next: () => this.done('Kamra delete ho gaya.'),
+      next: () => this.done('Room deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -794,18 +794,18 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelRouteEdit();
-        this.done(id === null ? 'Route add ho gaya.' : 'Route update ho gaya.');
+        this.done(id === null ? 'Route added.' : 'Route updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   deleteRoute(r: RoadRoute) {
-    if (!confirm(`"${r.name}" delete karein? Reports wala route delete nahi hoga, pehle unpublish karein.`)) {
+    if (!confirm(`Delete "${r.name}"? A route with reports cannot be deleted — unpublish it first.`)) {
       return;
     }
     this.roadApi.deleteRoute(r.id).subscribe({
-      next: () => this.done('Route delete ho gaya.'),
+      next: () => this.done('Route deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -865,18 +865,18 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelSegmentEdit();
-        this.done(id === null ? 'Segment add ho gaya.' : 'Segment update ho gaya.');
+        this.done(id === null ? 'Segment added.' : 'Segment updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   deleteSegment(segment: RoadSegment) {
-    if (!confirm(`"${segment.from_place} → ${segment.to_place}" delete karein? Reports wala hissa delete nahi hoga.`)) {
+    if (!confirm(`Delete "${segment.from_place} → ${segment.to_place}"? A segment with reports cannot be deleted.`)) {
       return;
     }
     this.roadApi.deleteSegment(segment.id).subscribe({
-      next: () => this.done('Segment delete ho gaya.'),
+      next: () => this.done('Segment deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -884,11 +884,11 @@ export class Admin implements OnInit {
   // ---------- Reports ----------
 
   deleteReport(r: AdminReport) {
-    if (!confirm('Yeh road report delete karein?')) {
+    if (!confirm('Delete this road report?')) {
       return;
     }
     this.adminApi.deleteReport(r.id).subscribe({
-      next: () => this.done('Report delete ho gayi.'),
+      next: () => this.done('Report deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -976,27 +976,27 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelOperatorEdit();
-        this.done(id === null ? 'Operator add ho gaya.' : 'Operator update ho gaya.');
+        this.done(id === null ? 'Operator added.' : 'Operator updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   setOperatorVerification(o: AdminTransportOperator, status: VerificationStatus) {
-    const label = status === 'verified' ? 'verify karke publish' : status;
-    if (!confirm(`"${o.name}" ko ${label} karein?`)) return;
+    const label = status === 'verified' ? 'Verify and publish' : 'Mark as unverified';
+    if (!confirm(`${label} "${o.name}"?`)) return;
     this.transportApi.adminSetVerification(o.id, status).subscribe({
-      next: () => this.done(`Operator ${status} ho gaya.`),
+      next: () => this.done(`Operator marked as ${status}.`),
       error: (e) => this.fail(e),
     });
   }
 
   deleteOperator(o: AdminTransportOperator) {
-    if (!confirm(`"${o.name}" delete karein? Public directory se hat jayega; record aur request history mehfooz rahegi.`)) {
+    if (!confirm(`Delete "${o.name}"? It will be removed from the public directory; the record and request history will be kept.`)) {
       return;
     }
     this.transportApi.adminDeleteOperator(o.id).subscribe({
-      next: () => this.done('Operator delete ho gaya.'),
+      next: () => this.done('Operator deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -1033,7 +1033,7 @@ export class Admin implements OnInit {
     }
     const v = this.fareForm.getRawValue();
     if (v.fare_min && v.fare_max && Number(v.fare_max) < Number(v.fare_min)) {
-      this.errorMessage.set('Zyada kiraya kam kiraye se kam nahi ho sakta.');
+      this.errorMessage.set('The maximum fare cannot be lower than the minimum fare.');
       return;
     }
     const data: FareForm = {
@@ -1058,29 +1058,29 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelFareEdit();
-        this.done(id === null ? 'Fare add ho gaya.' : 'Fare update ho gaya.');
+        this.done(id === null ? 'Fare added.' : 'Fare updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   deleteFare(f: AdminTransportFare) {
-    if (!confirm(`"${f.from_place} → ${f.to_place}" fare delete karein?`)) return;
+    if (!confirm(`Delete the fare "${f.from_place} → ${f.to_place}"?`)) return;
     this.transportApi.adminDeleteFare(f.id).subscribe({
-      next: () => this.done('Fare delete ho gaya.'),
+      next: () => this.done('Fare deleted.'),
       error: (e) => this.fail(e),
     });
   }
 
   decideTransportRequest(r: TransportRequest, status: 'confirmed' | 'rejected' | 'cancelled') {
-    const labels = { confirmed: 'confirm', rejected: 'reject', cancelled: 'cancel' };
+    const labels = { confirmed: 'Confirm', rejected: 'Reject', cancelled: 'Cancel' };
     const note = prompt(
-      `${r.guest_name} ki transport request ${labels[status]} karein?\nMusafir ke liye note (ikhtiyari):`,
+      `${labels[status]} ${r.guest_name}'s transport request?\nNote for the passenger (optional):`,
       '',
     );
     if (note === null) return;
     this.transportApi.adminDecideRequest(r.id, status, note.trim() || undefined).subscribe({
-      next: () => this.done(`Transport request ${labels[status]} ho gayi.`),
+      next: () => this.done(`Transport request ${status}.`),
       error: (e) => this.fail(e),
     });
   }
@@ -1134,12 +1134,12 @@ export class Admin implements OnInit {
 
   saveAdvisory() {
     if (this.advisoryForm.invalid) {
-      this.errorMessage.set('Advisory ka title (kam se kam 5) aur tafseel (kam se kam 10 haroof) lazmi hai.');
+      this.errorMessage.set('The advisory title (at least 5 characters) and details (at least 10 characters) are required.');
       return;
     }
     const v = this.advisoryForm.getRawValue();
     if (v.starts_at && v.ends_at && new Date(v.ends_at) <= new Date(v.starts_at)) {
-      this.errorMessage.set('Muddat ka aakhir shuru se baad rakhein.');
+      this.errorMessage.set('The end time must be after the start time.');
       return;
     }
     const data = {
@@ -1161,7 +1161,7 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelAdvisoryEdit();
-        this.done(id === null ? 'Advisory save ho gayi.' : 'Advisory update ho gayi.');
+        this.done(id === null ? 'Advisory saved.' : 'Advisory updated.');
       },
       error: (e) => this.fail(e),
     });
@@ -1169,23 +1169,23 @@ export class Admin implements OnInit {
 
   publishAdvisory(a: Advisory) {
     this.assistanceApi.publishAdvisory(a.id).subscribe({
-      next: () => this.done('Advisory publish ho gayi.'),
+      next: () => this.done('Advisory published.'),
       error: (e) => this.fail(e),
     });
   }
 
   archiveAdvisory(a: Advisory) {
-    if (!confirm(`"${a.title}" archive karein? Ye public se hat jayegi.`)) return;
+    if (!confirm(`Archive "${a.title}"? It will be removed from the public site.`)) return;
     this.assistanceApi.archiveAdvisory(a.id).subscribe({
-      next: () => this.done('Advisory archive ho gayi.'),
+      next: () => this.done('Advisory archived.'),
       error: (e) => this.fail(e),
     });
   }
 
   deleteAdvisory(a: Advisory) {
-    if (!confirm(`"${a.title}" delete karein?`)) return;
+    if (!confirm(`Delete "${a.title}"?`)) return;
     this.assistanceApi.deleteAdvisory(a.id).subscribe({
-      next: () => this.done('Advisory delete ho gayi.'),
+      next: () => this.done('Advisory deleted.'),
       error: (e) => this.fail(e),
     });
   }
@@ -1225,7 +1225,7 @@ export class Admin implements OnInit {
 
   saveContact() {
     if (this.contactForm.invalid) {
-      this.errorMessage.set('Contact ka naam aur phone lazmi hai. Number tasdeeq karke likhein.');
+      this.errorMessage.set('Contact name and phone are required. Please verify the number before entering it.');
       return;
     }
     const v = this.contactForm.getRawValue();
@@ -1249,16 +1249,16 @@ export class Admin implements OnInit {
     request.subscribe({
       next: () => {
         this.cancelContactEdit();
-        this.done(id === null ? 'Emergency contact add ho gaya.' : 'Emergency contact update ho gaya.');
+        this.done(id === null ? 'Emergency contact added.' : 'Emergency contact updated.');
       },
       error: (e) => this.fail(e),
     });
   }
 
   deleteContact(c: EmergencyContact) {
-    if (!confirm(`"${c.name} (${c.phone})" directory se delete karein?`)) return;
+    if (!confirm(`Delete "${c.name} (${c.phone})" from the directory?`)) return;
     this.assistanceApi.deleteEmergencyContact(c.id).subscribe({
-      next: () => this.done('Emergency contact delete ho gaya.'),
+      next: () => this.done('Emergency contact deleted.'),
       error: (e) => this.fail(e),
     });
   }

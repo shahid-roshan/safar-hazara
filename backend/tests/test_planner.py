@@ -333,7 +333,7 @@ def test_known_city_origin_estimate(client, db_session):
     )
     plan = response.json()
     assert plan["route"]["distance_one_way_km"] > 100
-    assert "andaza" in plan["route"]["distance_basis"]
+    assert "estimated" in plan["route"]["distance_basis"]
 
 
 def test_rented_jeep_and_public_transport(client, db_session):

@@ -28,10 +28,10 @@
   <div class="page-head">
     <div>
       <div class="eyebrow">Interactive map</div>
-      <h1>Hazara, ek nazar mein</h1>
+      <h1>Hazara at a glance</h1>
       <p>
-        Jagahen, hotels, verified road status aur emergency number — jo
-        layer chahiye woh on karein, pin par tap karke tafseel dekhein.
+        Places, hotels, verified road status and emergency numbers — turn on
+        the layers you need and tap a pin to see the details.
       </p>
     </div>
     <div class="layer-toggles" role="group" aria-label="Map layers">
@@ -55,22 +55,22 @@
   }
 
   <div class="map-shell">
-    <div id="safar-map" aria-label="Hazara ka interactive map"></div>
+    <div id="safar-map" aria-label="Interactive map of Hazara"></div>
     @if (loading()) {
-      <div class="map-loading">Map load ho raha hai…</div>
+      <div class="map-loading">Loading map…</div>
     }
   </div>
 
   <div class="legend">
     <b>Road status:</b>
-    <span><i [style.background]="statusColor('open')"></i>Khula</span>
-    <span><i [style.background]="statusColor('difficult')"></i>Mushkil</span>
-    <span><i [style.background]="statusColor('restricted')"></i>Mehdood</span>
-    <span><i [style.background]="statusColor('closed')"></i>Band</span>
-    <span><i [style.background]="statusColor('unknown')"></i>Verified khabar nahi</span>
+    <span><i [style.background]="statusColor('open')"></i>Open</span>
+    <span><i [style.background]="statusColor('difficult')"></i>Difficult</span>
+    <span><i [style.background]="statusColor('restricted')"></i>Restricted</span>
+    <span><i [style.background]="statusColor('closed')"></i>Closed</span>
+    <span><i [style.background]="statusColor('unknown')"></i>No verified report</span>
     <span class="legend-note">
-      Rang sirf moderator ki verified taaza report se banta hai. Hotel ka
-      pin jagah ke markaz par ho to popup mein saaf likha hota hai.
+      Colours come only from a fresh moderator-verified report. If a hotel
+      pin sits at the centre of a place, the popup says so clearly.
     </span>
   </div>
 
@@ -78,8 +78,8 @@
     <div class="map-counts">
       <span><b>{{ layers.destinations.length }}</b> destinations</span>
       <span><b>{{ layers.hotels.length }}</b> hotels</span>
-      <span><b>{{ layers.road_segments.length }}</b> road hisse</span>
-      <span><b>{{ layers.emergency.length }}</b> emergency number</span>
+      <span><b>{{ layers.road_segments.length }}</b> road sections</span>
+      <span><b>{{ layers.emergency.length }}</b> emergency numbers</span>
       <a routerLink="/emergency">Emergency directory →</a>
     </div>
   }

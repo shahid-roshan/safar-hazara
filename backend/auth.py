@@ -60,22 +60,22 @@ def resolve_jwt_secret(
     if secret:
         if len(secret) < 32:
             logger.warning(
-                "JWT_SECRET chhota hai (%d harf); kam az kam 32 harf ki "
-                "lambi random string rakhein.",
+                "JWT_SECRET is short (%d characters); use a long random "
+                "string of at least 32 characters.",
                 len(secret),
             )
         return secret
     database_url = (database_url or "").strip()
     if database_url and not database_url.lower().startswith("sqlite"):
         raise RuntimeError(
-            "JWT_SECRET set nahi hai. Live server par ye lazmi hai: "
-            "environment mein ek lambi random string JWT_SECRET ke naam "
-            "se rakhein (masalan Vercel ki settings mein). "
-            "DATABASE_URL token ki chabi ke tor par istemal nahi hota."
+            "JWT_SECRET is not set. It is required on the live server: "
+            "set a long random string as JWT_SECRET in the environment "
+            "(for example in the Vercel settings). "
+            "DATABASE_URL is never used as the token key."
         )
     logger.warning(
-        "JWT_SECRET set nahi — sirf local/test ke liye dev chabi "
-        "istemal ho rahi hai. Live par JWT_SECRET lazmi rakhein."
+        "JWT_SECRET is not set — using the dev-only key for local/test "
+        "only. JWT_SECRET is required in production."
     )
     return "safar-hazara-dev-only-secret-not-for-production"
 
@@ -87,9 +87,9 @@ def _positive_env_int(name: str, default: int) -> int:
     try:
         value = int(raw)
     except ValueError:
-        raise RuntimeError(f"{name} number hona chahiye, '{raw}' nahi.") from None
+        raise RuntimeError(f"{name} must be a number, not '{raw}'.") from None
     if value <= 0:
-        raise RuntimeError(f"{name} zero se bara hona chahiye.")
+        raise RuntimeError(f"{name} must be greater than zero.")
     return value
 
 
@@ -106,7 +106,7 @@ PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s\-]{6,18}$")
 
 # Login fail ho to hamesha yehi ek jawab — is se pata nahi chalta ke email
 # maujood hai ya password ghalat hai (user enumeration se bachao).
-LOGIN_FAILED = "Email ya password ghalat hai"
+LOGIN_FAILED = "Incorrect email or password"
 
 
 # ---------- Password hashing ----------
@@ -164,7 +164,7 @@ class RateLimiter:
             if len(attempts) >= self.max_attempts:
                 raise HTTPException(
                     status_code=429,
-                    detail="Bohat zyada koshishen ho gayi hain. Thodi dair baad dobara koshish karein.",
+                    detail="Too many attempts. Please wait a while and try again.",
                 )
             attempts.append(now)
 
@@ -277,19 +277,19 @@ def get_current_user(
     User suspend ho chuka ho ya delete, to purana token bhi kaam nahi karta.
     """
     if credentials is None:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(status_code=401, detail="Please log in again")
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=["HS256"])
     except jwt.PyJWTError:
         raise HTTPException(
-            status_code=401, detail="Login dobara karein"
+            status_code=401, detail="Please log in again"
         ) from None
     if payload.get("type") != "access":
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(status_code=401, detail="Please log in again")
 
     user = db.scalar(select(User).where(User.email == payload.get("sub")))
     if user is None or not user.is_active:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(status_code=401, detail="Please log in again")
     return user
 
 
@@ -321,7 +321,7 @@ def require_roles(*roles: Role):
     def dependency(user: User = Depends(get_current_user)) -> User:
         if user.role not in {role.value for role in roles}:
             raise HTTPException(
-                status_code=403, detail="Is kaam ki ijazat aap ke role ko nahi hai"
+                status_code=403, detail="Your role does not have permission to do this"
             )
         return user
 
@@ -357,14 +357,14 @@ class RegisterIn(BaseModel):
     def email_must_look_valid(cls, value: str) -> str:
         value = value.lower()
         if not EMAIL_PATTERN.match(value):
-            raise ValueError("Email ka format theek nahi hai")
+            raise ValueError("Please enter a valid email address")
         return value
 
     @field_validator("phone")
     @classmethod
     def phone_must_look_valid(cls, value: str | None) -> str | None:
         if value and not PHONE_PATTERN.match(value):
-            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+            raise ValueError("Please enter a valid phone number, for example 03xx-xxxxxxx")
         return value
 
 
@@ -420,7 +420,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
     register_limiter.check(f"register:{client_ip(request)}")
     if db.scalar(select(User).where(User.email == data.email)) is not None:
-        raise HTTPException(status_code=409, detail="Is email par account pehle se maujood hai")
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
     user = User(
         name=data.name,
         email=data.email,
@@ -437,7 +437,7 @@ def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
         # dusre ko rokta hai; woh 500 nahi, saaf 409 hai.
         db.rollback()
         raise HTTPException(
-            status_code=409, detail="Is email par account pehle se maujood hai"
+            status_code=409, detail="An account with this email already exists"
         ) from None
     db.refresh(user)
     return auth_response(db, user)
@@ -470,16 +470,16 @@ def refresh(data: RefreshIn, request: Request, db: Session = Depends(get_db)):
     )
     now = datetime.now(timezone.utc)
     if record is None or record.revoked_at is not None:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(status_code=401, detail="Please log in again")
     expires_at = record.expires_at
     if expires_at.tzinfo is None:  # SQLite timezone nahi rakhta
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at <= now:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(status_code=401, detail="Please log in again")
 
     user = db.get(User, record.user_id)
     if user is None or not user.is_active:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(status_code=401, detail="Please log in again")
 
     record.revoked_at = now
     db.commit()
@@ -552,10 +552,10 @@ def change_user_role(
 ):
     user = db.get(User, user_id)
     if user is None:
-        raise HTTPException(status_code=404, detail="User nahi mila")
+        raise HTTPException(status_code=404, detail="User not found")
     if user.id == admin.id and data.role != Role.SUPER_ADMIN:
         raise HTTPException(
-            status_code=400, detail="Aap apna super admin role khud nahi hata sakte"
+            status_code=400, detail="You cannot remove your own super admin role"
         )
     old_role = user.role
     user.role = data.role.value
@@ -577,9 +577,9 @@ def change_user_status(
 ):
     user = db.get(User, user_id)
     if user is None:
-        raise HTTPException(status_code=404, detail="User nahi mila")
+        raise HTTPException(status_code=404, detail="User not found")
     if user.id == admin.id and not data.is_active:
-        raise HTTPException(status_code=400, detail="Aap apna account khud suspend nahi kar sakte")
+        raise HTTPException(status_code=400, detail="You cannot suspend your own account")
     user.is_active = data.is_active
     write_audit(
         db, admin,

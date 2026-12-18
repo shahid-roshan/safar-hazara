@@ -136,7 +136,7 @@ export class OperatorPanel implements OnInit {
       },
       error: (e) => {
         this.loading.set(false);
-        this.errorMessage.set(apiErrorMessage(e, 'Profile load nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The profile could not be loaded.'));
       },
     });
     this.loadRequests();
@@ -146,7 +146,7 @@ export class OperatorPanel implements OnInit {
     const filter = this.requestFilter();
     this.transportApi.operatorRequests(filter || undefined).subscribe({
       next: (r) => this.requests.set(r),
-      error: () => this.errorMessage.set('Requests load nahi hueen.'),
+      error: () => this.errorMessage.set('Requests could not be loaded.'),
     });
   }
 
@@ -254,13 +254,13 @@ export class OperatorPanel implements OnInit {
         this.cancelOperatorForm();
         this.done(
           id === null
-            ? 'Profile jud gaya. Admin verify karke publish karega, phir public directory mein aayega.'
-            : 'Profile update ho gaya.',
+            ? 'Profile added. An admin will verify and publish it, then it will appear in the public directory.'
+            : 'Profile updated.',
         );
       },
       error: (e) => {
         this.savingOperator.set(false);
-        this.errorMessage.set(apiErrorMessage(e, 'Profile save nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The profile could not be saved.'));
       },
     });
   }
@@ -268,14 +268,14 @@ export class OperatorPanel implements OnInit {
   deleteOperator(operator: TransportOperatorDetail) {
     if (
       !confirm(
-        `"${operator.name}" profile delete karein? Public directory se hat jayega, purani requests mehfooz rahengi.`,
+        `Delete the "${operator.name}" profile? It will be removed from the public directory, and past requests will be kept safe.`,
       )
     ) {
       return;
     }
     this.transportApi.deleteOwnOperator(operator.id).subscribe({
-      next: () => this.done('Profile delete ho gaya.'),
-      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'Profile delete nahi hua.')),
+      next: () => this.done('Profile deleted.'),
+      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'The profile could not be deleted.')),
     });
   }
 
@@ -320,7 +320,7 @@ export class OperatorPanel implements OnInit {
     }
     const v = this.fareForm.getRawValue();
     if (v.fare_min !== null && v.fare_max !== null && v.fare_max < v.fare_min) {
-      this.errorMessage.set('Zyada kiraya kam kiraye se kam nahi ho sakta.');
+      this.errorMessage.set('The maximum fare cannot be lower than the minimum fare.');
       return;
     }
     const data: FareForm = {
@@ -350,20 +350,20 @@ export class OperatorPanel implements OnInit {
       next: () => {
         this.savingFare.set(false);
         this.cancelFareForm();
-        this.done(fareId === null ? 'Fare jud gaya.' : 'Fare update ho gaya.');
+        this.done(fareId === null ? 'Fare added.' : 'Fare updated.');
       },
       error: (e) => {
         this.savingFare.set(false);
-        this.errorMessage.set(apiErrorMessage(e, 'Fare save nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The fare could not be saved.'));
       },
     });
   }
 
   deleteFare(operator: TransportOperatorDetail, fare: TransportFare) {
-    if (!confirm(`"${fare.from_place} → ${fare.to_place}" fare delete karein?`)) return;
+    if (!confirm(`Delete the "${fare.from_place} → ${fare.to_place}" fare?`)) return;
     this.transportApi.deleteOwnFare(operator.id, fare.id).subscribe({
-      next: () => this.done('Fare delete ho gaya.'),
-      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'Fare delete nahi hua.')),
+      next: () => this.done('Fare deleted.'),
+      error: (e) => this.errorMessage.set(apiErrorMessage(e, 'The fare could not be deleted.')),
     });
   }
 
@@ -372,7 +372,7 @@ export class OperatorPanel implements OnInit {
   decide(req: TransportRequest, status: 'confirmed' | 'rejected' | 'cancelled') {
     const labels = { confirmed: 'confirm', rejected: 'reject', cancelled: 'cancel' };
     const note = prompt(
-      `${req.guest_name} ki request ${labels[status]} karein?\nMusafir ke liye note (ikhtiyari) — pakka kiraya yahan likh dein:`,
+      `${labels[status][0].toUpperCase() + labels[status].slice(1)} ${req.guest_name}’s request?\nNote for the passenger (optional) — write the exact fare here:`,
       '',
     );
     if (note === null) return;
@@ -380,11 +380,11 @@ export class OperatorPanel implements OnInit {
     this.transportApi.operatorDecideRequest(req.id, status, note.trim() || undefined).subscribe({
       next: () => {
         this.deciding.set(null);
-        this.done(`Request ${labels[status]} ho gayi. Musafir ko phone par bhi bata dein.`);
+        this.done(`Request ${status}. Please also let the passenger know by phone.`);
       },
       error: (e) => {
         this.deciding.set(null);
-        this.errorMessage.set(apiErrorMessage(e, 'Faisla save nahi hua.'));
+        this.errorMessage.set(apiErrorMessage(e, 'The decision could not be saved.'));
       },
     });
   }

@@ -30,14 +30,14 @@
       <div class="eyebrow">Explore Hazara</div>
       <h1>Destinations</h1>
       <p>
-        Galiyat ke pine forests se Babusar ki chhat tak — har jagah ki
-        asal maloomat, verified road status aur musafiron ke reviews.
+        From the pine forests of Galiyat to the heights of Babusar — real
+        information for every place, verified road status and traveller reviews.
       </p>
     </div>
     <div class="tools">
       <input
         type="search"
-        placeholder="Jagah search karein…"
+        placeholder="Search places…"
         aria-label="Search destinations"
         [value]="searchText()"
         (input)="onSearch($event)"
@@ -47,7 +47,7 @@
         [value]="activeDistrict()"
         (change)="activeDistrict.set($any($event.target).value)"
       >
-        <option value="all">Saare districts</option>
+        <option value="all">All districts</option>
         @for (district of districts(); track district.slug) {
           <option [value]="district.slug">{{ district.name }}</option>
         }
@@ -60,7 +60,7 @@
   }
 
   @if (loading()) {
-    <p class="state-note">Jagahen load ho rahi hain…</p>
+    <p class="state-note">Loading places…</p>
   } @else if (errorMessage()) {
     <p class="state-note error">{{ errorMessage() }}</p>
   } @else {
@@ -81,7 +81,7 @@
           <app-favourite-button [destinationId]="d.id" />
         </article>
       } @empty {
-        <p class="state-note">Is naam ki koi jagah nahi mili. Dusra naam try karein.</p>
+        <p class="state-note">No place found with that name. Try another name.</p>
       }
     </section>
   }

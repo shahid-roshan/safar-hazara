@@ -57,7 +57,7 @@ export class Destinations implements OnInit {
       },
       error: () => {
         this.errorMessage.set(
-          'Jagahen abhi load nahi hueen. Thodi dair baad dobara koshish karein.',
+          'Places could not be loaded right now. Please try again in a little while.',
         );
         this.loading.set(false);
       },

@@ -3,7 +3,7 @@
     <span class="mark">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 19L9.5 7l3.5 5.5L15.5 9 21 19H3z" fill="#fff"/></svg>
     </span>
-    Safar Hazara <small>سفر ہزارہ</small>
+    Safar&nbsp;<small>Hazara</small>
   </a>
   <nav>
     <a routerLink="/" fragment="destinations">Destinations</a>
@@ -27,11 +27,11 @@
 <section class="page-head">
   <div class="wrap">
     <div class="eyebrow">Local transport</div>
-    <h1>Jeep aur gaari,<br><em>kiraya pehle se maloom</em></h1>
+    <h1>Jeeps and cars,<br><em>fares known in advance</em></h1>
     <p>
-      Hazara ke mashhoor raston ke takreeban kiraye, asal registered
-      jeep walay aur drivers, aur ek saaf si request — operator confirm
-      karega, payment safar par driver ko hogi. Advance koi nahi.
+      Approximate fares for Hazara’s well-known routes, real registered
+      jeep operators and drivers, and one simple request — the operator
+      confirms, and you pay the driver during the trip. No advance.
     </p>
   </div>
 </section>
@@ -42,28 +42,28 @@
     <div class="section-head">
       <div>
         <div class="eyebrow">Fare guide</div>
-        <h2>Takreeban kiraye, mashhoor raston ke</h2>
+        <h2>Approximate fares for popular routes</h2>
         <p>
-          Ye kiraye sirf andaze ke liye hain taake aap ko pehle se maloom
-          ho ke jeep wala aam tor par kitna maangta hai. Asal kiraya
-          season, gaari aur driver par hai — safar se pehle pakka tay karein.
+          These fares are estimates only, so you know in advance roughly
+          what a jeep operator usually charges. The actual fare depends on
+          the season, vehicle and driver — agree it firmly before you travel.
         </p>
       </div>
       <div class="field fare-search">
-        <label for="fare-search">Rasta dhoondein</label>
-        <input id="fare-search" type="search" placeholder="Masalan Saif-ul-Malook…"
+        <label for="fare-search">Search routes</label>
+        <input id="fare-search" type="search" placeholder="For example, Saif-ul-Malook…"
                [value]="fareSearch()" (input)="onFareSearch($event)">
       </div>
     </div>
 
     @if (faresLoading()) {
-      <p class="state-note">Fare guide load ho rahi hai…</p>
+      <p class="state-note">Loading fare guide…</p>
     } @else if (faresError()) {
       <p class="state-note">{{ faresError() }}
-        <button type="button" class="retry" (click)="loadFares()">Dobara koshish</button></p>
+        <button type="button" class="retry" (click)="loadFares()">Try again</button></p>
     } @else if (fares().length === 0) {
-      <p class="state-note">Is naam ka koi rasta fare guide mein nahi mila.
-        Neeche request bhej dein, hum operator se rabta karwayenge.</p>
+      <p class="state-note">No route with that name was found in the fare guide.
+        Send a request below and we will connect you with an operator.</p>
     } @else {
       <div class="fare-list">
         @for (fare of fares(); track fare.id) {
@@ -79,10 +79,10 @@
             </div>
             <div class="fare-price">
               <b>{{ fareText(fare) }}</b>
-              <small>indicative · takreeban</small>
+              <small>indicative · approximate</small>
             </div>
             <button type="button" class="btn small outline" (click)="requestForFare(fare)">
-              Is raste ki request
+              Request this route
             </button>
           </article>
         }
@@ -95,10 +95,10 @@
     <div class="section-head">
       <div>
         <div class="eyebrow">Operators</div>
-        <h2>Registered jeep walay aur drivers</h2>
+        <h2>Registered jeep operators and drivers</h2>
         <p>
-          Verified badge ka matlab hai operator ki maujoodgi confirm hai.
-          Gaari aur pakka kiraya operator request par confirm karega.
+          A verified badge means the operator’s existence is confirmed.
+          The operator confirms the vehicle and exact fare on your request.
         </p>
       </div>
     </div>
@@ -106,13 +106,13 @@
     <div class="filters">
       <div class="field grow">
         <label for="op-search">Search</label>
-        <input id="op-search" type="search" placeholder="Naam, jagah ya ilaqa…"
+        <input id="op-search" type="search" placeholder="Name, place or area…"
                [value]="search()" (input)="onSearch($event)">
       </div>
       <div class="field">
-        <label for="op-base">Base jagah</label>
+        <label for="op-base">Base place</label>
         <select id="op-base" [value]="base()" (change)="onBase($event)">
-          <option value="">Saari jaghein</option>
+          <option value="">All places</option>
           @for (place of destinations(); track place.id) {
             <option [value]="place.slug" [selected]="place.slug === base()">{{ place.name }}</option>
           }
@@ -121,16 +121,16 @@
       <div class="field">
         <label for="op-district">District</label>
         <select id="op-district" [value]="district()" (change)="onDistrict($event)">
-          <option value="">Saare districts</option>
+          <option value="">All districts</option>
           @for (d of districts(); track d.slug) {
             <option [value]="d.slug" [selected]="d.slug === district()">{{ d.name }}</option>
           }
         </select>
       </div>
       <div class="field">
-        <label for="op-vehicle">Gaari</label>
+        <label for="op-vehicle">Vehicle</label>
         <select id="op-vehicle" [value]="vehicleType()" (change)="onVehicle($event)">
-          <option value="">Sab gaariyan</option>
+          <option value="">All vehicles</option>
           @for (option of vehicleOptions; track option.value) {
             <option [value]="option.value" [selected]="option.value === vehicleType()">{{ option.label }}</option>
           }
@@ -139,49 +139,49 @@
       <div class="field">
         <label for="op-service">Service</label>
         <select id="op-service" [value]="serviceType()" (change)="onService($event)">
-          <option value="">Sab services</option>
+          <option value="">All services</option>
           @for (option of serviceOptions; track option.value) {
             <option [value]="option.value" [selected]="option.value === serviceType()">{{ option.label }}</option>
           }
         </select>
       </div>
       <div class="field">
-        <label for="op-sort">Tartib</label>
+        <label for="op-sort">Sort by</label>
         <select id="op-sort" [value]="sort()" (change)="onSort($event)">
           <option value="recommended">Recommended</option>
-          <option value="name">Naam</option>
-          <option value="seats">Seats: zyada se kam</option>
+          <option value="name">Name</option>
+          <option value="seats">Seats: most first</option>
         </select>
       </div>
       <label class="check">
         <input type="checkbox" [checked]="verifiedOnly()" (change)="onVerified($event)">
-        Sirf verified
+        Verified only
       </label>
     </div>
 
     @if (loading()) {
-      <p class="state-note">Operators load ho rahe hain…</p>
+      <p class="state-note">Loading operators…</p>
     } @else if (errorMessage()) {
       <p class="state-note">{{ errorMessage() }}
-        <button type="button" class="retry" (click)="loadOperators()">Dobara koshish</button></p>
+        <button type="button" class="retry" (click)="loadOperators()">Try again</button></p>
     } @else if (operators().length === 0) {
       <div class="empty">
-        <h2>Abhi koi operator registered nahi hai</h2>
+        <h2>No operators are registered yet</h2>
         <p>
-          Hum farzi naam aur number nahi lagate. Jab asal jeep walay aur
-          drivers register karenge, woh yahan nazar aayenge. Tab tak
-          neeche request bhej dein — hum munasib operator se rabta
-          karwayenge, aur fare guide se kiraye ka andaza pehle se hai.
+          We never list invented names or numbers. When real jeep operators
+          and drivers register, they will appear here. Until then, send a
+          request below — we will connect you with a suitable operator, and
+          the fare guide already gives you an idea of the fare.
         </p>
-        <a class="btn" href="#request">Transport request bhejein</a>
+        <a class="btn" href="#request">Send a transport request</a>
         @if (isOperator()) {
-          <a class="btn outline" routerLink="/operator">Mera operator panel</a>
+          <a class="btn outline" routerLink="/operator">My operator panel</a>
         } @else {
-          <a class="btn outline" routerLink="/register">Operator hain? Register karein</a>
+          <a class="btn outline" routerLink="/register">Are you an operator? Register</a>
         }
       </div>
     } @else {
-      <p class="count">{{ total() }} operators milay</p>
+      <p class="count">{{ total() }} operators found</p>
       <div class="grid">
         @for (operator of operators(); track operator.id) {
           <article class="card">
@@ -208,14 +208,14 @@
               <div class="foot">
                 <div class="price">
                   @if (operator.fare_count) {
-                    <b>{{ operator.fare_count }} raston ke kiraye</b>
-                    <small>profile par indicative kiraye</small>
+                    <b>Fares for {{ operator.fare_count }} routes</b>
+                    <small>indicative fares on the profile</small>
                   } @else {
-                    <b>Kiraya tay karein</b>
-                    <small>fare guide se andaza lein</small>
+                    <b>Agree the fare</b>
+                    <small>use the fare guide for an estimate</small>
                   }
                 </div>
-                <a class="btn small" [routerLink]="['/transport', operator.id]">Request karein</a>
+                <a class="btn small" [routerLink]="['/transport', operator.id]">Send request</a>
               </div>
               @if (operator.phone || operator.whatsapp) {
                 <div class="contact-row">
@@ -238,39 +238,39 @@
   <section class="request-section" id="request">
     <div class="request-copy">
       <div class="eyebrow">Transport request</div>
-      <h2>Gaari chahiye?<br><em>Request bhej dein</em></h2>
+      <h2>Need a vehicle?<br><em>Send a request</em></h2>
       <p>
-        Kahan se kahan tak, tareekh aur musafir likhein. Ye
-        <b>request hai, pakki booking nahi</b> — operator gaari aur
-        pakka kiraya confirm karke aap ko phone karega. Payment safar
-        par driver ko hogi, advance koi nahi.
+        Enter where from, where to, the date and passengers. This is a
+        <b>request, not a confirmed booking</b> — the operator will call you
+        to confirm the vehicle and exact fare. You pay the driver during
+        the trip, with no advance.
       </p>
       <div class="steps">
-        <div class="step"><b>1</b><h4>Request bhejein</h4>
-          <p>Rasta, tareekh aur musafir. Advance payment nahi hai.</p></div>
-        <div class="step"><b>2</b><h4>Operator confirm karega</h4>
-          <p>Gaari aur pakka kiraya phone par tay hoga. Tab tak booking pakki nahi.</p></div>
-        <div class="step"><b>3</b><h4>Payment safar par</h4>
-          <p>Kiraya driver ko safar par dein. Platform abhi payment nahi leta.</p></div>
+        <div class="step"><b>1</b><h4>Send a request</h4>
+          <p>Route, date and passengers. No advance payment.</p></div>
+        <div class="step"><b>2</b><h4>The operator confirms</h4>
+          <p>The vehicle and exact fare are agreed by phone. Until then, the booking is not confirmed.</p></div>
+        <div class="step"><b>3</b><h4>Pay during the trip</h4>
+          <p>Pay the fare to the driver during the trip. The platform does not take payment yet.</p></div>
       </div>
       <div class="operator-cta">
-        <h3>Aap jeep walay ya driver hain?</h3>
+        <h3>Are you a jeep operator or driver?</h3>
         <p>
-          Apna profile banayein, raston ke kiraye lagayein aur tourist ki
-          requests seedha apne panel mein payein. Verification ke baad
-          profile public directory mein aayega.
+          Create your profile, add your route fares and receive tourist
+          requests directly in your panel. After verification, your
+          profile appears in the public directory.
         </p>
         @if (isOperator()) {
-          <a class="btn outline" routerLink="/operator">Mera operator panel kholein</a>
+          <a class="btn outline" routerLink="/operator">Open my operator panel</a>
         } @else if (currentUser()) {
           <p class="cta-note">
-            Operator panel ke liye aap ke account ka role
-            <b>Transport Operator</b> hona chahiye. Admin se rabta karein
-            ya naye account se register karein.
+            For the operator panel, your account role must be
+            <b>Transport Operator</b>. Contact the admin
+            or register with a new account.
           </p>
-          <a class="btn outline" routerLink="/register">Operator account banayein</a>
+          <a class="btn outline" routerLink="/register">Create an operator account</a>
         } @else {
-          <a class="btn outline" routerLink="/register">Operator register karein</a>
+          <a class="btn outline" routerLink="/register">Register as an operator</a>
         }
       </div>
     </div>

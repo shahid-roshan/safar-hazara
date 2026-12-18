@@ -16,9 +16,9 @@ export type Severity = 'info' | 'caution' | 'warning' | 'danger';
 export type AdvisoryStatus = 'draft' | 'published' | 'archived';
 
 export const ADVISORY_TYPE_LABELS: Record<AdvisoryType, string> = {
-  weather: 'Mosam',
+  weather: 'Weather',
   road: 'Road',
-  official: 'Official elaan',
+  official: 'Official announcement',
   safety: 'Safety',
   event: 'Event',
 };
@@ -32,10 +32,10 @@ export const ADVISORY_TYPE_ICONS: Record<AdvisoryType, IconName> = {
 };
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
-  info: 'Maloomat',
-  caution: 'Ehtiyaat',
+  info: 'Information',
+  caution: 'Caution',
   warning: 'Warning',
-  danger: 'Khatra',
+  danger: 'Danger',
 };
 
 export interface Advisory {
@@ -142,7 +142,7 @@ export interface EmergencyContactForm {
 
 // Muddat saade alfaaz mein: "15 Dec, 9:00 AM tak" ya "aglay elaan tak".
 export function validityLabel(advisory: Advisory): string {
-  if (!advisory.ends_at) return 'Aglay elaan tak laagu';
+  if (!advisory.ends_at) return 'In effect until further notice';
   const ends = new Date(advisory.ends_at);
   const text = ends.toLocaleString('en-GB', {
     day: 'numeric',
@@ -150,7 +150,7 @@ export function validityLabel(advisory: Advisory): string {
     hour: 'numeric',
     minute: '2-digit',
   });
-  return `${text} tak laagu`;
+  return `In effect until ${text}`;
 }
 
 export function publishedLabel(advisory: Advisory): string {

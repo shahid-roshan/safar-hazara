@@ -10,20 +10,20 @@ describe('road status labels', () => {
 
 describe('verifiedAgo', () => {
   it('says so when there is no verified report', () => {
-    expect(verifiedAgo(null)).toContain('koi verified report nahi');
-    expect(verifiedAgo('not-a-date')).toContain('koi verified report nahi');
+    expect(verifiedAgo(null)).toContain('No verified report yet');
+    expect(verifiedAgo('not-a-date')).toContain('No verified report yet');
   });
 
   it('describes recent verification in minutes and hours', () => {
     const minutesAgo = new Date(Date.now() - 20 * 60000).toISOString();
-    expect(verifiedAgo(minutesAgo)).toBe('20 minute pehle verify hua');
+    expect(verifiedAgo(minutesAgo)).toBe('Verified 20 minutes ago');
     const hoursAgo = new Date(Date.now() - 3 * 3600000).toISOString();
-    expect(verifiedAgo(hoursAgo)).toBe('3 ghante pehle verify hua');
+    expect(verifiedAgo(hoursAgo)).toBe('Verified 3 hours ago');
   });
 
   it('flags old news as stale', () => {
     const daysAgo = new Date(Date.now() - 4 * 86400000).toISOString();
-    expect(verifiedAgo(daysAgo)).toContain('khabar purani hai');
+    expect(verifiedAgo(daysAgo)).toContain('report is out of date');
   });
 });
 

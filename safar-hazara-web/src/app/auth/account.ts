@@ -99,16 +99,16 @@ export class Account implements OnInit {
       },
       error: () => {
         this.favouritesLoading.set(false);
-        this.communityError.set('Save ki jagahen load nahi hueen.');
+        this.communityError.set('Could not load your saved places.');
       },
     });
     this.community.notifications(5).subscribe({
       next: (res) => this.notifications.set(res.notifications),
-      error: () => this.communityError.set('Khabrein load nahi hueen.'),
+      error: () => this.communityError.set('Could not load notifications.'),
     });
     this.community.myReviews().subscribe({
       next: (rows) => this.myReviews.set(rows),
-      error: () => this.communityError.set('Reviews load nahi hue.'),
+      error: () => this.communityError.set('Could not load reviews.'),
     });
   }
 
@@ -120,10 +120,10 @@ export class Account implements OnInit {
 
   reviewStatusLabel(review: Review): string {
     return review.status === 'approved'
-      ? 'Publish hai'
+      ? 'Published'
       : review.status === 'pending'
-        ? 'Moderator ki nazar mein'
-        : 'Publish nahi hua';
+        ? 'Awaiting moderation'
+        : 'Not published';
   }
 
   stars(rating: number): boolean[] {
@@ -139,13 +139,13 @@ export class Account implements OnInit {
       },
       error: () => {
         this.tripsLoading.set(false);
-        this.tripsError.set('Trip plans load nahi hue.');
+        this.tripsError.set('Could not load trip plans.');
       },
     });
   }
 
   deleteTrip(trip: SavedTrip) {
-    if (!confirm(`"${trip.title}" wala plan delete karein?`)) return;
+    if (!confirm(`Delete the plan "${trip.title}"?`)) return;
     this.deletingTrip.set(trip.id);
     this.plannerApi.deleteTrip(trip.id).subscribe({
       next: () => {
@@ -154,7 +154,7 @@ export class Account implements OnInit {
       },
       error: (e) => {
         this.deletingTrip.set(null);
-        this.tripsError.set(apiErrorMessage(e, 'Plan delete nahi hua.'));
+        this.tripsError.set(apiErrorMessage(e, 'Could not delete the plan.'));
       },
     });
   }
@@ -168,7 +168,7 @@ export class Account implements OnInit {
       },
       error: () => {
         this.bookingsLoading.set(false);
-        this.bookingsError.set('Booking requests load nahi hueen.');
+        this.bookingsError.set('Could not load booking requests.');
       },
     });
   }
@@ -178,7 +178,7 @@ export class Account implements OnInit {
   }
 
   cancelBooking(booking: BookingRequest) {
-    if (!confirm(`${booking.hotel_name} ki booking request cancel karein?`)) return;
+    if (!confirm(`Cancel your booking request at ${booking.hotel_name}?`)) return;
     this.cancelling.set(booking.id);
     this.hotelApi.cancelMyBookingRequest(booking.id).subscribe({
       next: () => {
@@ -187,7 +187,7 @@ export class Account implements OnInit {
       },
       error: (e) => {
         this.cancelling.set(null);
-        this.bookingsError.set(apiErrorMessage(e, 'Cancel nahi hua.'));
+        this.bookingsError.set(apiErrorMessage(e, 'Could not cancel it.'));
       },
     });
   }
@@ -201,7 +201,7 @@ export class Account implements OnInit {
       },
       error: () => {
         this.transportLoading.set(false);
-        this.transportError.set('Transport requests load nahi hueen.');
+        this.transportError.set('Could not load transport requests.');
       },
     });
   }
@@ -219,7 +219,7 @@ export class Account implements OnInit {
   }
 
   cancelTransportRequest(req: TransportRequest) {
-    if (!confirm(`${req.from_place} se ${req.to_place} ki transport request cancel karein?`)) return;
+    if (!confirm(`Cancel the transport request from ${req.from_place} to ${req.to_place}?`)) return;
     this.cancellingTransport.set(req.id);
     this.transportApi.cancelMyRequest(req.id).subscribe({
       next: () => {
@@ -228,7 +228,7 @@ export class Account implements OnInit {
       },
       error: (e) => {
         this.cancellingTransport.set(null);
-        this.transportError.set(apiErrorMessage(e, 'Cancel nahi hua.'));
+        this.transportError.set(apiErrorMessage(e, 'Could not cancel it.'));
       },
     });
   }

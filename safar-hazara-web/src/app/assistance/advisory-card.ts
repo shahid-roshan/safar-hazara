@@ -30,7 +30,7 @@ import { Icon, IconName } from '../shared/icon';
         @if (advisory().source) {
           <span>Source: {{ advisory().source }}</span>
         }
-        <span>{{ published() }} ko publish hui</span>
+        <span>Published {{ published() }}</span>
       </div>
     </article>
   `,

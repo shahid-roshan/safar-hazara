@@ -137,7 +137,7 @@ ROUTES_SEED = [
         "Babusar Top",
         165,
         1,
-        "Kaghan Valley ki asal shahrah: Mansehra se Balakot, Kaghan aur Naran hote hue Babusar Top tak.",
+        "The main highway of Kaghan Valley: from Mansehra through Balakot, Kaghan and Naran to Babusar Top.",
     ),
     (
         "abbottabad-galiyat",
@@ -146,7 +146,7 @@ ROUTES_SEED = [
         "Ayubia",
         60,
         2,
-        "Galiyat ka rasta: Abbottabad se Nathia Gali aur Donga Gali hote hue Ayubia tak.",
+        "The Galiyat road: from Abbottabad through Nathia Gali and Donga Gali to Ayubia.",
     ),
     (
         "abbottabad-thandiani",
@@ -155,7 +155,7 @@ ROUTES_SEED = [
         "Thandiani",
         24,
         3,
-        "Abbottabad se Thandiani tak ka chadhai wala pahari rasta.",
+        "The steep mountain road from Abbottabad to Thandiani.",
     ),
     (
         "balakot-shogran",
@@ -164,7 +164,7 @@ ROUTES_SEED = [
         "Shogran",
         23,
         4,
-        "Balakot se Kiwai tak aam road, phir Shogran tak sakht chadhai jahan jeep behtar rehti hai.",
+        "An ordinary road from Balakot to Kiwai, then a steep climb to Shogran where a jeep is preferable.",
     ),
     (
         "naran-saif-ul-malook",
@@ -173,7 +173,7 @@ ROUTES_SEED = [
         "Lake Saif-ul-Malook",
         9,
         5,
-        "Naran se jheel tak ka jeep track; aam car is raste ke liye nahi hai.",
+        "The jeep track from Naran to the lake; an ordinary car is not suitable for this route.",
     ),
 ]
 
@@ -193,7 +193,7 @@ SEGMENTS_SEED = {
             2409,
             4173,
             "jeep",
-            "Baraf ke mausam mein aksar band ho jata hai; garmiyon mein bhi jeep/4x4 behtar hai.",
+            "Often closed in the snow season; a jeep/4x4 is preferable even in summer.",
         ),
     ],
     "abbottabad-galiyat": [
@@ -202,16 +202,16 @@ SEGMENTS_SEED = {
     ],
     "abbottabad-thandiani": [
         ("Abbottabad", "Thandiani", None, "thandiani", 24, 60, 1260, 2700, "car",
-         "Sakht chadhai hai; baraf mein phislan ho sakti hai."),
+         "A steep climb; it can be slippery in snow."),
     ],
     "balakot-shogran": [
         ("Balakot", "Kiwai", None, None, 15, 30, 990, 1300, "car", None),
         ("Kiwai", "Shogran", None, "shogran", 8, 30, 1300, 2362, "jeep",
-         "Sakht chadhai; local jeep aam tor par istemal hoti hai."),
+         "A steep climb; a local jeep is usually used."),
     ],
     "naran-saif-ul-malook": [
         ("Naran", "Lake Saif-ul-Malook", "naran", "saif-ul-malook", 9, 45, 2409, 3224,
-         "jeep", "Sirf jeep track hai; baraf ke mausam mein band rehta hai."),
+         "jeep", "Jeep track only; closed in the snow season."),
     ],
 }
 
@@ -411,12 +411,12 @@ class SegmentIn(BaseModel):
     @model_validator(mode="after")
     def ends_must_differ(self):
         if self.from_place.strip().lower() == self.to_place.strip().lower():
-            raise ValueError("Segment ke dono siray ek hi jagah nahi ho sakte")
+            raise ValueError("Both ends of a segment cannot be the same place")
         if (
             self.from_destination_id is not None
             and self.from_destination_id == self.to_destination_id
         ):
-            raise ValueError("Segment ke dono siray ek hi jagah nahi ho sakte")
+            raise ValueError("Both ends of a segment cannot be the same place")
         return self
 
 
@@ -540,7 +540,7 @@ def list_routes(db: Session = Depends(get_db)):
         {"id": 1, "name": "Balakot to Babusar Top", "slug": "balakot-babusar",
          "start_place": "Balakot", "end_place": "Babusar Top", "is_published": True,
          "sort_order": 1, "overall_status": "unknown", "segments": []}
-    }}}, 404: {"description": "Route not found", "content": {"application/json": {"example": {"detail": "Route nahi mila"}}}}},
+    }}}, 404: {"description": "Route not found", "content": {"application/json": {"example": {"detail": "Route not found"}}}}},
 )
 def get_route(slug: str, db: Session = Depends(get_db)):
     route = db.scalar(
@@ -552,7 +552,7 @@ def get_route(slug: str, db: Session = Depends(get_db)):
         )
     )
     if route is None:
-        raise HTTPException(status_code=404, detail="Route nahi mila")
+        raise HTTPException(status_code=404, detail="Route not found")
     return _route_out(db, route)
 
 
@@ -573,7 +573,7 @@ def get_route(slug: str, db: Session = Depends(get_db)):
          "last_verified_at": None, "latest_report": None,
          "route_name": "Balakot to Babusar Top", "route_slug": "balakot-babusar",
          "recent_reports": []}
-    }}}, 404: {"description": "Segment not found", "content": {"application/json": {"example": {"detail": "Road segment nahi mila"}}}}},
+    }}}, 404: {"description": "Segment not found", "content": {"application/json": {"example": {"detail": "Road segment not found"}}}}},
 )
 def get_segment(segment_id: int, db: Session = Depends(get_db)):
     segment = db.scalar(
@@ -586,7 +586,7 @@ def get_segment(segment_id: int, db: Session = Depends(get_db)):
         )
     )
     if segment is None or not segment.route.is_published:
-        raise HTTPException(status_code=404, detail="Road segment nahi mila")
+        raise HTTPException(status_code=404, detail="Road segment not found")
     status = segment_statuses(db, [segment.id])[segment.id]
     recent = db.scalars(
         select(Report)
@@ -648,7 +648,7 @@ def submit_segment_report(
         .where(RoadSegment.id == segment_id, Route.is_published.is_(True))
     )
     if segment is None:
-        raise HTTPException(status_code=404, detail="Road segment nahi mila")
+        raise HTTPException(status_code=404, detail="Road segment not found")
 
     # Ek hi shakhs ki ek hi hisse par taaza pending report dobara na aaye.
     since = datetime.now(timezone.utc) - timedelta(minutes=30)
@@ -666,7 +666,7 @@ def submit_segment_report(
     if db.scalar(duplicate_query) is not None:
         raise HTTPException(
             status_code=409,
-            detail="Is hisse par aap ki report pehle se verification mein hai.",
+            detail="You already have a report for this section awaiting verification.",
         )
 
     report = Report(
@@ -690,7 +690,7 @@ def submit_segment_report(
         "segment_id": segment.id,
         "status": report.status,
         "verification_status": "pending",
-        "message": "Report mil gayi hai. Moderator verification ke baad publish hogi.",
+        "message": "Report received. It will be published after moderator verification.",
     }
 
 
@@ -749,10 +749,10 @@ def _pending_report_or_409(db: Session, report_id: int) -> Report:
         select(Report).where(Report.id == report_id).with_for_update()
     )
     if report is None:
-        raise HTTPException(status_code=404, detail="Report nahi mili")
+        raise HTTPException(status_code=404, detail="Report not found")
     if report.verification_status != "pending":
         raise HTTPException(
-            status_code=409, detail="Yeh report pehle hi check ho chuki hai"
+            status_code=409, detail="This report has already been reviewed"
         )
     return report
 
@@ -776,9 +776,9 @@ def approve_report(
     )
     notify(
         db, report.submitted_by, "report_moderated",
-        "Aap ki road report publish ho gayi",
-        "Shukriya! Aap ki bheji hui road khabar check ke baad publish ho "
-        "gayi hai aur ab tourists ko nazar aayegi.",
+        "Your road report has been published",
+        "Thank you! Your road report has been checked and published, "
+        "and is now visible to tourists.",
         "/road-status",
     )
     db.commit()
@@ -805,8 +805,8 @@ def reject_report(
     )
     notify(
         db, report.submitted_by, "report_moderated",
-        "Aap ki road report publish nahi ho saki",
-        f"Wajah: {data.reason} — saaf maloomat ke saath dobara bhej sakte hain.",
+        "Your road report could not be published",
+        f"Reason: {data.reason} — you can submit it again with clear information.",
         "/road-status",
     )
     db.commit()
@@ -834,7 +834,7 @@ def admin_create_route(
     data: RouteIn, admin: User = Depends(manager_plus), db: Session = Depends(get_db)
 ):
     if db.scalar(select(Route).where(Route.slug == data.slug)) is not None:
-        raise HTTPException(status_code=409, detail="Is slug ka route pehle se hai")
+        raise HTTPException(status_code=409, detail="A route with this slug already exists")
     route = Route(**data.model_dump())
     db.add(route)
     db.flush()
@@ -855,12 +855,12 @@ def admin_update_route(
         select(Route).where(Route.id == route_id).options(selectinload(Route.segments))
     )
     if route is None:
-        raise HTTPException(status_code=404, detail="Route nahi mila")
+        raise HTTPException(status_code=404, detail="Route not found")
     clash = db.scalar(
         select(Route).where(Route.slug == data.slug, Route.id != route_id)
     )
     if clash is not None:
-        raise HTTPException(status_code=409, detail="Is slug ka route pehle se hai")
+        raise HTTPException(status_code=409, detail="A route with this slug already exists")
     for field, value in data.model_dump().items():
         setattr(route, field, value)
     write_audit(db, admin, "route.updated", "route", route.id, route.slug)
@@ -877,7 +877,7 @@ def admin_delete_route(
         select(Route).where(Route.id == route_id).options(selectinload(Route.segments))
     )
     if route is None:
-        raise HTTPException(status_code=404, detail="Route nahi mila")
+        raise HTTPException(status_code=404, detail="Route not found")
     segment_ids = [s.id for s in route.segments]
     if segment_ids:
         report_count = db.scalar(
@@ -888,7 +888,7 @@ def admin_delete_route(
         if report_count:
             raise HTTPException(
                 status_code=409,
-                detail="Is route par reports maujood hain; pehle route unpublish karein, delete nahi ho sakta.",
+                detail="This route has reports; unpublish the route first — it cannot be deleted.",
             )
         for segment in route.segments:
             db.delete(segment)
@@ -904,7 +904,7 @@ def _check_destination_ids(db: Session, data: SegmentIn) -> None:
             continue
         destination = db.get(Destination, destination_id)
         if destination is None or destination.deleted_at is not None:
-            raise HTTPException(status_code=404, detail="Destination nahi mili")
+            raise HTTPException(status_code=404, detail="Destination not found")
 
 
 @admin_router.post(
@@ -918,7 +918,7 @@ def admin_create_segment(
 ):
     route = db.get(Route, route_id)
     if route is None:
-        raise HTTPException(status_code=404, detail="Route nahi mila")
+        raise HTTPException(status_code=404, detail="Route not found")
     _check_destination_ids(db, data)
     segment = RoadSegment(route_id=route.id, **data.model_dump())
     db.add(segment)
@@ -941,7 +941,7 @@ def admin_update_segment(
 ):
     segment = db.get(RoadSegment, segment_id)
     if segment is None:
-        raise HTTPException(status_code=404, detail="Road segment nahi mila")
+        raise HTTPException(status_code=404, detail="Road segment not found")
     _check_destination_ids(db, data)
     for field, value in data.model_dump().items():
         setattr(segment, field, value)
@@ -960,14 +960,14 @@ def admin_delete_segment(
 ):
     segment = db.get(RoadSegment, segment_id)
     if segment is None:
-        raise HTTPException(status_code=404, detail="Road segment nahi mila")
+        raise HTTPException(status_code=404, detail="Road segment not found")
     report_count = db.scalar(
         select(func.count()).select_from(Report).where(Report.segment_id == segment.id)
     )
     if report_count:
         raise HTTPException(
             status_code=409,
-            detail="Is hisse par reports maujood hain; history mehfooz rakhne ke liye delete nahi ho sakta.",
+            detail="This section has reports; it cannot be deleted, so that the history is preserved.",
         )
     write_audit(
         db, admin, "segment.deleted", "road_segment", segment.id,
