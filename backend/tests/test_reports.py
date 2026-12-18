@@ -40,9 +40,20 @@ def test_status_is_unknown_without_reports(client):
     assert body["reports"] == []
 
 
-def test_newest_report_decides_current_status(client):
+def test_newest_report_decides_current_status(client, db_session):
+    # Nayi reports pending aati hain; moderator approve kare tab hi
+    # public status banta hai. Yahan approval database se diya hai.
     client.post("/destinations/naran/reports", json={**GOOD, "status": "closed"})
-    client.post("/destinations/naran/reports", json={**GOOD, "status": "open"})
+    client.post(
+        "/destinations/naran/reports",
+        json={**GOOD, "status": "open", "reporter_name": "Ali"},
+    )
+    body = client.get("/destinations/naran/reports").json()
+    assert body["current_status"] == "unknown"  # abhi verification baaki hai
+    assert body["reports"] == []
+    for report in db_session.query(Report).all():
+        report.verification_status = "approved"
+    db_session.commit()
     body = client.get("/destinations/naran/reports").json()
     assert body["current_status"] == "open"
     assert len(body["reports"]) == 2

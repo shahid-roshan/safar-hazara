@@ -29,8 +29,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from auth import get_db, require_roles, write_audit
-from hotels import PHONE_PATTERN, PlaceRef
+from auth import PHONE_PATTERN, get_db, require_roles, write_audit
+from hotels import PlaceRef
+from validation import like_pattern
 from models import (
     ADMIN_ROLES,
     MANAGER_ROLES,
@@ -134,20 +135,37 @@ def _scope_filter(query, model, district_id: int | None, destination: Destinatio
     """
     global_scope = (model.district_id.is_(None)) & (model.destination_id.is_(None))
     if destination is not None:
+        # Khaas jagah wali cheez sirf usi jagah ki hai; district wali
+        # woh hai jis par destination khaali ho. (Pehle district match
+        # par dusri jagah ki advisory bhi aa jati thi.)
         conditions = [model.destination_id == destination.id, global_scope]
         if destination.district_id:
-            conditions.append(model.district_id == destination.district_id)
+            conditions.append(
+                (model.district_id == destination.district_id)
+                & (model.destination_id.is_(None))
+            )
         return query.where(or_(*conditions))
     if district_id is not None:
-        return query.where(or_(model.district_id == district_id, global_scope))
+        return query.where(
+            or_(
+                (model.district_id == district_id)
+                & (model.destination_id.is_(None)),
+                global_scope,
+            )
+        )
     return query
 
 
-def _find_destination(db: Session, destination_id: int | None) -> Destination | None:
+def _find_destination(
+    db: Session, destination_id: int | None, public: bool = False
+) -> Destination | None:
     if destination_id is None:
         return None
     destination = db.get(Destination, destination_id)
     if destination is None or destination.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    # Public filter mein draft jagah maujood hi nahi maani jati.
+    if public and destination.status != "published":
         raise HTTPException(status_code=404, detail="Destination not found")
     return destination
 
@@ -325,7 +343,26 @@ _SEVERITY_ORDER = case(
 )
 
 
-@router.get("/advisories", response_model=list[AdvisoryOut])
+@router.get(
+    "/advisories",
+    response_model=list[AdvisoryOut],
+    summary="List active travel advisories",
+    description=(
+        "Public read. Only published advisories inside their validity "
+        "window are returned, most severe first. Advisories are published "
+        "manually by staff from named sources — there is no live weather "
+        "feed, and this endpoint must never be presented as one. Scope "
+        "filters include district-wide and Hazara-wide advisories, never "
+        "another destination's. Example values are illustrative."
+    ),
+    responses={200: {"description": "Active advisories", "content": {"application/json": {"example": [
+        {"id": 9, "title": "Illustrative advisory", "body": "Example text only.",
+         "advisory_type": "weather", "severity": "caution", "scope_label": "Poori Hazara",
+         "source": "Example source", "starts_at": "2026-12-18T00:00:00Z", "ends_at": None,
+         "status": "published", "is_active": True, "published_at": "2026-12-18T00:00:00Z",
+         "created_at": "2026-12-18T00:00:00Z", "updated_at": None}
+    ]}}}},
+)
 def list_advisories(
     advisory_type: AdvisoryType | None = Query(default=None, alias="type"),
     severity: Severity | None = None,
@@ -339,7 +376,7 @@ def list_advisories(
     ko sab se ahem baat sab se pehle nazar aani chahiye.
     """
     now = datetime.now(timezone.utc)
-    destination = _find_destination(db, destination_id)
+    destination = _find_destination(db, destination_id, public=True)
     query = (
         select(Advisory)
         .options(selectinload(Advisory.district), selectinload(Advisory.destination))
@@ -348,6 +385,16 @@ def list_advisories(
             Advisory.deleted_at.is_(None),
             Advisory.starts_at <= now,
             or_(Advisory.ends_at.is_(None), Advisory.ends_at > now),
+            # Draft/delete shuda jagah ki advisory public nahi hoti.
+            or_(
+                Advisory.destination_id.is_(None),
+                Advisory.destination_id.in_(
+                    select(Destination.id).where(
+                        Destination.status == "published",
+                        Destination.deleted_at.is_(None),
+                    )
+                ),
+            ),
         )
     )
     if advisory_type:
@@ -362,16 +409,60 @@ def list_advisories(
     return [advisory_out(row) for row in rows]
 
 
-@router.get("/advisories/{advisory_id}", response_model=AdvisoryOut)
+@router.get(
+    "/advisories/{advisory_id}",
+    response_model=AdvisoryOut,
+    summary="Get one active advisory",
+    description=(
+        "Public read. Draft, archived, expired, not-yet-started or "
+        "draft-destination advisories return 404, exactly as if they did "
+        "not exist. Example values are illustrative."
+    ),
+    responses={200: {"description": "Active advisory", "content": {"application/json": {"example":
+        {"id": 9, "title": "Illustrative advisory", "body": "Example text only.",
+         "advisory_type": "weather", "severity": "caution", "scope_label": "Poori Hazara",
+         "source": "Example source", "starts_at": "2026-12-18T00:00:00Z", "ends_at": None,
+         "status": "published", "is_active": True, "published_at": "2026-12-18T00:00:00Z",
+         "created_at": "2026-12-18T00:00:00Z", "updated_at": None}
+    }}}, 404: {"description": "Advisory not found", "content": {"application/json": {"example": {"detail": "Advisory not found"}}}}},
+)
 def get_advisory(advisory_id: int, db: Session = Depends(get_db)):
-    advisory = db.get(Advisory, advisory_id)
+    advisory = db.scalar(
+        select(Advisory)
+        .options(selectinload(Advisory.district), selectinload(Advisory.destination))
+        .where(Advisory.id == advisory_id)
+    )
     # Draft, archived ya muddat khatam — public ke liye maujood hi nahi.
+    # Draft jagah ki advisory bhi public nahi.
     if advisory is None or not is_active(advisory):
+        raise HTTPException(status_code=404, detail="Advisory not found")
+    place = advisory.destination
+    if place is not None and (
+        place.status != "published" or place.deleted_at is not None
+    ):
         raise HTTPException(status_code=404, detail="Advisory not found")
     return advisory_out(advisory)
 
 
-@router.get("/emergency-contacts")
+@router.get(
+    "/emergency-contacts",
+    response_model=list[EmergencyContactOut] | list[EmergencyGroupOut],
+    summary="Emergency directory (published contacts only)",
+    description=(
+        "Public read. Only published contacts are returned; national "
+        "numbers (for example Rescue 1122, NHMP 130, KP tourist helpline "
+        "1422) are always included even when a district/destination "
+        "filter is used. With grouped=true the same contacts are grouped "
+        "by category. Coordinates are null unless the exact location is "
+        "known — never approximate a pin silently. Numbers must be "
+        "quoted exactly as returned, never generated. Example values "
+        "are illustrative apart from the national helpline itself."
+    ),
+    responses={200: {"description": "Emergency contacts, or category groups when grouped=true", "content": {"application/json": {"example": [
+        {"id": 1, "category": "rescue", "name": "Rescue 1122", "phone": "1122",
+         "scope_label": "Poori Hazara", "is_24h": True, "sort_order": 1, "status": "published"}
+    ]}}}},
+)
 def list_emergency_contacts(
     category: EmergencyCategory | None = None,
     district_id: int | None = None,
@@ -385,7 +476,7 @@ def list_emergency_contacts(
     District/destination filter par qaumi number (1122, 1422) hamesha
     saath aate hain — woh har jagah kaam karte hain.
     """
-    destination = _find_destination(db, destination_id)
+    destination = _find_destination(db, destination_id, public=True)
     query = (
         select(EmergencyContact)
         .options(
@@ -395,17 +486,26 @@ def list_emergency_contacts(
         .where(
             EmergencyContact.status == "published",
             EmergencyContact.deleted_at.is_(None),
+            or_(
+                EmergencyContact.destination_id.is_(None),
+                EmergencyContact.destination_id.in_(
+                    select(Destination.id).where(
+                        Destination.status == "published",
+                        Destination.deleted_at.is_(None),
+                    )
+                ),
+            ),
         )
     )
     if category:
         query = query.where(EmergencyContact.category == category)
     if q:
-        like = f"%{q.strip().lower()}%"
+        like = like_pattern(q)
         query = query.where(
             or_(
-                EmergencyContact.name.ilike(like),
-                EmergencyContact.phone.ilike(like),
-                EmergencyContact.address.ilike(like),
+                EmergencyContact.name.ilike(like, escape="\\"),
+                EmergencyContact.phone.ilike(like, escape="\\"),
+                EmergencyContact.address.ilike(like, escape="\\"),
             )
         )
     query = _scope_filter(query, EmergencyContact, district_id, destination)
@@ -467,7 +567,6 @@ def _apply_advisory(advisory: Advisory, data: AdvisoryIn, actor: User) -> bool:
         advisory.published_at = now
     advisory.status = data.status
     return became_published
-
 
 
 # Ek advisory par zyada se zyada itne users ko khabar jati hai. Hazara

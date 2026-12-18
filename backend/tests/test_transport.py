@@ -8,13 +8,14 @@ aur audit, rate limit, role gates aur purani schema par nayi tables —
 sab yahan check hota hai.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from validation import pk_today
 from database import Base
 from main import hash_password
 from models import (
@@ -33,7 +34,7 @@ from models import (
 from transport import FARE_GUIDE, ensure_transport, transport_limiter
 
 PASSWORD = "test-password-123"
-TODAY = date.today()
+TODAY = pk_today()  # server Pakistan ki tareekh se naapta hai
 
 
 def make_user(db_session, email, role=Role.TOURIST, name="Test User"):
@@ -338,7 +339,7 @@ def test_operator_creates_draft_and_cannot_self_verify(client, db_session):
 
 def test_operator_isolation(client, db_session):
     owner_a = make_user(db_session, "a@example.com", role=Role.TRANSPORT_OPERATOR)
-    owner_b = make_user(db_session, "b@example.com", role=Role.TRANSPORT_OPERATOR)
+    make_user(db_session, "b@example.com", role=Role.TRANSPORT_OPERATOR)
     profile_a = make_operator(db_session, owner_id=owner_a.id)
     fare_a = make_fare(db_session, operator_id=profile_a.id)
     req = TransportRequest(

@@ -7,7 +7,7 @@
 - Hotel directory, rooms, booking requests (payment hotel par)
 - Transport directory (jeep operators, indicative fares, requests)
 - Manual trip planner + budget calculator (economy/standard/premium), saved/shared plans
-- Manually published advisories + emergency directory (1422, 130, 1122)
+- Manually published advisories + emergency directory (1122, 15, 130, 1422)
 - Interactive map (destinations, hotels, road status, emergency layers)
 - Reviews (moderated, asal averages), favourites, in-app notifications
 - Admin dashboard: verification queues, statistics, audit log

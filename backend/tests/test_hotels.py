@@ -6,17 +6,18 @@ haath nahi laga sakta), admin verification, faisle ki tabdeeliyan, rate
 limit aur purani hotel list ki shakal — sab yahan check hota hai.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
 
+from validation import pk_today
 from hotels import booking_limiter, ensure_hotels
 from main import hash_password
 from models import AuditLog, Destination, District, Division, Hotel, HotelRoom, Role, User
 
 PASSWORD = "test-password-1"
-TODAY = date.today()
+TODAY = pk_today()  # server Pakistan ki tareekh se naapta hai
 
 
 def make_user(db_session, email, role=Role.TOURIST, name="Test User"):

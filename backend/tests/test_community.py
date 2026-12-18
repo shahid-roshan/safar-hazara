@@ -18,7 +18,6 @@ from community import favourite_limiter, review_limiter
 from database import Base
 from main import hash_password, migrate_columns, EMERGENCY_NEW_COLUMNS
 from models import (
-    Advisory,
     AuditLog,
     Destination,
     District,
@@ -318,7 +317,10 @@ def test_booking_decision_notifies_requester(client, db_session):
     ).json() == {"unread_count": 0}
 
 
-def test_guest_booking_with_account_email_notifies(client, db_session):
+def test_guest_booking_with_account_email_does_not_notify(client, db_session):
+    # Guest kisi aur ka email likh sakta hai, is liye guest booking ki
+    # khabar us email wale account ko NAHI jati — sirf login wale
+    # user ko apni booking ki khabar milti hai.
     make_user(db_session, "ali@test.pk")
     make_user(db_session, "admin@test.pk", role=Role.SUPER_ADMIN)
     ali = header_for(client, "ali@test.pk")
@@ -342,7 +344,7 @@ def test_guest_booking_with_account_email_notifies(client, db_session):
         headers=admin,
     )
     notes = client.get("/auth/me/notifications", headers=ali).json()
-    assert notes["unread_count"] == 1
+    assert notes["unread_count"] == 0
 
 
 def test_advisory_notifies_only_scoped_favouriters(client, db_session):
@@ -430,7 +432,7 @@ def test_notifications_are_private(client, db_session):
 # ---------- Map layers ----------
 
 def test_map_layers_shape_and_honest_coordinates(client, db_session):
-    hotel = make_hotel(db_session)  # apne coordinates nahi hain
+    make_hotel(db_session)  # apne coordinates nahi hain
     make_hotel(db_session, name="Pin Hotel", latitude=34.91, longitude=73.65)
     db_session.add(
         EmergencyContact(

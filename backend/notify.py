@@ -5,8 +5,9 @@ khabar bhejta hai taake shakal aur usool har jagah ek jaisay rahein:
 
 - Khabar sirf asal waqia par banti hai, aur sirf us user ko jati hai
   jis ka woh waqia hai. Guest request par account hi nahi hota, is liye
-  in-app khabar mumkin nahi — haan, guest ne wohi email diya ho jo kisi
-  account ka hai to khabar us account ko chali jati hai.
+  in-app khabar mumkin nahi. Guest ke likhe email se account dhoondh
+  kar khabar bhejna theek nahi: koi bhi kisi aur ka email likh kar us
+  ke account mein apni booking ki khabar bhej sakta tha.
 - Ye sirf app ke andar ki khabar hai. Email/SMS/WhatsApp ka dawa
   platform nahi karta (woh Phase 2 hai).
 - notify() khud commit nahi karta; bulane wala apne kaam ke saath ek hi
@@ -14,10 +15,9 @@ khabar bhejta hai taake shakal aur usool har jagah ek jaisay rahein:
   ya dono na hon.
 """
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models import Notification, User
+from models import Notification
 
 
 def notify(
@@ -49,14 +49,9 @@ def notify_requester(
 ) -> Notification | None:
     """Booking/transport request wale ko khabar.
 
-    Login wala user ho to seedha usi ko. Guest ho to us ke diye hue
-    email se account dhoondte hain — account mil jaye to khabar wahan
-    jati hai, warna koi khabar nahi banti (farzi dawa nahi karte).
+    Sirf login wale user ko jati hai. Guest ka email sirf rabte ke
+    liye record mein rehta hai; us se account dhoondh kar khabar
+    nahi bhejte (koi aur ka email likhna aasan hai, aur phir us
+    shakhs ko dusre ki booking ki khabar mil jati).
     """
-    if user_id is None and guest_email:
-        account = db.scalar(
-            select(User).where(User.email == guest_email.strip().lower())
-        )
-        if account is not None and account.is_active:
-            user_id = account.id
     return notify(db, user_id, type, title, body, link)

@@ -1,7 +1,8 @@
 import os
+
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 # .env file se DATABASE_URL parhta hai (password code mein nahi likhte)
 load_dotenv()
@@ -14,7 +15,13 @@ if not DATABASE_URL:
 if DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 
-engine = create_engine(DATABASE_URL)
+# pool_pre_ping: serverless instance so kar jaagta hai aur Neon bhi
+# khaali connection band kar deta hai. Bina check ke pehli request usi
+# mare hue connection par ja kar 500 de deti thi aur dusri request
+# theek chalti thi. Ab connection istemal se pehle halka sa check
+# hota hai; mara hua ho to naya ban jata hai, user ko pata bhi nahi
+# chalta. pool_recycle purane connection ko waqt par badal deta hai.
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 

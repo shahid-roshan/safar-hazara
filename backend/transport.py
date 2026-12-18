@@ -1,6 +1,6 @@
 """Transport directory, fare guide aur transport requests (Module 5).
 
-Sir ke roadmap Module 7: local jeep services, car rental, private
+Module 5: local jeep services, car rental, private
 drivers, estimated fares, vehicle type/capacity, operator verification
 aur transport booking requests. Payment Phase 3 mein aayegi; abhi
 request operator ke paas jati hai aur woh confirm ya reject karta hai.
@@ -31,6 +31,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from auth import (
+    EMAIL_PATTERN,
+    PHONE_PATTERN,
     RateLimiter,
     client_ip,
     get_current_user,
@@ -39,7 +41,8 @@ from auth import (
     require_roles,
     write_audit,
 )
-from hotels import PHONE_PATTERN, PlaceRef
+from hotels import PlaceRef
+from validation import check_image_url, like_pattern, pk_today
 from notify import notify_requester
 from models import (
     MANAGER_ROLES,
@@ -174,14 +177,22 @@ def _place_ref(destination: Destination | None) -> PlaceRef | None:
     return PlaceRef(id=destination.id, name=destination.name, slug=destination.slug)
 
 
+def _public_place_ref(destination: Destination | None) -> PlaceRef | None:
+    if destination is None or destination.status != "published" or (
+        destination.deleted_at is not None
+    ):
+        return None
+    return _place_ref(destination)
+
+
 def fare_out(fare: TransportFare) -> FareOut:
     return FareOut(
         id=fare.id,
         operator_id=fare.operator_id,
         from_place=fare.from_place,
         to_place=fare.to_place,
-        from_destination=_place_ref(fare.from_destination),
-        to_destination=_place_ref(fare.to_destination),
+        from_destination=_public_place_ref(fare.from_destination),
+        to_destination=_public_place_ref(fare.to_destination),
         fare_min=fare.fare_min,
         fare_max=fare.fare_max,
         fare_type=fare.fare_type,
@@ -223,6 +234,12 @@ class OperatorDetailOut(OperatorOut):
 
 def operator_out(operator: TransportOperator, fare_count: int | None = None) -> OperatorOut:
     base = operator.base_destination
+    # Base jagah draft/delete ho to public jawab mein us ka naam/slug
+    # nahi jata (base_place ka saada text phir bhi rehta hai).
+    if base is not None and (
+        base.status != "published" or base.deleted_at is not None
+    ):
+        base = None
     district = base.district if base else None
     if fare_count is None:
         fare_count = sum(
@@ -284,10 +301,10 @@ class OperatorIn(BaseModel):
     vehicle_type: VehicleType = "jeep"
     vehicle_model: str | None = Field(default=None, max_length=100)
     seats_capacity: int = Field(default=7, ge=1, le=60)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
     base_destination_id: int | None = None
     base_place: str = Field(min_length=2, max_length=120)
-    service_areas: str | None = None
+    service_areas: str | None = Field(default=None, max_length=2000)
     phone: str | None = Field(default=None, max_length=30)
     whatsapp: str | None = Field(default=None, max_length=30)
     image_url: str | None = Field(default=None, max_length=500)
@@ -303,6 +320,11 @@ class OperatorIn(BaseModel):
             raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
         return value
 
+    @field_validator("image_url")
+    @classmethod
+    def image_must_be_safe_address(cls, value: str | None) -> str | None:
+        return check_image_url(value)
+
 
 class FareIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -312,20 +334,22 @@ class FareIn(BaseModel):
     from_destination_id: int | None = None
     to_destination_id: int | None = None
     # Kiraya maloom na ho to khaali chhor dein; andaza nahi lagta.
-    fare_min: int | None = Field(default=None, ge=0)
-    fare_max: int | None = Field(default=None, ge=0)
+    fare_min: int | None = Field(default=None, ge=0, le=10_000_000)
+    fare_max: int | None = Field(default=None, ge=0, le=10_000_000)
     fare_type: FareType = "per_vehicle"
     vehicle_type: VehicleType | None = None
     season_note: str | None = Field(default=None, max_length=200)
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=2000)
     status: PublishStatus = "published"
-    sort_order: int = 0
+    sort_order: int = Field(default=0, ge=-1000, le=1000)
     # Sirf admin ke liye (fare guide ya kisi operator ki fare);
     # operator ki apni fare hamesha usi ke profile se judti hai.
     operator_id: int | None = None
 
     @model_validator(mode="after")
     def check_fare_range(self):
+        if self.from_place.strip().lower() == self.to_place.strip().lower():
+            raise ValueError("Kiraya ek hi jagah se usi jagah tak nahi ho sakta")
         if (
             self.fare_min is not None
             and self.fare_max is not None
@@ -357,9 +381,20 @@ class TransportRequestIn(BaseModel):
             raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
         return value
 
+    @field_validator("guest_email")
+    @classmethod
+    def email_must_look_right(cls, value: str | None) -> str | None:
+        if value:
+            value = value.lower()
+            if not EMAIL_PATTERN.match(value):
+                raise ValueError("Email ka format theek nahi hai")
+        return value
+
     @model_validator(mode="after")
     def check_date(self):
-        today = date.today()
+        if self.from_place.strip().lower() == self.to_place.strip().lower():
+            raise ValueError("Safar ek hi jagah se usi jagah tak nahi ho sakta")
+        today = pk_today()
         if self.travel_date < today:
             raise ValueError("Safar ki tareekh guzri hui nahi ho sakti")
         if self.travel_date > today + timedelta(days=365):
@@ -484,7 +519,10 @@ def apply_decision(
 
 
 def check_destination(destination_id: int | None, db: Session) -> None:
-    if destination_id is not None and db.get(Destination, destination_id) is None:
+    if destination_id is None:
+        return
+    destination = db.get(Destination, destination_id)
+    if destination is None or destination.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Destination not found")
 
 
@@ -509,7 +547,25 @@ def _published_operators_query():
     )
 
 
-@router.get("/operators", response_model=list[OperatorOut])
+@router.get(
+    "/operators",
+    response_model=list[OperatorOut],
+    summary="List published transport operators",
+    description=(
+        "Public read. Only real, published operator profiles are listed; "
+        "the platform never invents operators, so an empty list is a "
+        "valid answer. is_verified is the platform verification badge. "
+        "Supports base/district/vehicle/service/verified/search filters, "
+        "sorting and pagination; total count is in X-Total-Count. "
+        "Example values are illustrative."
+    ),
+    responses={200: {"description": "Published operators", "content": {"application/json": {"example": [
+        {"id": 2, "name": "Example Jeep Service", "service_type": "jeep_service",
+         "vehicle_type": "jeep", "seats_capacity": 7, "base_place": "Naran",
+         "verification_status": "unverified", "is_verified": False,
+         "status": "published", "fare_count": 1}
+    ]}}}},
+)
 def list_operators(
     response: Response,
     base: str | None = None,
@@ -555,14 +611,20 @@ def list_operators(
             else TransportOperator.verification_status != "verified"
         )
     if search:
-        pattern = f"%{search.strip().lower()}%"
+        pattern = like_pattern(search)
         conditions.append(
             or_(
-                func.lower(TransportOperator.name).like(pattern),
-                func.lower(func.coalesce(TransportOperator.driver_name, "")).like(pattern),
-                func.lower(TransportOperator.base_place).like(pattern),
-                func.lower(func.coalesce(TransportOperator.service_areas, "")).like(pattern),
-                func.lower(func.coalesce(TransportOperator.vehicle_model, "")).like(pattern),
+                func.lower(TransportOperator.name).like(pattern, escape="\\"),
+                func.lower(func.coalesce(TransportOperator.driver_name, "")).like(
+                    pattern, escape="\\"
+                ),
+                func.lower(TransportOperator.base_place).like(pattern, escape="\\"),
+                func.lower(func.coalesce(TransportOperator.service_areas, "")).like(
+                    pattern, escape="\\"
+                ),
+                func.lower(func.coalesce(TransportOperator.vehicle_model, "")).like(
+                    pattern, escape="\\"
+                ),
             )
         )
 
@@ -606,13 +668,43 @@ def find_published_operator(operator_id: int, db: Session) -> TransportOperator:
     return operator
 
 
-@router.get("/operators/{operator_id}", response_model=OperatorDetailOut)
+@router.get(
+    "/operators/{operator_id}",
+    response_model=OperatorDetailOut,
+    summary="Get one published transport operator with its fares",
+    description=(
+        "Public read. fares are the operator's published, indicative "
+        "fares; the operator confirms the final fare. Draft/deleted "
+        "operators return 404. Example values are illustrative."
+    ),
+    responses={200: {"description": "Operator detail", "content": {"application/json": {"example":
+        {"id": 2, "name": "Example Jeep Service", "vehicle_type": "jeep",
+         "seats_capacity": 7, "base_place": "Naran", "status": "published",
+         "fare_count": 1, "fares": []}
+    }}}, 404: {"description": "Operator not found", "content": {"application/json": {"example": {"detail": "Operator not found"}}}}},
+)
 def get_operator(operator_id: int, db: Session = Depends(get_db)):
     """Operator ka profile: gaari, seats, base, us ki fares aur rabta."""
     return operator_detail_out(find_published_operator(operator_id, db))
 
 
-@router.get("/fares", response_model=list[FareOut])
+@router.get(
+    "/fares",
+    response_model=list[FareOut],
+    summary="Indicative fare guide for well-known routes",
+    description=(
+        "Public read. Platform fare guide only (operator_id is null); an "
+        "operator's own fares live on GET /transport/operators/{id}. "
+        "fare_min/fare_max are indicative ranges in PKR, never a "
+        "confirmed quote. Filter by destination slug, from_place, "
+        "to_place, vehicle_type or search. Example values are illustrative."
+    ),
+    responses={200: {"description": "Fare guide rows", "content": {"application/json": {"example": [
+        {"id": 4, "operator_id": None, "from_place": "Naran", "to_place": "Saif-ul-Malook",
+         "fare_min": 3000, "fare_max": 4000, "fare_type": "per_vehicle",
+         "vehicle_type": "jeep", "is_indicative": True, "status": "published", "sort_order": 1}
+    ]}}}},
+)
 def list_fare_guide(
     destination: str | None = None,
     from_place: str | None = Query(default=None, max_length=100),
@@ -650,20 +742,24 @@ def list_fare_guide(
         )
     if from_place:
         query = query.where(
-            func.lower(TransportFare.from_place).like(f"%{from_place.strip().lower()}%")
+            func.lower(TransportFare.from_place).like(
+                like_pattern(from_place), escape="\\"
+            )
         )
     if to_place:
         query = query.where(
-            func.lower(TransportFare.to_place).like(f"%{to_place.strip().lower()}%")
+            func.lower(TransportFare.to_place).like(
+                like_pattern(to_place), escape="\\"
+            )
         )
     if vehicle_type:
         query = query.where(TransportFare.vehicle_type == vehicle_type)
     if search:
-        pattern = f"%{search.strip().lower()}%"
+        pattern = like_pattern(search)
         query = query.where(
             or_(
-                func.lower(TransportFare.from_place).like(pattern),
-                func.lower(TransportFare.to_place).like(pattern),
+                func.lower(TransportFare.from_place).like(pattern, escape="\\"),
+                func.lower(TransportFare.to_place).like(pattern, escape="\\"),
             )
         )
     return [fare_out(fare) for fare in db.scalars(query).all()]
@@ -1088,9 +1184,11 @@ def admin_list_operators(
         )
     if search:
         query = query.where(
-            func.lower(TransportOperator.name).like(f"%{search.strip().lower()}%")
+            func.lower(TransportOperator.name).like(
+                like_pattern(search), escape="\\"
+            )
         )
-    operators = db.scalars(query).unique().all()
+    operators = db.scalars(query.limit(500)).unique().all()
     return [admin_operator_out(operator, db) for operator in operators]
 
 
@@ -1144,6 +1242,11 @@ def admin_update_operator(
         if value is None and field in ("verification_status", "status"):
             continue
         setattr(operator, field, value)
+    write_audit(
+        db, admin, "transport_operator.updated", "transport_operator",
+        operator.id,
+        f"{operator.name} ({operator.verification_status}, {operator.status})",
+    )
     db.commit()
     return admin_operator_out(find_any_operator(operator_id, db), db)
 
@@ -1229,7 +1332,7 @@ def admin_list_fares(
         query = query.where(TransportFare.operator_id.is_(None))
     elif operator_id is not None:
         query = query.where(TransportFare.operator_id == operator_id)
-    return [admin_fare_out(fare) for fare in db.scalars(query).all()]
+    return [admin_fare_out(fare) for fare in db.scalars(query.limit(500)).all()]
 
 
 def check_fare_operator(operator_id: int | None, db: Session) -> None:

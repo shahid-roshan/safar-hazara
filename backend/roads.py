@@ -24,12 +24,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from auth import RateLimiter, client_ip, get_db, get_optional_user, require_roles, write_audit
 from notify import notify
+from validation import check_http_url
 from models import (
     ADMIN_ROLES,
     MANAGER_ROLES,
@@ -342,6 +343,11 @@ class ReportSubmitIn(BaseModel):
     closure_reason: ClosureReason | None = None
     evidence_url: str | None = Field(default=None, max_length=500)
 
+    @field_validator("evidence_url")
+    @classmethod
+    def evidence_must_be_http_link(cls, value: str | None) -> str | None:
+        return check_http_url(value)
+
 
 class ReportSubmitOut(BaseModel):
     id: int
@@ -378,7 +384,7 @@ class RouteIn(BaseModel):
 
     name: str = Field(min_length=2, max_length=150)
     slug: str = Field(min_length=2, max_length=100, pattern=r"^[a-z0-9-]+$")
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=2000)
     start_place: str = Field(min_length=2, max_length=100)
     end_place: str = Field(min_length=2, max_length=100)
     total_distance_km: float | None = Field(default=None, ge=0)
@@ -401,6 +407,17 @@ class SegmentIn(BaseModel):
     vehicle_suitability: Vehicle = "car"
     seasonal_note: str | None = Field(default=None, max_length=300)
     alternative_note: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def ends_must_differ(self):
+        if self.from_place.strip().lower() == self.to_place.strip().lower():
+            raise ValueError("Segment ke dono siray ek hi jagah nahi ho sakte")
+        if (
+            self.from_destination_id is not None
+            and self.from_destination_id == self.to_destination_id
+        ):
+            raise ValueError("Segment ke dono siray ek hi jagah nahi ho sakte")
+        return self
 
 
 # ---------- Jawab banane ke helper ----------
@@ -482,13 +499,49 @@ def _published_routes(db: Session) -> list[Route]:
 router = APIRouter(tags=["roads"])
 
 
-@router.get("/routes", response_model=list[RouteOut])
+@router.get(
+    "/routes",
+    response_model=list[RouteOut],
+    summary="List published routes with verified segment status",
+    description=(
+        "Public read. Each route carries its ordered segments. A segment's "
+        "current_status comes only from moderator-approved reports that "
+        "have not expired (48 hours after approval); with no fresh verified "
+        "report it is 'unknown' and stale=true when an older approved "
+        "report exists. Status is never guessed or seeded. "
+        "Example values are illustrative."
+    ),
+    responses={200: {"description": "Published routes", "content": {"application/json": {"example": [
+        {"id": 1, "name": "Balakot to Babusar Top", "slug": "balakot-babusar",
+         "start_place": "Balakot", "end_place": "Babusar Top", "is_published": True,
+         "sort_order": 1, "overall_status": "unknown",
+         "segments": [{"id": 5, "route_id": 1, "sort_order": 3, "from_place": "Naran",
+                       "to_place": "Babusar Top", "distance_km": 69.0, "travel_minutes": 150,
+                       "vehicle_suitability": "car", "current_status": "unknown",
+                       "stale": False, "last_verified_at": None, "latest_report": None}]}
+    ]}}}},
+)
 def list_routes(db: Session = Depends(get_db)):
     """Saare published raste, har hisse ke verified status ke saath."""
     return [_route_out(db, route) for route in _published_routes(db)]
 
 
-@router.get("/routes/{slug}", response_model=RouteOut)
+@router.get(
+    "/routes/{slug}",
+    response_model=RouteOut,
+    summary="Get one published route by slug",
+    description=(
+        "Public read. Same verified-status rules as GET /routes: only "
+        "moderator-approved, unexpired reports set a segment status, "
+        "otherwise 'unknown'. Unpublished or unknown slugs return 404. "
+        "Example values are illustrative."
+    ),
+    responses={200: {"description": "Route with segments", "content": {"application/json": {"example":
+        {"id": 1, "name": "Balakot to Babusar Top", "slug": "balakot-babusar",
+         "start_place": "Balakot", "end_place": "Babusar Top", "is_published": True,
+         "sort_order": 1, "overall_status": "unknown", "segments": []}
+    }}}, 404: {"description": "Route not found", "content": {"application/json": {"example": {"detail": "Route nahi mila"}}}}},
+)
 def get_route(slug: str, db: Session = Depends(get_db)):
     route = db.scalar(
         select(Route)
@@ -503,7 +556,25 @@ def get_route(slug: str, db: Session = Depends(get_db)):
     return _route_out(db, route)
 
 
-@router.get("/segments/{segment_id}", response_model=SegmentDetailOut)
+@router.get(
+    "/segments/{segment_id}",
+    response_model=SegmentDetailOut,
+    summary="Get one road segment and its recent verified reports",
+    description=(
+        "Public read. recent_reports contains only moderator-approved "
+        "reports (newest first, up to 10); pending and rejected reports "
+        "are never public. current_status is 'unknown' when no approved "
+        "report is still fresh. Segments of unpublished routes return "
+        "404. Example values are illustrative."
+    ),
+    responses={200: {"description": "Segment detail", "content": {"application/json": {"example":
+        {"id": 5, "route_id": 1, "sort_order": 3, "from_place": "Naran", "to_place": "Babusar Top",
+         "vehicle_suitability": "car", "current_status": "unknown", "stale": False,
+         "last_verified_at": None, "latest_report": None,
+         "route_name": "Balakot to Babusar Top", "route_slug": "balakot-babusar",
+         "recent_reports": []}
+    }}}, 404: {"description": "Segment not found", "content": {"application/json": {"example": {"detail": "Road segment nahi mila"}}}}},
+)
 def get_segment(segment_id: int, db: Session = Depends(get_db)):
     segment = db.scalar(
         select(RoadSegment)
@@ -547,7 +618,7 @@ def get_segment(segment_id: int, db: Session = Depends(get_db)):
     }
 
 
-def _source_for(user: User | None) -> str:
+def source_for(user: User | None) -> str:
     if user is None:
         return "tourist"
     if user.role == Role.VERIFIED_REPORTER.value:
@@ -571,7 +642,11 @@ def submit_segment_report(
 ):
     """Community report: pending rehti hai, moderator ke baad publish hoti hai."""
     report_limiter.check(f"report:{client_ip(request)}")
-    segment = db.get(RoadSegment, segment_id)
+    segment = db.scalar(
+        select(RoadSegment)
+        .join(Route, RoadSegment.route_id == Route.id)
+        .where(RoadSegment.id == segment_id, Route.is_published.is_(True))
+    )
     if segment is None:
         raise HTTPException(status_code=404, detail="Road segment nahi mila")
 
@@ -603,7 +678,7 @@ def submit_segment_report(
         note=data.note,
         reporter_name=data.reporter_name,
         submitted_by=user.id if user else None,
-        source=_source_for(user),
+        source=source_for(user),
         evidence_url=data.evidence_url,
         verification_status="pending",
     )
@@ -666,7 +741,13 @@ def list_pending_reports(
 
 
 def _pending_report_or_409(db: Session, report_id: int) -> Report:
-    report = db.get(Report, report_id)
+    # with_for_update: do moderator ek hi report par ek waqt mein
+    # faisla karein to dusra pehle ke commit ka intezaar karta hai aur
+    # phir 409 leta hai, pehle ka faisla chupke se nahi badalta.
+    # (SQLite par ye lock nahi lagta, wahan ek hi process hota hai.)
+    report = db.scalar(
+        select(Report).where(Report.id == report_id).with_for_update()
+    )
     if report is None:
         raise HTTPException(status_code=404, detail="Report nahi mili")
     if report.verification_status != "pending":
@@ -819,7 +900,10 @@ def admin_delete_route(
 
 def _check_destination_ids(db: Session, data: SegmentIn) -> None:
     for destination_id in (data.from_destination_id, data.to_destination_id):
-        if destination_id is not None and db.get(Destination, destination_id) is None:
+        if destination_id is None:
+            continue
+        destination = db.get(Destination, destination_id)
+        if destination is None or destination.deleted_at is not None:
             raise HTTPException(status_code=404, detail="Destination nahi mili")
 
 

@@ -16,10 +16,8 @@ from hotels import ensure_hotels
 from transport import ensure_transport
 from assistance import ensure_assistance
 
-# 1. Tables banao (agar pehle se hain to kuch nahi hota)
-Base.metadata.create_all(engine)
-
-# 2. Destinations ka data
+# Destinations ka data (tables main() mein banti hain — is file ko
+# import karne se database ko haath nahi lagta)
 DESTINATIONS = [
     {
         "name": "Naran",
@@ -155,7 +153,7 @@ DESTINATIONS = [
     },
 ]
 
-# 3. Hotels ka data: destination ka slug -> (naam, taaruf, kam kiraya, zyada kiraya, sahulatein)
+# Hotels ka data: destination ka slug -> (naam, taaruf, kam kiraya, zyada kiraya, sahulatein)
 HOTELS = {
     "naran": [
         ("Millennium Inn Naran", "Naran bazaar ke qareeb saaf suthra hotel, Kunhar darya ka manzar.", 8000, 15000, "WiFi, Restaurant, Parking, Hot Water"),
@@ -187,6 +185,8 @@ HOTELS = {
 
 
 def main():
+    # 1. Tables banao (agar pehle se hain to kuch nahi hota)
+    Base.metadata.create_all(engine)
     with SessionLocal() as db:
         for data in DESTINATIONS:
             exists = db.scalar(select(Destination).where(Destination.slug == data["slug"]))

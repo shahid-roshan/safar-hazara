@@ -25,11 +25,13 @@ class Role(StrEnum):
     TOURIST = "tourist"
 
 
-# Dashboard kholne wale roles. Baaki roles apne kaam ke pages baad ke
-# modules mein payenge (hotel owner ka panel, transport panel waghera).
+# Dashboard kholne wale roles: moderator verification queues aur
+# advisories sambhalta hai, regional/super admin sab kuch.
 ADMIN_ROLES = (Role.SUPER_ADMIN, Role.REGIONAL_ADMIN, Role.MODERATOR)
-# Destinations/hotels ka CRUD sirf in ke paas hai; moderator sirf
-# reports ki verification karta hai.
+# Destinations/hotels/transport/emergency ka CRUD sirf in ke paas hai;
+# moderator reports/reviews ki verification aur advisories karta hai.
+# Hotel owner aur transport operator ke apne panel alag hain — woh
+# sirf apni listing aur apni requests dekh sakte hain.
 MANAGER_ROLES = (Role.SUPER_ADMIN, Role.REGIONAL_ADMIN)
 
 
@@ -231,7 +233,7 @@ class RoadSegment(Base):
 
 
 # ---------- Accommodation: hotels, rooms aur booking requests ----------
-# Sir ke roadmap Module 5: pehle directory + "Contact Hotel" / "Request
+# Module 4 (hotels): pehle directory + "Contact Hotel" / "Request
 # Booking", payment baad mein (Phase 3). Is liye booking request sirf ek
 # darkhwast hai — hotel confirm kare to booking pakki hoti hai, us se pehle
 # nahi. Qeematein indicative hain (takreeban), pakki qeemat hotel batata hai.
@@ -382,7 +384,7 @@ class BookingRequest(Base):
 
 
 # ---------- Transport: operators, indicative fares aur requests ----------
-# Sir ke roadmap Module 7: local jeep services, car rental, private
+# Module 5 (transport): local jeep services, car rental, private
 # drivers, estimated fares, vehicle type/capacity, operator verification
 # aur transport booking requests. Payment Phase 3 mein hai; abhi request
 # operator ke paas jati hai aur woh confirm ya reject karta hai.
@@ -393,7 +395,7 @@ class BookingRequest(Base):
 # ke) nazar aata hai. Kiraya hamesha indicative hai — pakka kiraya safar
 # se pehle driver se tay hota hai.
 
-# Operator kis qisam ki service deta hai (roadmap Module 7).
+# Operator kis qisam ki service deta hai.
 TRANSPORT_SERVICE_TYPES = ("jeep_service", "car_rental", "private_driver", "public_transport")
 VEHICLE_TYPES = ("jeep", "4x4", "car", "van", "bus", "motorcycle")
 FARE_TYPES = ("per_vehicle", "per_person")
@@ -630,7 +632,6 @@ class Report(Base):
     )
 
 
-
 class User(Base):
     """Platform ka har account: tourist se super admin tak.
 
@@ -827,8 +828,7 @@ class EmergencyContact(Base):
 
 
 # ---------- Trip planner: saved trips ----------
-# Sir ke roadmap Module 9 (Manual Trip Planner, flagship) aur Module 10
-# (Budget Calculator). Plan hamesha deterministic rules se banta hai —
+# Module 7: Manual Trip Planner (flagship) aur Budget Calculator. Plan hamesha deterministic rules se banta hai —
 # templates, database filtering aur saaf hisaab, AI nahi (woh Phase 4 hai).
 # Guest plan bana sakta hai lekin save sirf login wala user karta hai.
 # Save karte waqt inputs ke saath poora result snapshot bhi mehfooz hota
@@ -876,7 +876,7 @@ class Trip(Base):
 
 
 # ---------- Community: reviews, favourites, notifications ----------
-# Sir ke roadmap Module 11 (Community) aur Module 16 (Notifications).
+# Module 8: Community (reviews/favourites) aur Notifications.
 # Review sirf login wala user likhta hai aur pehle moderator ki nazar se
 # guzarta hai (pending -> approved/rejected) — bilkul road report wali
 # soch, taake platform par farzi ya na-munasib review khud se publish na

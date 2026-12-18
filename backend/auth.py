@@ -14,6 +14,8 @@ Tareeqa:
 
 import hashlib
 import hmac
+import ipaddress
+import logging
 import os
 import re
 import secrets
@@ -28,17 +30,79 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import AuditLog, RefreshToken, Role, User
+from validation import like_pattern
+
+logger = logging.getLogger(__name__)
+
+
+def resolve_jwt_secret(
+    jwt_secret: str | None, database_url: str | None
+) -> str:
+    """Token sign karne ki chabi tay karta hai.
+
+    Usool saaf hai:
+    - JWT_SECRET set ho to wahi istemal hota hai (aage peeche ki khaali
+      jagah kaat kar).
+    - Asli database (PostgreSQL/Neon) ke saath JWT_SECRET na ho to
+      server shuru hi nahi hota — DATABASE_URL ko chabi banana kabhi
+      theek nahi, kyun ke database ka address kai jagah nazar aa sakta
+      hai aur phir koi bhi jaali token bana sakta hai.
+    - Sirf local/test (SQLite ya DATABASE_URL hi nahi) par ek wazeh
+      dev-only chabi chalti hai, warning ke saath, taake tests aur
+      local kaam bina setting ke chalein lekin live par kabhi na chale.
+    """
+    secret = (jwt_secret or "").strip()
+    if secret:
+        if len(secret) < 32:
+            logger.warning(
+                "JWT_SECRET chhota hai (%d harf); kam az kam 32 harf ki "
+                "lambi random string rakhein.",
+                len(secret),
+            )
+        return secret
+    database_url = (database_url or "").strip()
+    if database_url and not database_url.lower().startswith("sqlite"):
+        raise RuntimeError(
+            "JWT_SECRET set nahi hai. Live server par ye lazmi hai: "
+            "environment mein ek lambi random string JWT_SECRET ke naam "
+            "se rakhein (masalan Vercel ki settings mein). "
+            "DATABASE_URL token ki chabi ke tor par istemal nahi hota."
+        )
+    logger.warning(
+        "JWT_SECRET set nahi — sirf local/test ke liye dev chabi "
+        "istemal ho rahi hai. Live par JWT_SECRET lazmi rakhein."
+    )
+    return "safar-hazara-dev-only-secret-not-for-production"
+
+
+def _positive_env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise RuntimeError(f"{name} number hona chahiye, '{raw}' nahi.") from None
+    if value <= 0:
+        raise RuntimeError(f"{name} zero se bara hona chahiye.")
+    return value
+
 
 # Token ki chabi server ki mehfooz setting se aati hai, code mein nahi likhi.
-JWT_SECRET = os.getenv("JWT_SECRET") or os.getenv("DATABASE_URL", "safar-hazara-local-secret")
-ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
-REFRESH_TOKEN_DAYS = int(os.getenv("REFRESH_TOKEN_DAYS", "30"))
+JWT_SECRET = resolve_jwt_secret(os.getenv("JWT_SECRET"), os.getenv("DATABASE_URL"))
+ACCESS_TOKEN_MINUTES = _positive_env_int("ACCESS_TOKEN_MINUTES", 60)
+REFRESH_TOKEN_DAYS = _positive_env_int("REFRESH_TOKEN_DAYS", 30)
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Pakistani number ki naram si shakal: 03xx, +92, landline — sab chalega,
+# bas huroof aur bohat chhota number nahi chalega. (hotels/transport bhi
+# yehi pattern istemal karte hain.)
+PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s\-]{6,18}$")
 
 # Login fail ho to hamesha yehi ek jawab — is se pata nahi chalta ke email
 # maujood hai ya password ghalat hai (user enumeration se bachao).
@@ -84,6 +148,16 @@ class RateLimiter:
     def check(self, key: str) -> None:
         now = time.monotonic()
         with self._lock:
+            # Purani keys saaf karte rehte hain taake har naye email/IP
+            # par memory hamesha ke liye na barhti jaye.
+            if len(self._attempts) > 1000:
+                stale = [
+                    old_key
+                    for old_key, old in self._attempts.items()
+                    if not old or old[-1] <= now - self.window_seconds
+                ]
+                for old_key in stale:
+                    del self._attempts[old_key]
             attempts = self._attempts[key]
             while attempts and attempts[0] <= now - self.window_seconds:
                 attempts.popleft()
@@ -101,6 +175,29 @@ register_limiter = RateLimiter(max_attempts=10, window_seconds=60 * 60)
 
 
 def client_ip(request: Request) -> str:
+    """Rate limit ke liye client ka IP.
+
+    Live server Vercel (proxy) ke peeche hai: wahan request.client
+    proxy ka address hota hai, is liye asal client x-real-ip /
+    x-forwarded-for header mein aata hai — warna saare users ek hi
+    rate-limit bucket mein gir jate. Header ki value pehle IP ki
+    shakal mein check hoti hai; ghalat shakal ho to seedha connection
+    wala address istemal hota hai. (Apna server seedha internet par
+    lagayein to ye headers client khud bhi bhej sakta hai — wahan
+    proxy ko inhein overwrite karna chahiye, Vercel ye khud karta hai.)
+    """
+    candidates = []
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        candidates.append(real_ip.strip())
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        candidates.append(forwarded.split(",")[0].strip())
+    for candidate in candidates:
+        try:
+            return str(ipaddress.ip_address(candidate))
+        except ValueError:
+            continue
     return request.client.host if request.client else "unknown"
 
 
@@ -184,7 +281,9 @@ def get_current_user(
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=["HS256"])
     except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Login dobara karein")
+        raise HTTPException(
+            status_code=401, detail="Login dobara karein"
+        ) from None
     if payload.get("type") != "access":
         raise HTTPException(status_code=401, detail="Login dobara karein")
 
@@ -261,6 +360,13 @@ class RegisterIn(BaseModel):
             raise ValueError("Email ka format theek nahi hai")
         return value
 
+    @field_validator("phone")
+    @classmethod
+    def phone_must_look_valid(cls, value: str | None) -> str | None:
+        if value and not PHONE_PATTERN.match(value):
+            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+        return value
+
 
 class LoginIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -324,7 +430,15 @@ def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
         is_active=True,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Do register ek hi waqt mein ek email par aayein to database
+        # dusre ko rokta hai; woh 500 nahi, saaf 409 hai.
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="Is email par account pehle se maujood hai"
+        ) from None
     db.refresh(user)
     return auth_response(db, user)
 
@@ -418,8 +532,10 @@ def list_users(
     query = select(User)
     count_query = select(func.count()).select_from(User)
     if search:
-        pattern = f"%{search.strip().lower()}%"
-        condition = func.lower(User.email).like(pattern) | func.lower(User.name).like(pattern)
+        pattern = like_pattern(search)
+        condition = func.lower(User.email).like(
+            pattern, escape="\\"
+        ) | func.lower(User.name).like(pattern, escape="\\")
         query = query.where(condition)
         count_query = count_query.where(condition)
     total = db.scalar(count_query) or 0

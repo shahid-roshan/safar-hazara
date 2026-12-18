@@ -25,6 +25,7 @@ import os
 import re
 import secrets
 from collections import deque
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -38,7 +39,6 @@ from models import (
     Advisory,
     Destination,
     Hotel,
-    HotelRoom,
     RoadSegment,
     Route,
     TransportFare,
@@ -52,22 +52,41 @@ from roads import segment_statuses
 # Ye pakki qeematein nahi hain. Jawab mein har aisi line par "estimate"
 # likha jata hai taake tourist ko pata ho ke ye andaza hai, bill nahi.
 
-FUEL_PRICE_PKR = int(os.getenv("PLANNER_FUEL_PRICE_PKR", "280"))  # per litre
+def _env_number(name: str, default: float) -> float:
+    """Env setting parhta hai; ghalat ya manfi value par saaf error.
+
+    Bina check ke PLANNER_FUEL_PRICE_PKR=-5 jaisi setting poora budget
+    manfi kar deti thi aur ghalat text server ko ajeeb error se girata
+    tha. Ab wajah saaf likhi aati hai.
+    """
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        raise RuntimeError(f"{name} number hona chahiye, '{raw}' nahi.") from None
+    if value <= 0:
+        raise RuntimeError(f"{name} zero se bara hona chahiye.")
+    return value
+
+
+FUEL_PRICE_PKR = int(_env_number("PLANNER_FUEL_PRICE_PKR", 280))  # per litre
 # Pahari raste par aam average (km per litre).
 FUEL_AVERAGE_KM = {
-    "own_car": float(os.getenv("PLANNER_CAR_AVERAGE_KM", "12")),
-    "own_jeep": float(os.getenv("PLANNER_JEEP_AVERAGE_KM", "8")),
+    "own_car": _env_number("PLANNER_CAR_AVERAGE_KM", 12),
+    "own_jeep": _env_number("PLANNER_JEEP_AVERAGE_KM", 8),
 }
 # Khana per shakhs per din, stay level ke hisaab se. Bachay aadha.
 FOOD_PER_PERSON_DAY = {"economy": 1200, "standard": 1800, "premium": 3000}
 # Hotel data na mile to ek kamray ki raat ka andaza, level ke hisaab se.
 STAY_FALLBACK_PER_NIGHT = {"economy": 4000, "standard": 7000, "premium": 14000}
 # Rented jeep poore din ke liye (driver samet) takreeban.
-RENTED_JEEP_PER_DAY = int(os.getenv("PLANNER_RENTED_JEEP_PER_DAY", "12000"))
+RENTED_JEEP_PER_DAY = int(_env_number("PLANNER_RENTED_JEEP_PER_DAY", 12000))
 # Public transport ka andaza: per shakhs per km.
-PUBLIC_FARE_PER_KM = float(os.getenv("PLANNER_PUBLIC_FARE_PER_KM", "8"))
+PUBLIC_FARE_PER_KM = _env_number("PLANNER_PUBLIC_FARE_PER_KM", 8)
 # Qareebi jagah tak local jeep, jab fare guide mein woh rasta na ho.
-LOCAL_JEEP_ESTIMATE = int(os.getenv("PLANNER_LOCAL_JEEP_ESTIMATE", "4000"))
+LOCAL_JEEP_ESTIMATE = int(_env_number("PLANNER_LOCAL_JEEP_ESTIMATE", 4000))
 # Toll aur chhota mota kharcha (apni/rented gaari par), faslay ke hisaab se.
 TOLLS_SHORT_TRIP = 500
 TOLLS_LONG_TRIP = 1000
@@ -100,12 +119,15 @@ StayLevel = Literal["economy", "standard", "premium"]
 # Plan banana mehenga kaam nahi, lekin spam rokne ke liye hadh phir bhi hai.
 plan_limiter = RateLimiter(max_attempts=60, window_seconds=10 * 60)
 save_limiter = RateLimiter(max_attempts=30, window_seconds=60 * 60)
+# Share token lamba random hai, andaza mumkin nahi; phir bhi koi
+# script hazaron koshishen na kare, is liye hadh hai.
+shared_limiter = RateLimiter(max_attempts=120, window_seconds=10 * 60)
 
 
 # ---------- Inputs ----------
 
 class PlanIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     start_place: str = Field(min_length=2, max_length=80)
     # Start place platform ki destination ho to us ka slug (fasla pakka
@@ -128,9 +150,9 @@ class PlanIn(BaseModel):
 
 
 class SaveTripIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    title: str | None = Field(default=None, max_length=160)
+    title: str | None = Field(default=None, min_length=1, max_length=160)
     inputs: PlanIn
     share: bool = False
 
@@ -355,9 +377,16 @@ def calculate_budget(inputs: dict, facts: dict, level: str) -> dict:
                 f"{access['label']}: Rs {access['amount']:,} ({access['basis']})"
             )
         if local_total:
+            # Bunyad wahi likhte hain jo asal hai: saari lines fare
+            # guide se hon tab hi "fare_guide", warna "estimate".
+            basis = (
+                "fare_guide"
+                if all("fare guide" in detail for detail in local_details)
+                else "estimate"
+            )
             lines.append(_line(
                 "local_transport", "Local jeep / sair", local_total,
-                "fare_guide", "; ".join(local_details) + ". Kiraya indicative hai.",
+                basis, "; ".join(local_details) + ". Kiraya indicative hai.",
             ))
         else:
             lines.append(_line(
@@ -445,7 +474,7 @@ def build_itinerary(inputs: dict, facts: dict, budget: dict) -> list[dict]:
 
     attraction_by_day: dict[int, dict] = {}
     middle_days = list(range(2, days)) if days > 2 else []
-    for day_number, attraction in zip(middle_days, scheduled):
+    for day_number, attraction in zip(middle_days, scheduled, strict=False):
         attraction_by_day[day_number] = attraction
     # Do din ka safar ho to pehli sair dusre din subah ho jati hai.
     if days == 2 and scheduled:
@@ -725,6 +754,7 @@ def _origin_coordinates(db: Session, inputs: dict) -> tuple[float, float] | None
         origin = db.scalar(
             select(Destination).where(
                 Destination.slug == inputs["origin_slug"],
+                Destination.status == "published",
                 Destination.deleted_at.is_(None),
             )
         )
@@ -736,6 +766,7 @@ def _origin_coordinates(db: Session, inputs: dict) -> tuple[float, float] | None
     place = db.scalar(
         select(Destination).where(
             func.lower(Destination.name) == key,
+            Destination.status == "published",
             Destination.deleted_at.is_(None),
         )
     )
@@ -804,8 +835,11 @@ def _attraction_pool(db: Session, destination: Destination) -> list[dict]:
 def _hotel_prices(db: Session, destination: Destination) -> tuple[list[int], str | None]:
     """Destination (ya us ki bari jagah) ke hotels ki indicative qeematein."""
     candidates = [destination]
-    if destination.parent is not None:
-        candidates.append(destination.parent)
+    parent = destination.parent
+    if parent is not None and parent.status == "published" and (
+        parent.deleted_at is None
+    ):
+        candidates.append(parent)
     for place in candidates:
         hotels = db.scalars(
             select(Hotel)
@@ -839,7 +873,10 @@ def _active_advisories(db: Session, destination: Destination) -> list[dict]:
         (Advisory.district_id.is_(None)) & (Advisory.destination_id.is_(None)),
     ]
     if destination.district_id:
-        conditions.append(Advisory.district_id == destination.district_id)
+        conditions.append(
+            (Advisory.district_id == destination.district_id)
+            & (Advisory.destination_id.is_(None))
+        )
     advisories = db.scalars(
         select(Advisory).where(
             Advisory.status == "published",
@@ -878,6 +915,7 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
         origin = db.scalar(
             select(Destination).where(
                 Destination.slug == inputs["origin_slug"],
+                Destination.status == "published",
                 Destination.deleted_at.is_(None),
             )
         )
@@ -885,6 +923,7 @@ def _collect_facts(db: Session, inputs: dict) -> dict:
         origin = db.scalar(
             select(Destination).where(
                 func.lower(Destination.name) == inputs["start_place"].strip().lower(),
+                Destination.status == "published",
                 Destination.deleted_at.is_(None),
             )
         )
@@ -1045,7 +1084,7 @@ def build_plan(db: Session, plan_in: PlanIn) -> dict:
     itinerary = build_itinerary(inputs, facts, budget)
 
     budget_pkr = inputs.get("budget_pkr")
-    over_budget = bool(budget_pkr and budget["total"] > budget_pkr)
+    over_budget = budget_pkr is not None and budget["total"] > budget_pkr
     suggestions: list[str] = []
     if over_budget:
         if level != "economy":
@@ -1116,20 +1155,245 @@ def build_plan(db: Session, plan_in: PlanIn) -> dict:
     }
 
 
+
+# ---------- Typed responses (agent-ready contract) ----------
+# Ye models jawab ki shakal bandh dete hain taake frontend aur kal ke
+# AI agents dono ek pakke contract par bharosa kar sakein. Shakal wahi
+# hai jo pehle dict se jaati thi — koi field nahi badla.
+
+class BudgetLineOut(BaseModel):
+    key: str
+    label: str
+    amount: int
+    # Har line ki bunyaad: fare_guide / indicative_hotel_price /
+    # destination_data / estimate / included / not_included.
+    basis: str
+    detail: str
+
+
+class BudgetOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    level: StayLevel
+    lines: list[BudgetLineOut]
+    total: int
+    per_person: int
+    rooms: int
+    nights: int
+
+
+class BudgetComparisonOut(BaseModel):
+    total: int
+    per_person: int
+
+
+class PlanWarningOut(BaseModel):
+    level: str
+    title: str
+    detail: str
+
+
+class PlanAdvisoryOut(BaseModel):
+    id: int
+    title: str
+    body: str
+    severity: str
+    advisory_type: str
+    scope_label: str
+    source: str | None = None
+
+
+class PlanSegmentOut(BaseModel):
+    id: int
+    from_place: str
+    to_place: str
+    distance_km: float | None = None
+    travel_minutes: int | None = None
+    vehicle_suitability: str
+    seasonal_note: str | None = None
+    # Sirf verified reports se; taaza khabar na ho to "unknown".
+    current_status: str
+    stale: bool
+    last_verified_at: str | None = None
+
+
+class PlanRouteOut(BaseModel):
+    distance_one_way_km: float | None = None
+    round_trip_km: float | None = None
+    travel_minutes: int | None = None
+    distance_basis: str
+    segments: list[PlanSegmentOut] = []
+
+
+class PlanDestinationOut(BaseModel):
+    name: str
+    slug: str
+    category: str | None = None
+    altitude_m: int | None = None
+    best_season: str | None = None
+    image_url: str | None = None
+    district_name: str | None = None
+
+
+class PlanPlaceRefOut(BaseModel):
+    name: str
+    slug: str | None = None
+    category: str | None = None
+    altitude_m: int | None = None
+    image_url: str | None = None
+
+
+class ItineraryDayOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    day: int
+    title: str
+    detail: str
+    places: list[PlanPlaceRefOut]
+    notes: list[str]
+    estimated_cost: int
+
+
+class PlanOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    inputs: PlanIn
+    title: str
+    destination: PlanDestinationOut
+    route: PlanRouteOut
+    itinerary: list[ItineraryDayOut]
+    budget: BudgetOut
+    comparison: dict[StayLevel, BudgetComparisonOut]
+    budget_pkr: int | None = None
+    over_budget: bool
+    suggestions: list[str]
+    warnings: list[PlanWarningOut]
+    advisories: list[PlanAdvisoryOut]
+    assumptions: list[str]
+
+
+class BudgetDestinationOut(BaseModel):
+    name: str
+    slug: str
+    district_name: str | None = None
+
+
+class BudgetRouteOut(BaseModel):
+    distance_one_way_km: float | None = None
+    round_trip_km: float | None = None
+    distance_basis: str
+
+
+class BudgetResponseOut(BaseModel):
+    inputs: PlanIn
+    destination: BudgetDestinationOut
+    route: BudgetRouteOut
+    budget: BudgetOut
+    comparison: dict[StayLevel, BudgetComparisonOut]
+    budget_pkr: int | None = None
+    over_budget: bool
+    warnings: list[PlanWarningOut]
+
+
+class SharedTripOut(BaseModel):
+    title: str
+    inputs: PlanIn
+    result: PlanOut
+    total_estimated: int
+    created_at: datetime
+    shared: bool
+
+
+class TripDestinationOut(BaseModel):
+    name: str
+    slug: str
+
+
+class TripSummaryOut(BaseModel):
+    id: int
+    title: str
+    destination: TripDestinationOut | None = None
+    inputs: PlanIn
+    total_estimated: int
+    share_token: str | None = None
+    created_at: datetime
+
+
+class TripOut(TripSummaryOut):
+    result: PlanOut
+
+
+class ShareTokenOut(BaseModel):
+    share_token: str
+
+
 # ---------- APIs ----------
 
 router = APIRouter(prefix="/planner", tags=["planner"])
 trips_router = APIRouter(prefix="/auth/me/trips", tags=["trips"])
 
 
-@router.post("/plan")
+@router.post(
+    "/plan",
+    response_model=PlanOut,
+    summary="Build a deterministic day-by-day trip plan and budget",
+    description=(
+        "Public (guest allowed, rate limited). This is a rule-based "
+        "planner, not AI: the same inputs always give the same plan, "
+        "built from published destinations, route segments, the fare "
+        "guide and indicative hotel prices. Every budget line states its "
+        "basis (fare_guide, indicative_hotel_price, destination_data, "
+        "estimate, included or not_included); unknown costs are left out "
+        "with a warning instead of being invented. Segment "
+        "current_status is verified-only and may be 'unknown'. "
+        "Example values are illustrative."
+    ),
+    responses={200: {"description": "Day-by-day plan with budget", "content": {"application/json": {"example":
+        {"title": "3 din Naran — Islamabad se",
+         "destination": {"name": "Naran", "slug": "naran", "category": "town"},
+         "route": {"distance_one_way_km": 260.0, "round_trip_km": 520.0,
+                   "distance_basis": "Illustrative example only.", "segments": []},
+         "itinerary": [{"day": 1, "title": "Islamabad se Naran", "detail": "Example.",
+                        "places": [], "notes": [], "estimated_cost": 20000}],
+         "budget": {"level": "standard", "total": 60000, "per_person": 30000,
+                    "rooms": 1, "nights": 2,
+                    "lines": [{"key": "travel", "label": "Fuel", "amount": 12000,
+                               "basis": "estimate", "detail": "Example line."}]},
+         "comparison": {"economy": {"total": 45000, "per_person": 22500},
+                        "standard": {"total": 60000, "per_person": 30000},
+                        "premium": {"total": 90000, "per_person": 45000}},
+         "budget_pkr": None, "over_budget": False, "suggestions": [],
+         "warnings": [], "advisories": [], "assumptions": ["Example only."]}
+    }}}},
+)
 def create_plan(data: PlanIn, request: Request, db: Session = Depends(get_db)):
     """Guest bhi plan bana sakta hai; save karne ke liye login chahiye."""
     plan_limiter.check(client_ip(request))
     return build_plan(db, data)
 
 
-@router.post("/budget")
+@router.post(
+    "/budget",
+    response_model=BudgetResponseOut,
+    summary="Budget-only estimate with economy/standard/premium comparison",
+    description=(
+        "Public (guest allowed, rate limited). Same deterministic rules "
+        "and per-line basis labels as POST /planner/plan, without the "
+        "itinerary. Totals are estimates in PKR; hotels and drivers "
+        "confirm final prices. Example values are illustrative."
+    ),
+    responses={200: {"description": "Budget estimate", "content": {"application/json": {"example":
+        {"destination": {"name": "Naran", "slug": "naran", "district_name": "Mansehra"},
+         "route": {"distance_one_way_km": 260.0, "round_trip_km": 520.0,
+                   "distance_basis": "Illustrative example only."},
+         "budget": {"level": "standard", "total": 60000, "per_person": 30000,
+                    "rooms": 1, "nights": 2, "lines": []},
+         "comparison": {"economy": {"total": 45000, "per_person": 22500},
+                        "standard": {"total": 60000, "per_person": 30000},
+                        "premium": {"total": 90000, "per_person": 45000}},
+         "budget_pkr": None, "over_budget": False, "warnings": []}
+    }}}},
+)
 def create_budget(data: PlanIn, request: Request, db: Session = Depends(get_db)):
     """Sirf budget ka quick hisaab, itinerary ke baghair."""
     plan_limiter.check(client_ip(request))
@@ -1161,14 +1425,25 @@ def create_budget(data: PlanIn, request: Request, db: Session = Depends(get_db))
             for name, value in comparison.items()
         },
         "budget_pkr": budget_pkr,
-        "over_budget": bool(budget_pkr and budget["total"] > budget_pkr),
+        "over_budget": budget_pkr is not None and budget["total"] > budget_pkr,
         "warnings": facts["warnings"],
     }
 
 
-@router.get("/shared/{token}")
-def shared_trip(token: str, db: Session = Depends(get_db)):
+@router.get(
+    "/shared/{token}",
+    response_model=SharedTripOut,
+    summary="Read a shared trip plan by its share token",
+    description=(
+        "Public read for anyone holding the unguessable share token "
+        "(rate limited). Read-only: a shared plan cannot be changed "
+        "through this endpoint. Unknown or revoked tokens return 404."
+    ),
+    responses={404: {"description": "Share link not found", "content": {"application/json": {"example": {"detail": "Ye share link nahi mila"}}}}},
+)
+def shared_trip(token: str, request: Request, db: Session = Depends(get_db)):
     """Share link wala plan — sirf parhna, badalna nahi."""
+    shared_limiter.check(f"shared:{client_ip(request)}")
     trip = db.scalar(select(Trip).where(Trip.share_token == token))
     if trip is None:
         raise HTTPException(status_code=404, detail="Ye share link nahi mila")
@@ -1207,7 +1482,7 @@ def _own_trip(db: Session, user: User, trip_id: int) -> Trip:
     return trip
 
 
-@trips_router.post("", status_code=201)
+@trips_router.post("", response_model=TripOut, status_code=201, summary="Save a trip plan (login required)")
 def save_trip(
     data: SaveTripIn,
     request: Request,
@@ -1234,7 +1509,7 @@ def save_trip(
     return {**_trip_summary(trip), "result": trip.result}
 
 
-@trips_router.get("")
+@trips_router.get("", response_model=list[TripSummaryOut], summary="List my saved trip plans")
 def list_trips(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     trips = db.scalars(
         select(Trip)
@@ -1246,7 +1521,7 @@ def list_trips(user: User = Depends(get_current_user), db: Session = Depends(get
     return [_trip_summary(trip) for trip in trips]
 
 
-@trips_router.get("/{trip_id}")
+@trips_router.get("/{trip_id}", response_model=TripOut, summary="Get one of my saved trip plans")
 def get_trip(
     trip_id: int,
     user: User = Depends(get_current_user),
@@ -1267,7 +1542,7 @@ def delete_trip(
     db.commit()
 
 
-@trips_router.post("/{trip_id}/share")
+@trips_router.post("/{trip_id}/share", response_model=ShareTokenOut, summary="Create or return the share token for my trip")
 def share_trip(
     trip_id: int,
     user: User = Depends(get_current_user),

@@ -77,13 +77,18 @@ backend/                 FastAPI server
   assistance.py          advisories and emergency directory
   planner.py             trip planner and budget calculator
   community.py           reviews, favourites, notifications, map layers, audit log
+  notify.py              in-app notification creation
+  ratings.py             rating averages from approved reviews only
   models.py              database tables
+  database.py            engine/session from DATABASE_URL
+  validation.py          shared input checks (search escaping, URLs, PK dates)
   seed.py                starting data (idempotent)
   tests/                 pytest suite (SQLite, never touches the real database)
 safar-hazara-web/        Angular app
   src/app/config.ts      backend address
   src/app/               one folder per feature (home, map, planner, hotels, ...)
-docs/                    requirements, scope, database, API, changes log
+docs/                    requirements, scope, database, API, changes, security notes,
+                         architecture, Phase 4 agent integration plan
 ```
 
 ## How to run
@@ -95,7 +100,9 @@ cd backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env        (then write your real DATABASE_URL inside .env)
+copy .env.example .env        (then write your real DATABASE_URL and a long random
+                               JWT_SECRET inside .env — production refuses to start
+                               without JWT_SECRET; see docs/06-security-and-defence-notes.md)
 python seed.py                (creates tables and adds the starting data)
 uvicorn main:app --reload
 ```
@@ -137,3 +144,17 @@ Phase 1 is the verified-data platform. Deliberately **not** included yet:
 
 Roadmap: Phase 2 community and marketplace → Phase 3 commercial platform →
 Phase 4 AI-powered tourism (recommendations, conversational planning, RAG over verified data).
+How the Phase 4 agents will plug into these same verified APIs — supervisor plus
+destination/route/weather/hotel/budget/safety specialists, tool calling, RAG,
+human-in-the-loop moderation and guardrails — is designed in
+[docs/agent-integration-plan.md](docs/agent-integration-plan.md). The current
+system design is in [docs/architecture.md](docs/architecture.md).
+
+## Security notes
+
+Passwords are PBKDF2-hashed, refresh tokens rotate and are stored hashed,
+roles and ownership are enforced on the API, and community reports/reviews
+are moderated before they become public. Known limits (in-memory rate
+limiting on serverless, browser token storage, additive migrations instead
+of Alembic) and their next steps are documented honestly in
+[docs/06-security-and-defence-notes.md](docs/06-security-and-defence-notes.md).

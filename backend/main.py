@@ -1,5 +1,5 @@
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -9,13 +9,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, func, inspect, select, text
+from sqlalchemy import func, inspect, or_, select, text
 from sqlalchemy.orm import Session
 
 from auth import (
     admin_router as admin_users_router,
-    get_current_user,
     get_db,
+    get_optional_user,
     hash_password,
     require_roles,
     router as auth_router,
@@ -25,14 +25,12 @@ from database import Base, SessionLocal, engine
 from models import (
     ADMIN_ROLES,
     Advisory,
-    AuditLog,
     BookingRequest,
     Destination,
     District,
     EmergencyContact,
     Favourite,
     Hotel,
-    Notification,
     Report,
     Review,
     Role,
@@ -44,7 +42,7 @@ from models import (
 from places import admin_router as places_admin_router
 from places import ensure_geography, router as places_router
 from roads import admin_router as roads_admin_router
-from roads import ensure_routes, report_limiter
+from roads import ensure_routes, report_limiter, source_for
 from roads import router as roads_router
 from auth import client_ip
 from hotels import admin_router as hotels_admin_router
@@ -67,9 +65,15 @@ from community import router as community_router
 # Tests aur purana code hash_password yahin se lete hain.
 __all__ = ["app", "get_db", "hash_password"]
 
-# Kin websites ko API se baat karne ki ijazat hai. Live site ka address Render ke
+# Kin websites ko API se baat karne ki ijazat hai. Live site ka address Vercel ke
 # environment variable CORS_ORIGINS mein likhte hain (comma se alag karke).
-ALLOWED_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(",")
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200"
+    ).split(",")
+    if origin.strip()
+]
 
 
 def ensure_admin() -> None:
@@ -78,7 +82,10 @@ def ensure_admin() -> None:
     Email/password code mein NAHI likhe - server ki mehfooz settings
     (environment variables ADMIN_EMAIL / ADMIN_PASSWORD) se aate hain.
     """
-    email = os.getenv("ADMIN_EMAIL")
+    # Login email hamesha chhote harfon mein dhoondhta hai, is liye
+    # admin ka email bhi waisay hi save hota hai — warna setting mein
+    # bara harf likha ho to admin login hi nahi kar sakta tha.
+    email = (os.getenv("ADMIN_EMAIL") or "").strip().lower() or None
     password = os.getenv("ADMIN_PASSWORD")
     if not email or not password:
         return
@@ -200,6 +207,13 @@ EMERGENCY_NEW_COLUMNS = {
 
 
 def migrate_columns(table: str, columns: dict, bind=None) -> None:
+    """Purani table mein naye columns sirf ADD karta hai, data mehfooz.
+
+    Table/column ke naam code ke andar ke hain (user input kabhi nahi),
+    is liye ALTER mein seedha likhna mehfooz hai. PostgreSQL par
+    IF NOT EXISTS bhi lagta hai taake do serverless instances ek hi
+    waqt mein start hon to dusra "column pehle se hai" par na gire.
+    """
     bind = bind or engine
     inspector = inspect(bind)
     if table not in inspector.get_table_names():
@@ -208,9 +222,12 @@ def migrate_columns(table: str, columns: dict, bind=None) -> None:
     missing = {name: ddl for name, ddl in columns.items() if name not in existing}
     if not missing:
         return
+    if_not_exists = "IF NOT EXISTS " if bind.dialect.name == "postgresql" else ""
     with bind.begin() as connection:
         for name, ddl in missing.items():
-            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+            connection.execute(
+                text(f"ALTER TABLE {table} ADD COLUMN {if_not_exists}{name} {ddl}")
+            )
 
 
 def migrate_user_columns() -> None:
@@ -220,16 +237,7 @@ def migrate_user_columns() -> None:
     jodta — ye chhota sa qadam wahi kami poori karta hai. SQLite (tests) aur
     PostgreSQL (Neon) dono par chalta hai.
     """
-    inspector = inspect(engine)
-    if "users" not in inspector.get_table_names():
-        return
-    existing = {column["name"] for column in inspector.get_columns("users")}
-    missing = {name: ddl for name, ddl in USER_NEW_COLUMNS.items() if name not in existing}
-    if not missing:
-        return
-    with engine.begin() as connection:
-        for name, ddl in missing.items():
-            connection.execute(text(f"ALTER TABLE users ADD COLUMN {name} {ddl}"))
+    migrate_columns("users", USER_NEW_COLUMNS)
 
 
 def migrate_reports_destination_nullable(bind=None) -> None:
@@ -263,38 +271,114 @@ def migrate_reports_destination_nullable(bind=None) -> None:
     with bind.begin() as connection:
         connection.execute(text("ALTER TABLE reports RENAME TO reports_old_module3"))
         Report.__table__.create(connection)
+        # cols sirf model ke apne column naam hain (upar filter hue),
+        # user input kabhi nahi — is liye seedha likhna mehfooz hai.
         cols = ", ".join(shared)
         connection.execute(
-            text(f"INSERT INTO reports ({cols}) SELECT {cols} FROM reports_old_module3")
+            text(
+                f"INSERT INTO reports ({cols}) SELECT {cols} FROM reports_old_module3"  # noqa: S608
+            )
         )
         connection.execute(text("DROP TABLE reports_old_module3"))
 
 
+# Startup ke kaam (tables, columns, seed) ke liye ek hi taala number.
+# Ye number sirf is project ke liye hai; database mein koi table nahi banti.
+_STARTUP_LOCK_KEY = 727_272
+
+
+@contextmanager
+def _startup_lock():
+    """Startup ka kaam ek waqt mein sirf ek instance kare.
+
+    Vercel par kai serverless instances ek saath jaag sakte hain.
+    Bina taale ke do instances ek hi column add karne ya ek hi seed
+    row (unique slug) daalne ki koshish karte thay; jo haarta tha woh
+    startup par gir jata tha aur us ki pehli request 500 deti thi,
+    agli request theek chalti thi. PostgreSQL ka advisory lock dusre
+    instance ko intezaar karwata hai; pehla khatam kare to dusra
+    check karke dekhta hai ke sab ho chuka hai aur aaram se aage
+    barhta hai. SQLite (tests/local) par taala nahi chahiye.
+    """
+    if engine.dialect.name != "postgresql":
+        yield
+        return
+    connection = engine.connect()
+    try:
+        connection.execute(
+            text("SELECT pg_advisory_lock(:key)"), {"key": _STARTUP_LOCK_KEY}
+        )
+        connection.commit()
+        try:
+            yield
+        finally:
+            connection.execute(
+                text("SELECT pg_advisory_unlock(:key)"),
+                {"key": _STARTUP_LOCK_KEY},
+            )
+            connection.commit()
+    finally:
+        connection.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Jo table database mein nahi, wo ban jati hai. Purani tables ko kuch nahi hota.
-    Base.metadata.create_all(engine)
-    migrate_user_columns()
-    migrate_columns("destinations", DESTINATION_NEW_COLUMNS)
-    migrate_columns("reports", REPORT_NEW_COLUMNS)
-    migrate_columns("hotels", HOTEL_NEW_COLUMNS)
-    migrate_columns("emergency_contacts", EMERGENCY_NEW_COLUMNS)
-    migrate_reports_destination_nullable()
-    # Geography + routes seed (safe, idempotent; admin ki tabdeeli nahi badalta).
-    with SessionLocal() as db:
-        ensure_geography(db)
-        ensure_routes(db)
-        ensure_hotels(db)
-        ensure_transport(db)
-        ensure_assistance(db)
-    ensure_admin()
+    with _startup_lock():
+        # Jo table database mein nahi, wo ban jati hai. Purani tables ko kuch nahi hota.
+        Base.metadata.create_all(engine)
+        migrate_user_columns()
+        migrate_columns("destinations", DESTINATION_NEW_COLUMNS)
+        migrate_columns("reports", REPORT_NEW_COLUMNS)
+        migrate_columns("hotels", HOTEL_NEW_COLUMNS)
+        migrate_columns("emergency_contacts", EMERGENCY_NEW_COLUMNS)
+        migrate_reports_destination_nullable()
+        # Geography + routes seed (safe, idempotent; admin ki tabdeeli nahi badalta).
+        with SessionLocal() as db:
+            ensure_geography(db)
+            ensure_routes(db)
+            ensure_hotels(db)
+            ensure_transport(db)
+            ensure_assistance(db)
+        ensure_admin()
     yield
 
 
-app = FastAPI(title="Safar Hazara API", lifespan=lifespan)
+app = FastAPI(
+    title="Safar Hazara API",
+    version="1.0.0",
+    description=(
+        "Verified tourism data for Hazara Division: destinations, "
+        "route-segment road status, hotels, local transport, a "
+        "deterministic trip planner and budget calculator, advisories "
+        "and an emergency directory.\n\n"
+        "Trust rules every client (and every future AI agent) must keep: "
+        "public reads return published/verified records only; road "
+        "status comes solely from moderator-approved, unexpired reports "
+        "and is otherwise 'unknown'; hotel and fare prices are "
+        "indicative until the business confirms; advisories are "
+        "published manually by staff — there is no live weather feed; "
+        "emergency numbers must be quoted exactly as returned.\n\n"
+        "Writes are authenticated and role-checked, except deliberate "
+        "guest submissions (road reports, booking/transport requests) "
+        "which enter a pending state and are never published or "
+        "confirmed automatically. Errors always use the shape "
+        "{\"detail\": \"...\"}."
+    ),
+    openapi_tags=[
+        {"name": "places", "description": "Published destinations and geography."},
+        {"name": "roads", "description": "Routes and verified segment road status."},
+        {"name": "hotels", "description": "Published hotels, rooms and booking requests."},
+        {"name": "transport", "description": "Operators, indicative fares and transport requests."},
+        {"name": "planner", "description": "Deterministic trip planner and budget calculator (not AI)."},
+        {"name": "assistance", "description": "Active advisories and the emergency directory."},
+        {"name": "community", "description": "Moderated reviews, favourites, notifications and map layers."},
+        {"name": "auth", "description": "Accounts, tokens and roles."},
+    ],
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     # Sirf woh headers jo frontend waqai bhejta hai.
     allow_headers=["Authorization", "Content-Type"],
@@ -309,6 +393,14 @@ app.add_middleware(
 # band kar sakta hai.
 MAX_REQUEST_BYTES = 1_000_000  # 1 MB — form data is se bara hota hi nahi
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
@@ -317,13 +409,11 @@ async def security_headers(request: Request, call_next):
         return JSONResponse(
             status_code=413,
             content={"detail": "Request bohat bari hai"},
+            headers=SECURITY_HEADERS,
         )
     response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    for name, value in SECURITY_HEADERS.items():
+        response.headers[name] = value
     return response
 
 
@@ -344,9 +434,12 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 @app.exception_handler(Exception)
 async def server_error(request: Request, exc: Exception):
+    # Ye jawab middleware se bahar banta hai, is liye security headers
+    # yahan haath se lagte hain — 500 par bhi headers lazmi hain.
     return JSONResponse(
         status_code=500,
         content={"detail": "Server par kuch masla ho gaya hai. Thodi dair baad koshish karein."},
+        headers=SECURITY_HEADERS,
     )
 
 
@@ -395,6 +488,9 @@ class ReportOut(BaseModel):
     reporter_name: str
     note: str | None = None
     created_at: datetime
+    # Nayi report pending se shuru hoti hai; moderator approve kare
+    # to approved hoti hai aur tab hi public list mein aati hai.
+    verification_status: str = "approved"
 
 
 class ReportsOut(BaseModel):
@@ -415,7 +511,11 @@ def find_destination(slug: str, db: Session) -> Destination:
     return destination
 
 
-@app.get("/")
+class HealthOut(BaseModel):
+    message: str
+
+
+@app.get("/", response_model=HealthOut, summary="Health check")
 def home():
     return {"message": "Safar Hazara API chal rahi hai"}
 
@@ -437,14 +537,22 @@ def list_reports(slug: str, db: Session = Depends(get_db)):
         .limit(10)
     ).all()
 
-    # Taaza haal = pichle 48 ghante ki sab se nayi report. Koi nahi to "unknown".
-    since = datetime.now(timezone.utc) - timedelta(hours=RECENT_HOURS)
+    # Taaza haal = woh approved report jis ki muddat abhi baaki hai.
+    # Segment report moderator ke approve karne ke 48 ghante tak taaza
+    # hai (expires_at), chahe bheji pehle gayi ho — segment status
+    # wala yehi usool yahan bhi hai, warna dono jawab alag hote.
+    # Purani reports par expires_at nahi; un ke liye bhejne ka waqt.
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(hours=RECENT_HOURS)
     latest_recent = db.scalar(
         select(Report)
         .where(
             Report.destination_id == destination.id,
             Report.verification_status == "approved",
-            Report.created_at >= since,
+            or_(
+                Report.expires_at > now,
+                (Report.expires_at.is_(None)) & (Report.created_at >= since),
+            ),
         )
         .order_by(Report.created_at.desc(), Report.id.desc())
         .limit(1)
@@ -456,16 +564,46 @@ def list_reports(slug: str, db: Session = Depends(get_db)):
 
 @app.post("/destinations/{slug}/reports", response_model=ReportOut, status_code=201)
 def create_report(
-    slug: str, data: ReportIn, request: Request, db: Session = Depends(get_db)
+    slug: str,
+    data: ReportIn,
+    request: Request,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
 ):
     # Purana destination-level rasta purani app ke liye rakha hai taake woh
-    # toote nahi. Nayi reports segment par jati hain aur verification se
-    # guzarti hain (POST /segments/{id}/reports); frontend wahi istemal
-    # karta hai jahan segment maujood ho.
+    # toote nahi, lekin usool ab segment wala hi hai: report pending
+    # rehti hai aur moderator ke approve karne par hi publish hoti hai.
+    # Pehle ye seedha publish ho jati thi — koi bhi guest bina check ke
+    # "road band hai" likh sakta tha, jo platform ke verified usool ke
+    # khilaf tha.
     report_limiter.check(f"report:{client_ip(request)}")
     destination = find_destination(slug, db)
+    # Ek hi shakhs ki ek hi jagah par taaza pending report dobara na aaye
+    # (segment wali report wala yehi check).
+    since = datetime.now(timezone.utc) - timedelta(minutes=30)
+    duplicate_query = select(Report).where(
+        Report.destination_id == destination.id,
+        Report.segment_id.is_(None),
+        Report.verification_status == "pending",
+        Report.created_at >= since,
+    )
+    if user is not None:
+        duplicate_query = duplicate_query.where(Report.submitted_by == user.id)
+    else:
+        duplicate_query = duplicate_query.where(
+            func.lower(Report.reporter_name) == data.reporter_name.lower()
+        )
+    if db.scalar(duplicate_query) is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Is jagah par aap ki report pehle se verification mein hai.",
+        )
     report = Report(
-        destination_id=destination.id, verification_status="approved", **data.model_dump()
+        destination_id=destination.id,
+        verification_status="pending",
+        submitted_by=user.id if user else None,
+        source=source_for(user),
+        **data.model_dump(),
     )
     db.add(report)
     db.commit()
@@ -482,7 +620,38 @@ class AdminReportOut(ReportOut):
     verification_status: str = "approved"
 
 
-@app.get("/admin/stats")
+class DistrictCountOut(BaseModel):
+    district: str
+    count: int
+
+
+class AdminStatsOut(BaseModel):
+    destinations: int
+    hotels: int
+    pending_bookings: int
+    reports: int
+    users: int
+    transport_operators: int
+    pending_transport_requests: int
+    active_advisories: int
+    emergency_contacts: int
+    pending_reports: int
+    saved_trips: int
+    pending_reviews: int
+    reviews: int
+    favourites: int
+    destinations_by_district: list[DistrictCountOut]
+    booking_requests_by_status: dict[str, int]
+    transport_requests_by_status: dict[str, int]
+    users_by_role: dict[str, int]
+
+
+@app.get(
+    "/admin/stats",
+    response_model=AdminStatsOut,
+    summary="Admin dashboard statistics (staff only)",
+    description="Real counts from the database; no sample or invented chart data.",
+)
 def admin_stats(admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session = Depends(get_db)):
     return {
         "destinations": db.scalar(
@@ -575,13 +744,21 @@ def admin_stats(admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session 
 
 
 @app.get("/admin/reports", response_model=list[AdminReportOut])
-def admin_list_reports(admin: User = Depends(require_roles(*ADMIN_ROLES)), db: Session = Depends(get_db)):
+def admin_list_reports(
+    limit: int = 100,
+    offset: int = 0,
+    admin: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+):
     # Saari reports (purani bhi), jagah ke naam ke saath, nayi sab se pehle
+    limit = max(1, min(limit, 200))
+    offset = max(0, offset)
     rows = db.execute(
         select(Report, Destination.name)
         .outerjoin(Destination, Report.destination_id == Destination.id)
         .order_by(Report.created_at.desc(), Report.id.desc())
-        .limit(100)
+        .limit(limit)
+        .offset(offset)
     ).all()
     return [
         {

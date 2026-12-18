@@ -12,13 +12,14 @@ from sqlalchemy.orm import Session
 from models import Destination, Hotel, Review
 
 
-
 def rating_summary(db: Session, *, destination_id=None, hotel_id=None) -> dict:
     """Ek jagah/hotel ki asal rating: average aur ginti.
 
     Approved review ek bhi na ho to average None hai — frontend wahan
     "abhi koi review nahi" likhta hai, farzi number nahi dikhata.
     """
+    if (destination_id is None) == (hotel_id is None):
+        raise ValueError("rating_summary ko destination ya hotel, ek chahiye")
     query = select(func.avg(Review.rating), func.count()).where(
         Review.status == "approved"
     )
@@ -68,5 +69,3 @@ def attach_hotel_ratings(db: Session, hotels: list[Hotel]) -> None:
         average, count = by_id.get(hotel.id, (None, 0))
         hotel.rating_average = average
         hotel.rating_count = count
-
-

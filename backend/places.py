@@ -14,12 +14,13 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from auth import get_db, require_roles, write_audit
 from ratings import attach_destination_ratings
+from validation import check_image_url, like_pattern
 from models import (
     MANAGER_ROLES,
     Country,
@@ -231,10 +232,17 @@ def destination_out(place: Destination) -> DestinationOut:
         if name not in ("district", "parent")
     }
     fields["rating_count"] = fields["rating_count"] or 0
+    # Parent draft ya delete ho to public jawab mein us ka naam/slug
+    # nahi jata — woh jagah abhi public hai hi nahi.
+    parent = place.parent
+    if parent is not None and (
+        parent.status != "published" or parent.deleted_at is not None
+    ):
+        parent = None
     return DestinationOut(
         **fields,
         district=district_ref(place.district),
-        parent=PlaceRef.model_validate(place.parent) if place.parent else None,
+        parent=PlaceRef.model_validate(parent) if parent else None,
     )
 
 
@@ -334,7 +342,25 @@ def geography_tree(db: Session = Depends(get_db)):
     ]
 
 
-@router.get("/destinations", response_model=list[DestinationOut])
+@router.get(
+    "/destinations",
+    response_model=list[DestinationOut],
+    summary="List published destinations",
+    description=(
+        "Public read. Only published, non-deleted destinations are returned; "
+        "drafts never appear. Supports district/category/featured/family "
+        "filters, text search, sorting and limit/offset pagination. The "
+        "total matching count is in the X-Total-Count response header. "
+        "rating_average is null when there are no approved reviews yet — "
+        "it is never invented. Example values are illustrative."
+    ),
+    responses={200: {"description": "Published destinations", "content": {"application/json": {"example": [
+        {"id": 3, "name": "Naran", "slug": "naran", "description": "Illustrative example only.",
+         "latitude": 34.9042, "longitude": 73.6503, "best_season": "May to September",
+         "category": "town", "altitude_m": 2399, "family_suitable": True,
+         "is_featured": True, "status": "published", "rating_average": None, "rating_count": 0}
+    ]}}}},
+)
 def list_destinations(
     response: Response,
     district: str | None = None,
@@ -380,11 +406,11 @@ def list_destinations(
     if family_friendly is not None:
         conditions.append(Destination.family_suitable.is_(family_friendly))
     if search:
-        pattern = f"%{search.strip().lower()}%"
+        pattern = like_pattern(search)
         conditions.append(
             or_(
-                func.lower(Destination.name).like(pattern),
-                func.lower(Destination.description).like(pattern),
+                func.lower(Destination.name).like(pattern, escape="\\"),
+                func.lower(Destination.description).like(pattern, escape="\\"),
             )
         )
     for condition in conditions:
@@ -427,7 +453,25 @@ def find_published(slug: str, db: Session) -> Destination:
     return place
 
 
-@router.get("/destinations/{slug}", response_model=DestinationDetailOut)
+@router.get(
+    "/destinations/{slug}",
+    response_model=DestinationDetailOut,
+    summary="Get one published destination by slug",
+    description=(
+        "Public read. Returns the destination with its district breadcrumb, "
+        "gallery, published attractions and the four nearest published "
+        "places with straight-line distance_km. Unknown, draft or deleted "
+        "slugs return 404. Fields that are not verified (for example "
+        "entry_fee) stay null instead of being guessed. Example values "
+        "are illustrative."
+    ),
+    responses={200: {"description": "Destination detail", "content": {"application/json": {"example":
+        {"id": 3, "name": "Naran", "slug": "naran", "description": "Illustrative example only.",
+         "latitude": 34.9042, "longitude": 73.6503, "category": "town", "altitude_m": 2399,
+         "status": "published", "rating_average": None, "rating_count": 0,
+         "gallery": [], "attractions": [], "nearby": []}
+    }}}, 404: {"description": "Destination not found", "content": {"application/json": {"example": {"detail": "Destination not found"}}}}},
+)
 def get_destination(slug: str, db: Session = Depends(get_db)):
     place = find_published(slug, db)
     attach_destination_ratings(db, [place])
@@ -483,27 +527,32 @@ class DestinationIn(BaseModel):
 
     name: str = Field(min_length=2, max_length=100)
     slug: str = Field(min_length=2, max_length=100, pattern=r"^[a-z0-9-]+$")
-    description: str = Field(min_length=5)
+    description: str = Field(min_length=5, max_length=5000)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     best_season: str | None = Field(default=None, max_length=100)
-    transport: str | None = None
-    packing_tips: str | None = None
-    local_tips: str | None = None
+    transport: str | None = Field(default=None, max_length=2000)
+    packing_tips: str | None = Field(default=None, max_length=2000)
+    local_tips: str | None = Field(default=None, max_length=2000)
     image_url: str | None = Field(default=None, max_length=500)
     district_id: int | None = None
     parent_id: int | None = None
     category: Category = "valley"
     altitude_m: int | None = Field(default=None, ge=0, le=9000)
-    history: str | None = None
+    history: str | None = Field(default=None, max_length=5000)
     entry_fee: str | None = Field(default=None, max_length=120)
-    accessibility: str | None = None
+    accessibility: str | None = Field(default=None, max_length=2000)
     family_suitable: bool | None = None
-    facilities: str | None = None
+    facilities: str | None = Field(default=None, max_length=2000)
     mobile_coverage: str | None = Field(default=None, max_length=200)
-    restrictions: str | None = None
+    restrictions: str | None = Field(default=None, max_length=2000)
     is_featured: bool = False
     status: Status = "published"
+
+    @field_validator("image_url")
+    @classmethod
+    def image_must_be_safe_address(cls, value: str | None) -> str | None:
+        return check_image_url(value)
 
 
 def check_links(data: DestinationIn, db: Session, own_id: int | None = None) -> None:
@@ -514,8 +563,25 @@ def check_links(data: DestinationIn, db: Session, own_id: int | None = None) -> 
             raise HTTPException(
                 status_code=400, detail="Jagah apni hi parent nahi ho sakti"
             )
-        if db.get(Destination, data.parent_id) is None:
+        parent = db.get(Destination, data.parent_id)
+        if parent is None or parent.deleted_at is not None:
             raise HTTPException(status_code=400, detail="Parent jagah nahi mili")
+        # Gol chakkar (A ka parent B, B ka parent A) bhi rokna hai,
+        # warna breadcrumb/attractions ki tartib kabhi khatam na ho.
+        seen = {own_id}
+        cursor = parent
+        while cursor is not None:
+            if cursor.id in seen:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Parent ka gol chakkar ban raha hai; dusri jagah chunein",
+                )
+            seen.add(cursor.id)
+            cursor = (
+                db.get(Destination, cursor.parent_id)
+                if cursor.parent_id is not None
+                else None
+            )
 
 
 @admin_router.get("/destinations", response_model=list[DestinationOut])
@@ -626,7 +692,12 @@ class ImageIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     image_url: str = Field(min_length=1, max_length=500)
     caption: str | None = Field(default=None, max_length=200)
-    sort_order: int = 0
+    sort_order: int = Field(default=0, ge=-1000, le=1000)
+
+    @field_validator("image_url")
+    @classmethod
+    def image_must_be_safe_address(cls, value: str) -> str:
+        return check_image_url(value)
 
 
 @admin_router.post(
@@ -638,7 +709,8 @@ def admin_add_image(
     admin: User = Depends(managers),
     db: Session = Depends(get_db),
 ):
-    if db.get(Destination, destination_id) is None:
+    place = db.get(Destination, destination_id)
+    if place is None or place.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Destination not found")
     image = DestinationImage(destination_id=destination_id, **data.model_dump())
     db.add(image)
@@ -682,7 +754,13 @@ class DistrictIn(BaseModel):
     slug: str = Field(min_length=2, max_length=100, pattern=r"^[a-z0-9-]+$")
 
 
-@admin_router.post("/geography/divisions", status_code=201)
+class GeographyNodeOut(BaseModel):
+    id: int
+    name: str
+    slug: str
+
+
+@admin_router.post("/geography/divisions", response_model=GeographyNodeOut, status_code=201)
 def admin_create_division(
     data: DivisionIn, admin: User = Depends(managers), db: Session = Depends(get_db)
 ):
@@ -698,7 +776,7 @@ def admin_create_division(
     return {"id": division.id, "name": division.name, "slug": division.slug}
 
 
-@admin_router.post("/geography/districts", status_code=201)
+@admin_router.post("/geography/districts", response_model=GeographyNodeOut, status_code=201)
 def admin_create_district(
     data: DistrictIn, admin: User = Depends(managers), db: Session = Depends(get_db)
 ):

@@ -1,6 +1,8 @@
 # Safar Hazara: Database design
 
-Teen tables hain. Ek destination ke kai hotels aur kai reports ho sakte hain (one-to-many).
+Shuruaat teen tables se hui thi (neeche wohi pehli shakal hai); Phase 1 ki
+mukammal tables is file ke aakhir mein hain. Ek destination ke kai hotels
+aur kai reports ho sakte hain (one-to-many).
 
 ```
 destinations (1) ───< (many) hotels
@@ -48,8 +50,8 @@ Har row kisi jagah ke rasta ki ek khabar hai.
 | Column | Type | Matlab |
 |---|---|---|
 | id | integer | Har report ka alag number (primary key). |
-| destination_id | integer | Kis jagah ki report hai (foreign key, destinations.id). |
-| status | text | `open`, `difficult` ya `closed`. Is ke ilawa kuch bhi reject hota hai. |
+| destination_id | integer | Kis jagah ki report hai (foreign key, destinations.id). Segment wali report mein ye khaali ho sakta hai (Module 3). |
+| status | text | `open`, `difficult`, `restricted` ya `closed`. Is ke ilawa kuch bhi reject hota hai. |
 | note | text | Chhota note (zyada se zyada 300 harf), zaroori nahi. |
 | reporter_name | text | Report karne wale ka naam (2 se 50 harf). |
 | created_at | timestamp (time zone ke saath) | Kab report hui. |

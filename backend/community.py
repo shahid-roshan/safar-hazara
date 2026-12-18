@@ -2,17 +2,17 @@
 
 Sir ke roadmap ka aakhri Phase 1 hissa:
 
-- Reviews (Module 11 community): sirf login wala user, ek jagah/hotel par
+- Reviews: sirf login wala user, ek jagah/hotel par
   ek review, pehle moderator ki nazar se guzarta hai. Rating ka average
   sirf approved reviews se banta hai — review na ho to average khaali,
   farzi sitaare kahin nahi.
 - Favourites: dil wale button se save ki hui jagahen/hotels, account ke
   saath. Guest ke dil device par rehte hain; login par woh account mein
   mil jate hain (merge), kuch khoya nahi jata.
-- Notifications (Module 16): sirf app ke andar, sirf asal waqia par —
+- Notifications: sirf app ke andar, sirf asal waqia par —
   booking/transport ka faisla, road report ki moderation, apni save ki
   jagah par advisory, review ka faisla.
-- Map layers (Module 13): ek hi halka jawab — destinations, hotels,
+- Map layers: ek hi halka jawab — destinations, hotels,
   road segments ka verified status, emergency contacts. Jahan hotel ki
   apni jagah (coordinates) maloom nahi wahan destination ki jagah aati
   hai aur saaf likha hota hai ke ye takreeban hai.
@@ -27,7 +27,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from auth import (
@@ -41,8 +41,8 @@ from auth import (
 )
 from models import (
     ADMIN_ROLES,
+    AuditLog,
     Destination,
-    District,
     EmergencyContact,
     Favourite,
     Hotel,
@@ -148,11 +148,14 @@ def _published_destination(db: Session, slug: str) -> Destination:
 def _published_hotel(db: Session, hotel_id: int) -> Hotel:
     hotel = db.scalar(
         select(Hotel)
+        .join(Destination, Hotel.destination_id == Destination.id)
         .options(selectinload(Hotel.destination))
         .where(
             Hotel.id == hotel_id,
             Hotel.status == "published",
             Hotel.deleted_at.is_(None),
+            Destination.status == "published",
+            Destination.deleted_at.is_(None),
         )
     )
     if hotel is None:
@@ -381,7 +384,22 @@ def my_favourites(
         .order_by(Favourite.created_at.desc(), Favourite.id.desc())
         .limit(200)
     ).all()
-    return [_favourite_out(row) for row in rows]
+    # Draft/delete ho chuki jagah/hotel ka dil list mein nahi aata —
+    # us ka page ab khulta hi nahi. Record rehta hai; jagah wapas
+    # publish ho to dil bhi wapas nazar aayega.
+    visible = []
+    for row in rows:
+        if row.destination is not None and (
+            row.destination.status != "published"
+            or row.destination.deleted_at is not None
+        ):
+            continue
+        if row.hotel is not None and (
+            row.hotel.status != "published" or row.hotel.deleted_at is not None
+        ):
+            continue
+        visible.append(row)
+    return [_favourite_out(row) for row in visible]
 
 
 @router.post("/auth/me/favourites/toggle", response_model=FavouriteStateOut)
@@ -428,10 +446,12 @@ def toggle_favourite(
 @router.post("/auth/me/favourites/merge", response_model=list[FavouriteOut])
 def merge_favourites(
     data: FavouriteMergeIn,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Login par guest ke dil account mein mil jate hain, kuch khoya nahi."""
+    favourite_limiter.check(f"favourite-merge:{user.id}:{client_ip(request)}")
     existing = db.scalars(
         select(Favourite).where(Favourite.user_id == user.id)
     ).all()
@@ -509,7 +529,16 @@ def my_notifications(
     )
 
 
-@router.get("/auth/me/notifications/unread-count")
+class UnreadCountOut(BaseModel):
+    unread_count: int
+
+
+class ReadAllOut(BaseModel):
+    marked_read: int
+    unread_count: int
+
+
+@router.get("/auth/me/notifications/unread-count", response_model=UnreadCountOut)
 def unread_count(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
@@ -544,19 +573,19 @@ def mark_notification_read(
     return NotificationOut.model_validate(note)
 
 
-@router.post("/auth/me/notifications/read-all")
+@router.post("/auth/me/notifications/read-all", response_model=ReadAllOut)
 def mark_all_notifications_read(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    rows = db.scalars(
-        select(Notification).where(
+    result = db.execute(
+        update(Notification)
+        .where(
             Notification.user_id == user.id, Notification.is_read.is_(False)
         )
-    ).all()
-    for row in rows:
-        row.is_read = True
+        .values(is_read=True)
+    )
     db.commit()
-    return {"marked_read": len(rows), "unread_count": 0}
+    return {"marked_read": result.rowcount or 0, "unread_count": 0}
 
 
 # ---------- Interactive map ki layers ----------
@@ -622,7 +651,25 @@ class MapLayersOut(BaseModel):
     emergency: list[MapEmergency]
 
 
-@router.get("/map/layers", response_model=MapLayersOut)
+@router.get(
+    "/map/layers",
+    response_model=MapLayersOut,
+    summary="Map layers: destinations, hotels, road segments, emergency",
+    description=(
+        "Public read, one lightweight payload for the Leaflet map. Only "
+        "published records appear. Road segment status follows the same "
+        "verified-only rule as GET /routes ('unknown' without a fresh "
+        "approved report). approximate=true means a hotel/emergency pin "
+        "uses its destination's coordinates because its own are unknown. "
+        "Example values are illustrative."
+    ),
+    responses={200: {"description": "Map layers", "content": {"application/json": {"example":
+        {"destinations": [{"id": 3, "name": "Naran", "slug": "naran", "category": "town",
+                           "latitude": 34.9042, "longitude": 73.6503,
+                           "rating_average": None, "rating_count": 0}],
+         "hotels": [], "road_segments": [], "emergency": []}
+    }}}},
+)
 def map_layers(response: Response, db: Session = Depends(get_db)):
     """Map ke liye saari layers ek halke jawab mein.
 
@@ -646,8 +693,14 @@ def map_layers(response: Response, db: Session = Depends(get_db)):
 
     hotels = db.scalars(
         select(Hotel)
+        .join(Destination, Hotel.destination_id == Destination.id)
         .options(selectinload(Hotel.destination))
-        .where(Hotel.status == "published", Hotel.deleted_at.is_(None))
+        .where(
+            Hotel.status == "published",
+            Hotel.deleted_at.is_(None),
+            Destination.status == "published",
+            Destination.deleted_at.is_(None),
+        )
         .order_by(Hotel.name)
     ).all()
     attach_hotel_ratings(db, list(hotels))
@@ -674,6 +727,16 @@ def map_layers(response: Response, db: Session = Depends(get_db)):
         .where(
             EmergencyContact.status == "published",
             EmergencyContact.deleted_at.is_(None),
+            # Draft/delete shuda jagah ka contact map par nahi aata.
+            (EmergencyContact.destination_id.is_(None))
+            | (
+                EmergencyContact.destination_id.in_(
+                    select(Destination.id).where(
+                        Destination.status == "published",
+                        Destination.deleted_at.is_(None),
+                    )
+                )
+            ),
         )
         .order_by(EmergencyContact.sort_order, EmergencyContact.name)
     ).all()
@@ -725,24 +788,33 @@ def map_layers(response: Response, db: Session = Depends(get_db)):
                 route_name=segment.route.name if segment.route else "",
                 from_place=segment.from_place,
                 to_place=segment.to_place,
+                # Draft/delete shuda jagah ke coordinates map par nahi jate.
                 from_latitude=(
                     segment.from_destination.latitude
                     if segment.from_destination
+                    and segment.from_destination.status == "published"
+                    and segment.from_destination.deleted_at is None
                     else None
                 ),
                 from_longitude=(
                     segment.from_destination.longitude
                     if segment.from_destination
+                    and segment.from_destination.status == "published"
+                    and segment.from_destination.deleted_at is None
                     else None
                 ),
                 to_latitude=(
                     segment.to_destination.latitude
                     if segment.to_destination
+                    and segment.to_destination.status == "published"
+                    and segment.to_destination.deleted_at is None
                     else None
                 ),
                 to_longitude=(
                     segment.to_destination.longitude
                     if segment.to_destination
+                    and segment.to_destination.status == "published"
+                    and segment.to_destination.deleted_at is None
                     else None
                 ),
                 current_status=statuses[segment.id]["current_status"],
@@ -835,6 +907,12 @@ def admin_decide_review(
         raise HTTPException(
             status_code=422, detail="Reject karne ki wajah likhna lazmi hai"
         )
+    if review.status == data.status:
+        # Wahi faisla dobara: author ko dusri khabar aur audit mein
+        # dusri entry nahi jani chahiye.
+        raise HTTPException(
+            status_code=409, detail="Yeh review pehle hi is halat mein hai"
+        )
     review.status = data.status
     review.moderator_id = staff.id
     review.moderated_at = datetime.now(timezone.utc)
@@ -900,8 +978,6 @@ def admin_audit_logs(
     db: Session = Depends(get_db),
 ):
     """Har hassas admin kaam ka record — sirf super admin ke liye."""
-    from models import AuditLog
-
     query = select(AuditLog, User.name, User.email).outerjoin(
         User, AuditLog.actor_id == User.id
     )

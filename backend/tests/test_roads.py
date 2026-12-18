@@ -13,14 +13,13 @@ from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from database import Base
 from main import (
     REPORT_NEW_COLUMNS,
     hash_password,
     migrate_columns,
     migrate_reports_destination_nullable,
 )
-from models import AuditLog, Report, RoadSegment, Role, Route, User
+from models import AuditLog, Report, RoadSegment, Role, User
 from roads import ensure_routes, report_limiter
 
 PASSWORD = "password-123"
@@ -292,13 +291,23 @@ def test_report_rate_limit(seeded, monkeypatch):
     report_limiter._attempts.clear()
 
 
-def test_legacy_destination_report_still_works(seeded):
-    """Purana destination-level rasta purani app ke liye chalta rehta hai."""
+def test_legacy_destination_report_still_works(seeded, db_session):
+    """Purana destination-level rasta chalta hai, lekin ab woh bhi
+    verification se guzarta hai — seedha publish nahi hota."""
     created = seeded.post(
         "/destinations/naran/reports",
         json={"status": "open", "reporter_name": "Shahid", "note": "Rasta saaf hai"},
     )
     assert created.status_code == 201
+    assert created.json()["verification_status"] == "pending"
+    # Moderator se pehle public ko nazar nahi aati.
+    body = seeded.get("/destinations/naran/reports").json()
+    assert body["current_status"] == "unknown"
+    assert body["reports"] == []
+    # Moderator approve kare (yahan seedha database se) to publish.
+    report = db_session.scalar(select(Report))
+    report.verification_status = "approved"
+    db_session.commit()
     body = seeded.get("/destinations/naran/reports").json()
     assert body["current_status"] == "open"
     assert len(body["reports"]) == 1

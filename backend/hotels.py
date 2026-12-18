@@ -1,6 +1,6 @@
 """Hotels, rooms aur booking requests (Module 4).
 
-Sir ke roadmap Module 5 ka pehla hissa: hotel directory, kamray,
+Module 4 ka pehla hissa: hotel directory, kamray,
 indicative qeematein, verified badge aur "Request Booking". Payment
 Phase 3 mein aayegi; abhi request hotel ke paas jati hai aur hotel
 confirm ya reject karta hai. Request ka matlab pakki booking nahi hai —
@@ -24,6 +24,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from auth import (
+    EMAIL_PATTERN,
+    PHONE_PATTERN,
     RateLimiter,
     client_ip,
     get_current_user,
@@ -34,6 +36,7 @@ from auth import (
 )
 from notify import notify_requester
 from ratings import attach_hotel_ratings
+from validation import check_image_url, like_pattern, pk_today
 from models import (
     MANAGER_ROLES,
     BookingRequest,
@@ -53,14 +56,11 @@ BookingStatus = Literal["pending", "confirmed", "rejected", "cancelled"]
 # Booking request spam rokne ke liye hadh (road report wali soch).
 booking_limiter = RateLimiter(max_attempts=20, window_seconds=60 * 60)
 
-# Pakistani number ki naram si shakal: 03xx, +92, landline — sab chalega,
-# bas huroof aur bohat chhota number nahi chalega.
-PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s\-]{6,18}$")
 TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 # Purani 14 curated listings: ye asal, mashhoor hotels hain jo haath se
-# jode gaye the (ek mein Shahid khud manager reh chuka hai), is liye in ki
-# listing verified maani jati hai. Nayi listings hamesha unverified se
+# jode gaye the, is liye in ki listing verified maani jati hai.
+# Nayi listings hamesha unverified se
 # shuru hoti hain aur admin ki verification ke baad badge milta hai.
 CURATED_HOTELS = {
     "Millennium Inn Naran": "hotel",
@@ -174,8 +174,8 @@ class HotelOut(BaseModel):
     whatsapp: str | None = None
     check_in_time: str | None = None
     check_out_time: str | None = None
-    family_policy: str | None = None
-    cancellation_policy: str | None = None
+    family_policy: str | None = Field(default=None, max_length=2000)
+    cancellation_policy: str | None = Field(default=None, max_length=2000)
     status: str = "published"
     destination: PlaceRef | None = None
     district: PlaceRef | None = None
@@ -262,10 +262,10 @@ class HotelIn(BaseModel):
 
     destination_id: int
     name: str = Field(min_length=2, max_length=150)
-    description: str | None = None
-    price_min: int = Field(ge=0)
-    price_max: int = Field(ge=0)
-    services: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
+    price_min: int = Field(ge=0, le=10_000_000)
+    price_max: int = Field(ge=0, le=10_000_000)
+    services: str | None = Field(default=None, max_length=2000)
     phone: str | None = Field(default=None, max_length=30)
     image_url: str | None = Field(default=None, max_length=500)
     hotel_type: HotelType = "hotel"
@@ -282,6 +282,18 @@ class HotelIn(BaseModel):
     verification_status: VerificationStatus | None = None
     status: PublishStatus | None = None
     owner_id: int | None = None
+
+    @field_validator("phone", "whatsapp")
+    @classmethod
+    def phone_must_look_right(cls, value: str | None) -> str | None:
+        if value and not PHONE_PATTERN.match(value):
+            raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
+        return value
+
+    @field_validator("image_url")
+    @classmethod
+    def image_must_be_safe_address(cls, value: str | None) -> str | None:
+        return check_image_url(value)
 
     @model_validator(mode="after")
     def check_prices_and_times(self):
@@ -300,13 +312,13 @@ class RoomIn(BaseModel):
     capacity_adults: int = Field(default=2, ge=1, le=20)
     capacity_children: int = Field(default=0, ge=0, le=20)
     beds: str | None = Field(default=None, max_length=120)
-    price_normal: int = Field(ge=0)
-    price_weekend: int | None = Field(default=None, ge=0)
-    price_peak: int | None = Field(default=None, ge=0)
-    amenities: str | None = None
+    price_normal: int = Field(ge=0, le=10_000_000)
+    price_weekend: int | None = Field(default=None, ge=0, le=10_000_000)
+    price_peak: int | None = Field(default=None, ge=0, le=10_000_000)
+    amenities: str | None = Field(default=None, max_length=2000)
     total_units: int | None = Field(default=None, ge=1, le=1000)
     status: PublishStatus = "published"
-    sort_order: int = 0
+    sort_order: int = Field(default=0, ge=-1000, le=1000)
 
 
 class BookingIn(BaseModel):
@@ -329,9 +341,18 @@ class BookingIn(BaseModel):
             raise ValueError("Phone number theek likhein, masalan 03xx-xxxxxxx")
         return value
 
+    @field_validator("guest_email")
+    @classmethod
+    def email_must_look_right(cls, value: str | None) -> str | None:
+        if value:
+            value = value.lower()
+            if not EMAIL_PATTERN.match(value):
+                raise ValueError("Email ka format theek nahi hai")
+        return value
+
     @model_validator(mode="after")
     def check_dates(self):
-        today = date.today()
+        today = pk_today()
         if self.check_in < today:
             raise ValueError("Check-in ki tareekh guzri hui nahi ho sakti")
         if self.check_out <= self.check_in:
@@ -481,16 +502,42 @@ router = APIRouter(tags=["hotels"])
 
 
 def _published_hotels_query():
+    # Hotel tabhi public hai jab us ki jagah bhi published ho — draft
+    # ya delete shuda jagah ka hotel public list mein nahi aata.
     return (
         select(Hotel)
-        .where(Hotel.status == "published", Hotel.deleted_at.is_(None))
+        .join(Destination, Hotel.destination_id == Destination.id)
+        .where(
+            Hotel.status == "published",
+            Hotel.deleted_at.is_(None),
+            Destination.status == "published",
+            Destination.deleted_at.is_(None),
+        )
         .options(
             selectinload(Hotel.destination).selectinload(Destination.district),
         )
     )
 
 
-@router.get("/hotels", response_model=list[HotelOut])
+@router.get(
+    "/hotels",
+    response_model=list[HotelOut],
+    summary="List published hotels",
+    description=(
+        "Public read. Only published hotels at published destinations are "
+        "returned. price_min/price_max are indicative ranges, not a "
+        "confirmed quote or availability; the hotel confirms the final "
+        "price. is_verified reflects the platform verification badge, "
+        "separate from being published. Supports destination/district/"
+        "type/verified/max_price/search filters, sorting and pagination; "
+        "total count is in X-Total-Count. Example values are illustrative."
+    ),
+    responses={200: {"description": "Published hotels", "content": {"application/json": {"example": [
+        {"id": 7, "destination_id": 3, "name": "Example Hotel", "price_min": 6000,
+         "price_max": 9000, "hotel_type": "hotel", "verification_status": "unverified",
+         "is_verified": False, "status": "published", "rating_average": None, "rating_count": 0}
+    ]}}}},
+)
 def list_hotels(
     response: Response,
     destination_id: int | None = None,
@@ -538,12 +585,16 @@ def list_hotels(
     if max_price is not None:
         conditions.append(Hotel.price_min <= max_price)
     if search:
-        pattern = f"%{search.strip().lower()}%"
+        pattern = like_pattern(search)
         conditions.append(
             or_(
-                func.lower(Hotel.name).like(pattern),
-                func.lower(func.coalesce(Hotel.description, "")).like(pattern),
-                func.lower(func.coalesce(Hotel.services, "")).like(pattern),
+                func.lower(Hotel.name).like(pattern, escape="\\"),
+                func.lower(func.coalesce(Hotel.description, "")).like(
+                    pattern, escape="\\"
+                ),
+                func.lower(func.coalesce(Hotel.services, "")).like(
+                    pattern, escape="\\"
+                ),
             )
         )
 
@@ -551,7 +602,13 @@ def list_hotels(
     count_query = (
         select(func.count())
         .select_from(Hotel)
-        .where(Hotel.status == "published", Hotel.deleted_at.is_(None))
+        .join(Destination, Hotel.destination_id == Destination.id)
+        .where(
+            Hotel.status == "published",
+            Hotel.deleted_at.is_(None),
+            Destination.status == "published",
+            Destination.deleted_at.is_(None),
+        )
     )
     for condition in conditions:
         query = query.where(condition)
@@ -586,7 +643,27 @@ def find_published_hotel(hotel_id: int, db: Session) -> Hotel:
     return hotel
 
 
-@router.get("/hotels/{hotel_id}", response_model=HotelDetailOut)
+@router.get(
+    "/hotels/{hotel_id}",
+    response_model=HotelDetailOut,
+    summary="Get one published hotel with its published rooms",
+    description=(
+        "Public read. Room prices are indicative (is_indicative) and do "
+        "not promise availability; booking is a request the hotel "
+        "confirms, with payment at the hotel. Draft/deleted hotels, and "
+        "hotels at draft destinations, return 404. image_is_destination "
+        "is true when the photo is the destination's, not the hotel's. "
+        "Example values are illustrative."
+    ),
+    responses={200: {"description": "Hotel detail", "content": {"application/json": {"example":
+        {"id": 7, "destination_id": 3, "name": "Example Hotel", "price_min": 6000,
+         "price_max": 9000, "status": "published", "rating_average": None, "rating_count": 0,
+         "rooms": [{"id": 11, "hotel_id": 7, "name": "Double room", "capacity_adults": 2,
+                    "capacity_children": 1, "price_normal": 7000, "is_indicative": True,
+                    "status": "published", "sort_order": 0}],
+         "image_is_destination": False}
+    }}}, 404: {"description": "Hotel not found", "content": {"application/json": {"example": {"detail": "Hotel not found"}}}}},
+)
 def get_hotel(hotel_id: int, db: Session = Depends(get_db)):
     hotel = find_published_hotel(hotel_id, db)
     attach_hotel_ratings(db, [hotel])
@@ -714,7 +791,8 @@ def find_own_hotel(hotel_id: int, owner: User, db: Session) -> Hotel:
 
 
 def check_destination(destination_id: int, db: Session) -> None:
-    if db.get(Destination, destination_id) is None:
+    destination = db.get(Destination, destination_id)
+    if destination is None or destination.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Destination not found")
 
 
@@ -951,9 +1029,12 @@ def admin_list_hotels(
         query = query.where(Hotel.verification_status == verification_status)
     if search:
         query = query.where(
-            func.lower(Hotel.name).like(f"%{search.strip().lower()}%")
+            func.lower(Hotel.name).like(like_pattern(search), escape="\\")
         )
-    return [admin_hotel_out(hotel, db) for hotel in db.scalars(query).all()]
+    return [
+        admin_hotel_out(hotel, db)
+        for hotel in db.scalars(query.limit(500)).all()
+    ]
 
 
 def check_owner(owner_id: int | None, db: Session) -> None:
@@ -1007,6 +1088,10 @@ def admin_update_hotel(
         if value is None and field in ("verification_status", "status"):
             continue
         setattr(hotel, field, value)
+    write_audit(
+        db, admin, "hotel.updated", "hotel", hotel.id,
+        f"{hotel.name} ({hotel.verification_status}, {hotel.status})",
+    )
     db.commit()
     return admin_hotel_out(find_any_hotel(hotel_id, db), db)
 
@@ -1061,6 +1146,11 @@ def admin_create_room(
     hotel = find_any_hotel(hotel_id, db)
     room = HotelRoom(hotel_id=hotel.id, is_indicative=False, **data.model_dump())
     db.add(room)
+    db.flush()
+    write_audit(
+        db, admin, "hotel_room.created", "hotel_room", room.id,
+        f"{hotel.name}: {room.name}",
+    )
     db.commit()
     db.refresh(room)
     return room
@@ -1079,6 +1169,10 @@ def admin_update_room(
     for field, value in data.model_dump().items():
         setattr(room, field, value)
     room.is_indicative = False
+    write_audit(
+        db, admin, "hotel_room.updated", "hotel_room", room.id,
+        f"{hotel.name}: {room.name}",
+    )
     db.commit()
     db.refresh(room)
     return room
@@ -1094,6 +1188,10 @@ def admin_delete_room(
     hotel = find_any_hotel(hotel_id, db)
     room = find_own_room(hotel, room_id, db)
     room.deleted_at = datetime.now(timezone.utc)
+    write_audit(
+        db, admin, "hotel_room.deleted", "hotel_room", room.id,
+        f"{hotel.name}: {room.name}",
+    )
     db.commit()
     return None
 
