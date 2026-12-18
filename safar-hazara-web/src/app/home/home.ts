@@ -345,17 +345,20 @@ export class Home implements OnInit {
   // Emergency band ke number asal directory se; API na mile to sirf
   // mashhoor qaumi number rehte hain (yehi seed bhi hai).
   emergencyNums = computed(() => {
-    const fromApi = this.emergencyContacts()
-      .filter((c) => !c.district && !c.destination)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .slice(0, 3)
-      .map((c) => ({ phone: c.phone, label: c.name }));
-    if (fromApi.length) return fromApi;
-    return [
-      { phone: '1422', label: 'KP Tourist Helpline' },
-      { phone: '130', label: 'Motorway Police' },
-      { phone: '1122', label: 'Rescue' },
+    // Sample B ke chaar number; label asal directory se, warna qaumi naam.
+    const wanted: [string, string][] = [
+      ['1122', 'Rescue'],
+      ['130', 'Motorway Police'],
+      ['1422', 'Tourist Helpline KP'],
+      ['15', 'Police'],
     ];
+    const contacts = this.emergencyContacts().filter(
+      (c) => !c.district && !c.destination,
+    );
+    return wanted.map(([phone, label]) => ({
+      phone,
+      label: contacts.find((c) => c.phone === phone)?.name ?? label,
+    }));
   });
 
   tickerItems = computed(() => {
@@ -416,8 +419,8 @@ export class Home implements OnInit {
   });
 
   // Homepage par verified listings pehle (backend recommended tartib
-  // deta hai); pehle 6 dikhte hain, baaki /hotels page par.
-  featuredHotels = computed(() => this.hotels().slice(0, 6));
+  // deta hai); Sample B ki tarah 4 dikhte hain, baaki /hotels page par.
+  featuredHotels = computed(() => this.hotels().slice(0, 4));
 
   // Homepage par fare guide ke pehle 4 raste (asal API se); baaki
   // /transport page par. Kiraye indicative hain, card par likha hai.
@@ -516,8 +519,34 @@ export class Home implements OnInit {
     return EXTRAS.find((e) => key.includes(e.match))?.extras ?? FALLBACK_EXTRAS;
   }
 
+  // Jahan 2048px source maujood hai wahan card par bhi hi-res WebP
+  // jaata hai (768w — card ke size par retina mein bhi saaf).
+  private upgradeImage(url: string): string {
+    const hi: Record<string, string> = {
+      '/hero.jpg': '/hero-768.webp',
+      '/saif.jpg': '/saif-hi-768.webp',
+      '/nathia.jpg': '/nathia-hi-768.webp',
+      '/shogran.jpg': '/shogran-hi-768.webp',
+    };
+    return hi[url] ?? url;
+  }
+
   imageFor(d: Destination): string {
-    return d.image_url || this.extrasFor(d).image;
+    return this.upgradeImage(d.image_url || this.extrasFor(d).image);
+  }
+
+  categoryLabelFor(d: Destination): string {
+    const labels: Record<string, string> = {
+      lake: 'Lake',
+      valley: 'Valley',
+      town: 'Town · River',
+      pass: 'High pass',
+      meadow: 'Meadow',
+      forest: 'Forest',
+      hilltop: 'Hilltop',
+      hill_station: 'Hill station',
+    };
+    return labels[d.category] ?? 'Hazara';
   }
 
   badgeFor(d: Destination): string | undefined {
@@ -561,9 +590,9 @@ export class Home implements OnInit {
   // ---------- Hotel card helpers ----------
 
   hotelImageFor(hotel: Hotel): string {
-    if (hotel.image_url) return hotel.image_url;
+    if (hotel.image_url) return this.upgradeImage(hotel.image_url);
     const dest = this.destinations().find((d) => d.id === hotel.destination_id);
-    return dest ? this.imageFor(dest) : '/hero.jpg';
+    return dest ? this.imageFor(dest) : '/hero-768.webp';
   }
 
   hotelLocationFor(hotel: Hotel): string {
