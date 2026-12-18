@@ -15,6 +15,7 @@ import { Reviews } from '../community/reviews';
 import { FavouriteButton } from '../community/favourite-button';
 import { NotificationBell } from '../community/notification-bell';
 import { ratingLabel } from '../community/community-api';
+import { HotelPhoto, hotelPhotos } from './hotel-photos';
 import { Icon } from '../shared/icon';
 import { apiErrorMessage } from '../shared/error-message';
 import { isoDate } from '../shared/date';
@@ -39,6 +40,25 @@ export class HotelDetailPage implements OnInit {
     return ratingLabel(h.rating_average, h.rating_count);
   }
   hotel = signal<HotelDetail | null>(null);
+  selectedPhoto = signal(0);
+
+  // Hotel ki asal tasaveer ki gallery; tasdeeq shuda tasveer na ho to
+  // jagah ki tasveer (API image_url) ek hi rehti hai.
+  photos = computed<HotelPhoto[]>(() => {
+    const h = this.hotel();
+    if (!h) return [];
+    const own = hotelPhotos(h.name);
+    return own.length ? own : [{ src: h.image_url || '/naran.jpg', srcset: '' }];
+  });
+
+  hasOwnPhotos = computed(() => {
+    const h = this.hotel();
+    return !!h && hotelPhotos(h.name).length > 0;
+  });
+
+  currentPhoto = computed<HotelPhoto | null>(
+    () => this.photos()[this.selectedPhoto()] ?? this.photos()[0] ?? null,
+  );
   loading = signal(true);
   errorMessage = signal('');
   submitting = signal(false);
@@ -111,6 +131,7 @@ export class HotelDetailPage implements OnInit {
     this.hotelApi.getHotel(id).subscribe({
       next: (hotel) => {
         this.hotel.set(hotel);
+        this.selectedPhoto.set(0);
         this.loading.set(false);
         if (hotel.rooms.length === 1) {
           this.form.patchValue({ room_id: hotel.rooms[0].id });

@@ -183,6 +183,24 @@ HOTELS = {
     ],
 }
 
+# Hotelon ki asal tasaveer (frontend public/hotel-photos/); sources
+# docs/hotel-photo-sources.md mein hain. Jin ki tasdeeq na ho saki
+# wo yahan nahi — un par jagah ki tasveer lagti hai.
+HOTEL_IMAGES = {
+    "Millennium Inn Naran": "/hotel-photos/millennium-inn-naran-1.webp",
+    "Hotel Demanchi Naran": "/hotel-photos/hotel-demanchi-naran-1.webp",
+    "Rose Valley Hotel Naran": "/hotel-photos/rose-valley-hotel-naran-1.webp",
+    "Heritage Huts Naran": "/hotel-photos/heritage-huts-naran-1.webp",
+    "Pine Park Shogran": "/hotel-photos/pine-park-shogran-1.webp",
+    "Arcadian Sprucewoods Shogran": "/hotel-photos/arcadian-sprucewoods-shogran-1.webp",
+    "Hotel Elites Nathia Gali": "/hotel-photos/hotel-elites-nathia-gali-1.webp",
+    "Amore Hotel Nathia Gali": "/hotel-photos/amore-hotel-nathia-gali-1.webp",
+    "Arcadian Riverside Khanian": "/hotel-photos/arcadian-riverside-khanian-1.webp",
+    "Hotel Lalazar Kaghan": "/hotel-photos/hotel-lalazar-kaghan-1.webp",
+    "PTDC Motel Ayubia": "/hotel-photos/ptdc-motel-ayubia-1.webp",
+    "Thandiani Rest House": "/hotel-photos/thandiani-rest-house-1.webp",
+}
+
 
 def main():
     # 1. Tables banao (agar pehle se hain to kuch nahi hota)
@@ -216,6 +234,7 @@ def main():
                     price_min=price_min,
                     price_max=price_max,
                     services=services,
+                    image_url=HOTEL_IMAGES.get(name),
                 ))
                 print("added:", name)
         db.commit()

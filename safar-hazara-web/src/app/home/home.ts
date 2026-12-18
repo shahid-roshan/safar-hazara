@@ -4,6 +4,7 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Destination, DestinationApi } from '../destinations/destination-api';
 import { Hotel } from '../hotels/hotel-api';
+import { hotelPhotos } from '../hotels/hotel-photos';
 import { HomeApi } from './home-api';
 import {
   TransportApi,
@@ -575,6 +576,8 @@ export class Home implements OnInit {
   // ---------- Hotel card helpers ----------
 
   hotelImageFor(hotel: Hotel): string {
+    const own = hotelPhotos(hotel.name)[0];
+    if (own) return own.src;
     if (hotel.image_url) return this.upgradeImage(hotel.image_url);
     const dest = this.destinations().find((d) => d.id === hotel.destination_id);
     return dest ? this.imageFor(dest) : '/hero-768.webp';

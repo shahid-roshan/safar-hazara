@@ -1,3 +1,4 @@
+import { hotelPhotos } from './hotel-photos';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -344,6 +345,8 @@ export class HotelApi {
 // Hotel ki tasveer: apni na ho to jagah ki tasveer (detail API khud bhi
 // yehi karta hai; list mein destination ki tasveer yahan se milti hai).
 export function hotelImage(hotel: Hotel, destinationImages: Map<number, string>): string {
+  const own = hotelPhotos(hotel.name)[0];
+  if (own) return own.src;
   if (hotel.image_url) return hotel.image_url;
   return destinationImages.get(hotel.destination_id) ?? '/naran.jpg';
 }

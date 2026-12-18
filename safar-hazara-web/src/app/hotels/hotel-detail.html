@@ -34,7 +34,7 @@
   </div>
 } @else if (hotel(); as h) {
   <section class="hero">
-    <img [src]="h.image_url || '/naran.jpg'" [alt]="h.name">
+    <img [src]="currentPhoto()?.src" [srcset]="currentPhoto()?.srcset" sizes="100vw" [alt]="h.name">
     <div class="shade"></div>
     <div class="wrap hero-body">
       <a class="crumb" routerLink="/hotels">← Saare hotels</a>
@@ -55,13 +55,24 @@
         @if (h.district) { <span> · {{ h.district.name }} district</span> }
         @if (h.address) { <span> · {{ h.address }}</span> }
       </p>
-      @if (h.image_is_destination) {
+      @if (!hasOwnPhotos() && h.image_is_destination) {
         <p class="photo-note">Tasveer {{ h.destination?.name }} ki hai, hotel ki apni tasveer abhi nahi lagi.</p>
       }
       <p class="loc">@if (h.rating_count) {<app-icon name="star" [filled]="true" />} {{ ratingText(h) }}</p>
       <app-favourite-button [hotelId]="h.id" />
     </div>
   </section>
+
+  @if (photos().length > 1) {
+    <div class="wrap thumbs" role="tablist" aria-label="Hotel ki tasaveer">
+      @for (photo of photos(); track photo.src; let i = $index) {
+        <button type="button" class="thumb" [class.on]="i === selectedPhoto()"
+                (click)="selectedPhoto.set(i)" [attr.aria-label]="'Tasveer ' + (i + 1)">
+          <img [src]="photo.src" [alt]="h.name + ' tasveer ' + (i + 1)" loading="lazy" decoding="async">
+        </button>
+      }
+    </div>
+  }
 
   <div class="wrap layout">
     <main>
