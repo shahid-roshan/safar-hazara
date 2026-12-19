@@ -12,7 +12,7 @@ body {
 
 /* --- editorial nav --- */
 .home-page .ed-nav {display:flex;align-items:center;gap:32px;max-width:1180px;
-  margin:0 auto;padding:26px 28px}
+  margin:0 auto;padding:clamp(12px,2.2vh,26px) 28px}
 .home-page .ed-logo {font-weight:800;font-size:24px;
   letter-spacing:-.02em;color:#17251d;text-decoration:none;white-space:nowrap}
 .home-page .ed-logo em {color:#0e6b4a;font-style:normal}
@@ -30,22 +30,27 @@ body {
 .home-page .ed-right .ask:hover {background:#0e6b4a;color:#fff}
 
 /* --- hero: serif headline left, framed photo right --- */
-.home-page .ed-hero {max-width:1180px;margin:0 auto;padding:26px 28px 64px;
-  display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:start}
+/* First-screen hero: nav + hero hamesha ek screen mein poora —
+   chhoti laptop height par bhi photo/search neeche nahi katte. */
+.home-page .ed-hero {max-width:1180px;margin:0 auto;box-sizing:border-box;
+  min-height:min(calc(100dvh - 72px),860px);
+  padding:clamp(6px,1.6vh,26px) 28px clamp(16px,3.5vh,64px);
+  display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:52px;align-items:center}
 .home-page .ed-hero .eyebrow {font-size:11px;font-weight:800;letter-spacing:.26em;
   text-transform:uppercase;color:#0e6b4a}
 .home-page .ed-hero h1 {font-weight:800;
-  font-size:clamp(40px,4.6vw,58px);letter-spacing:-.03em;line-height:1.08;margin:16px 0 14px}
+  font-size:clamp(34px,min(4.6vw,7.4vh),58px);letter-spacing:-.03em;line-height:1.08;
+  margin:clamp(10px,1.8vh,16px) 0 clamp(8px,1.6vh,14px)}
 .home-page .ed-hero h1 em {color:#0e6b4a;font-style:normal}
-.home-page .ed-hero .lede {font-size:16.5px;line-height:1.75;font-weight:600;
+.home-page .ed-hero .lede {font-size:clamp(14.5px,2.2vh,16.5px);line-height:1.6;font-weight:600;
   color:#4c5a51;max-width:500px}
-.home-page .ed-search {margin-top:28px;background:#fff;border:1px solid #e0d9c9;
+.home-page .ed-search {margin-top:clamp(16px,3vh,28px);background:#fff;border:1px solid #e0d9c9;
   border-radius:22px;padding:8px;display:grid;grid-template-columns:1fr 1fr;
   box-shadow:0 24px 54px rgba(23,37,29,.10);max-width:520px}
 .home-page .ed-search label:first-child {grid-column:1/-1}
 .home-page .ed-search .sbtn {grid-column:1/-1}
 .home-page .ed-search label {display:flex;gap:14px;align-items:center;
-  padding:11px 16px;border-bottom:1px solid #f0eadd;cursor:text;color:#0e6b4a}
+  padding:clamp(7px,1.4vh,11px) 16px;border-bottom:1px solid #f0eadd;cursor:text;color:#0e6b4a}
 .home-page .ed-search label:last-of-type {border-bottom:0}
 .home-page .ed-search .fld {flex:1;min-width:0}
 .home-page .ed-search small {display:block;font-size:10px;font-weight:800;
@@ -53,27 +58,28 @@ body {
 .home-page .ed-search input {border:none;outline:none;background:transparent;width:100%;
   font:inherit;font-size:15.5px;font-weight:800;color:#17251d;padding:0}
 .home-page .ed-search input::placeholder {color:#17251d;opacity:.85}
-.home-page .sbtn {background:#0e6b4a;color:#fff;padding:16px;border:none;border-radius:14px;
+.home-page .sbtn {background:#0e6b4a;color:#fff;padding:clamp(11px,2vh,16px);border:none;border-radius:14px;
   font:inherit;font-weight:900;font-size:14.5px;display:flex;gap:9px;align-items:center;
   justify-content:center;margin-top:8px;cursor:pointer}
 .home-page .sbtn:hover {background:#0a5439}
-.home-page .hero-meta {display:flex;align-items:center;gap:36px;flex-wrap:wrap;margin-top:26px}
+.home-page .hero-meta {display:flex;align-items:center;gap:clamp(14px,1.8vw,28px);
+  flex-wrap:nowrap;margin-top:clamp(14px,2.8vh,26px)}
 .home-page .season {display:inline-flex;gap:4px;padding:5px;
   border-radius:99px;background:#efe9db}
-.home-page .season button {padding:9px 20px;border:none;border-radius:99px;background:none;
+.home-page .season button {padding:clamp(7px,1.3vh,9px) clamp(11px,1.2vw,16px);border:none;border-radius:99px;background:none;
   font:inherit;font-size:13px;font-weight:800;color:#17251d;display:inline-flex;gap:8px;
   align-items:center;cursor:pointer}
 .home-page .season button.on {background:#fff;box-shadow:0 4px 14px rgba(23,37,29,.12)}
-.home-page .hero-stats {display:flex;gap:34px}
-.home-page .hero-stats b {font-weight:800;font-size:25px;letter-spacing:-.02em;display:block;line-height:1.1}
-.home-page .hero-stats span {font-size:11.5px;font-weight:700;color:#6f6757;
-  letter-spacing:.06em;text-transform:uppercase}
+.home-page .hero-stats {display:flex;gap:clamp(14px,1.6vw,26px)}
+.home-page .hero-stats b {font-weight:800;font-size:clamp(20px,3.4vh,25px);letter-spacing:-.02em;display:block;line-height:1.1}
+.home-page .hero-stats span {font-size:11px;font-weight:700;color:#6f6757;
+  letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .home-page .hero-fig {position:relative;margin:0;background:#fff;padding:12px;
   border:1px solid #e0d9c9;border-radius:30px;box-shadow:0 30px 70px rgba(23,37,29,.16)}
 .home-page .hero-fig {overflow:hidden}
-.home-page .hero-fig img {position:absolute;inset:12px;width:calc(100% - 24px);height:596px;object-fit:cover;border-radius:20px;display:block;opacity:0;transition:opacity .9s ease}
+.home-page .hero-fig img {position:absolute;inset:12px;width:calc(100% - 24px);height:min(596px,calc(100dvh - 196px));object-fit:cover;border-radius:20px;display:block;opacity:0;transition:opacity .9s ease}
 .home-page .hero-fig img.on {opacity:1}
-.home-page .hero-fig::before {content:'';display:block;height:596px}
+.home-page .hero-fig::before {content:'';display:block;height:min(596px,calc(100dvh - 196px))}
 .home-page .hero-gal-ui {position:absolute;right:26px;bottom:26px;z-index:3;display:flex;align-items:center;gap:8px;background:rgba(10,24,17,.55);backdrop-filter:blur(6px);color:#fff;border-radius:99px;padding:5px 8px;font-size:12px;font-weight:800}
 .home-page .hero-gal-ui button {width:28px;height:28px;border:none;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:17px;line-height:1;cursor:pointer}
 .home-page .hero-gal-ui button:hover {background:rgba(255,255,255,.32)}
@@ -302,4 +308,62 @@ body {
 @media (max-width:640px){
   .home-page .facts{grid-template-columns:1fr;padding:26px 20px 0;gap:16px}
   .home-page .facts > div{font-size:21px}
+}
+
+/* --- first-screen fit: short laptop + mobile composition ---
+   Shahid ki screen par photo/search aadha neeche kat raha tha.
+   Ab har size par pehli screen mein poora hero aata hai. */
+@media (max-height:760px) and (min-width:901px) {
+  .home-page .hero-fig figcaption {padding:12px 16px;left:26px;bottom:26px}
+  .home-page .hero-fig figcaption b {font-size:16px}
+  .home-page .hero-gal-ui {right:24px;bottom:auto;top:24px}
+}
+@media (max-width:900px) {
+  /* Mobile first screen: nav, headline, photo, search — sab poora.
+     Copy ke hisse figure ke gird order hote hain (display:contents). */
+  .home-page .ed-hero {display:flex;flex-direction:column;align-items:stretch;
+    min-height:0;gap:11px;padding:6px 20px 24px}
+  .home-page .ed-hero-copy {display:contents}
+  .home-page .ed-hero .eyebrow {order:1}
+  .home-page .ed-hero h1 {order:2;font-size:clamp(29px,8.6vw,36px);margin:0}
+  .home-page .ed-hero .lede {order:3;font-size:14.5px;line-height:1.55}
+  .home-page .hero-fig {order:4}
+  .home-page .ed-search {order:5;margin-top:0;max-width:none}
+  .home-page .hero-meta {order:6;margin-top:0;gap:12px 18px;flex-wrap:wrap}
+  .home-page .hero-fig img {height:clamp(160px,23dvh,240px)}
+  .home-page .hero-fig::before {height:clamp(160px,23dvh,240px)}
+  .home-page .ed-search label {padding:9px 14px}
+  .home-page .sbtn {padding:13px}
+  .home-page .hero-stats b {font-size:20px}
+}
+@media (max-width:640px) and (max-height:700px) {
+  /* Chhoti mobile screen: search button bhi pehli screen mein. */
+  .home-page .ed-nav {padding:10px 20px}
+  .home-page .ed-hero {gap:8px;padding-bottom:14px}
+  .home-page .ed-hero h1 {font-size:28px}
+  .home-page .ed-hero .lede {font-size:13.5px;line-height:1.5}
+  .home-page .hero-fig img {height:clamp(138px,22dvh,180px)}
+  .home-page .hero-fig::before {height:clamp(138px,22dvh,180px)}
+  .home-page .hero-fig figcaption {padding:9px 13px;left:16px;bottom:16px;right:auto}
+  .home-page .hero-fig figcaption b {font-size:15px}
+  .home-page .hero-fig figcaption p {font-size:11.5px;line-height:1.4}
+  .home-page .ed-search label {padding:7px 14px}
+  .home-page .sbtn {padding:11px;margin-top:6px}
+  .home-page .hero-stats {display:none}
+  .home-page .season button {padding:7px 14px}
+}
+
+/* Dashboard short laptop: greeting + first KPI row pehli screen mein
+   (component CSS budget ki wajah se global, .admin-page scoped). */
+@media (max-height:760px) and (min-width:761px) {
+  .admin-page .main {padding-top:16px}
+  .admin-page .hero {margin-bottom:16px}
+  .admin-page .hero img {height:128px}
+  .admin-page .hero-in {padding:14px 22px}
+  .admin-page .hero h2 {font-size:22px}
+  .admin-page .greet h1 {font-size:25px}
+  .admin-page .advisory {margin-top:12px;padding:10px 16px}
+  .admin-page .kpis {margin:16px 0;gap:10px}
+  .admin-page .kpi {padding:13px 16px}
+  .admin-page .kpi b {font-size:26px;margin:4px 0 2px}
 }
