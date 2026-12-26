@@ -569,6 +569,10 @@ export class Home implements OnInit, OnDestroy {
     this.community.toggleDestination(d.id);
   }
 
+  openAskSafar() {
+    window.dispatchEvent(new CustomEvent('safar:open-ai'));
+  }
+
   scrollToDestinations() {
     document.getElementById('destinations')?.scrollIntoView({ behavior: 'smooth' });
   }

@@ -1,4 +1,5 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { retry, timeout } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { API_URL } from '../config';
@@ -61,7 +62,23 @@ export class AiChat {
   messages = signal<ChatMessage[]>([{ role: 'assistant', text: WELCOME }]);
   suggestions = SUGGESTED_QUESTIONS;
 
+  @HostListener('window:safar:open-ai')
+  openFromHeader() {
+    this.open.set(true);
+    this.warmUp();
+    this.scrollToEnd();
+  }
+
+  private warmed = false;
+  private warmUp() {
+    if (this.warmed) return;
+    this.warmed = true;
+    // Server so raha ho to pehle jaga lo, jawab jaldi aayega.
+    fetch(`${API_URL}/`, { mode: 'no-cors' }).catch(() => {});
+  }
+
   toggle() {
+    this.warmUp();
     this.open.update((value) => !value);
     if (this.open()) this.scrollToEnd();
   }
@@ -78,6 +95,7 @@ export class AiChat {
     this.scrollToEnd();
     this.http
       .post<AiChatResponse>(`${API_URL}/ai/chat`, { message, history })
+      .pipe(timeout(45000), retry({ count: 2, delay: 3000 }))
       .subscribe({
         next: (response) => {
           this.messages.update((items) => [

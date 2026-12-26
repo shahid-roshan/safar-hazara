@@ -825,7 +825,7 @@ def _gemini_phrase(message: str, facts: str, language: Language,
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=8) as response:
             data = json.loads(response.read().decode("utf-8"))
         text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
         return text or None
