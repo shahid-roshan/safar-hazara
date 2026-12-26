@@ -598,7 +598,7 @@ def tool_planner(db: Session, message: str, places: list[Destination]):
     elif "public" in lowered or "bus" in lowered:
         vehicle = "public"
     level = "standard"
-    if any(w in lowered for w in ("economy", "sasta", "cheap", "budget")):
+    if any(w in lowered for w in ("economy", "sasta", "cheap")):
         level = "economy"
     elif any(w in lowered for w in ("premium", "luxury", "mehnga")):
         level = "premium"
