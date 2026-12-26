@@ -29,8 +29,15 @@ advisories, and an emergency directory — all on one map.
 - **Local transport** — jeep and vehicle operators with routes, indicative fares and
   transport requests, confirmed by the operator.
 - **Trip planner and budget calculator** — day-by-day plan from templates and database
-  filtering (no AI yet), with fuel, stay, food, local transport, tickets and toll estimates
+  filtering, with fuel, stay, food, local transport, tickets and toll estimates
   in economy / standard / premium tiers. Plans can be saved and shared by link.
+- **AI assistant (Phase 4a)** — a read-only "Ask Safar" chat on every page
+  (`POST /ai/chat`): supervisor intent routing to destination/hotel/road/advisory/
+  emergency/budget tools over the same verified data, BM25-style retrieval with
+  source citations, English/Roman Urdu, and guardrails that refuse to invent road
+  conditions, prices or emergency numbers. Optional Gemini phrasing via
+  `GEMINI_API_KEY`; without a key a deterministic grounded composer answers.
+  See [docs/ai-assistant.md](docs/ai-assistant.md).
 - **Advisories and emergency help** — manually published weather/travel advisories (never
   fake live weather) and an emergency directory: KP tourist helpline 1422, NHMP 130,
   Rescue 1122, hospitals, police, mechanics and fuel stations.
@@ -76,6 +83,7 @@ backend/                 FastAPI server
   transport.py           operators, fares, transport requests
   assistance.py          advisories and emergency directory
   planner.py             trip planner and budget calculator
+  ai_assistant.py        Phase 4a read-only AI assistant (supervisor + tools + RAG)
   community.py           reviews, favourites, notifications, map layers, audit log
   notify.py              in-app notification creation
   ratings.py             rating averages from approved reviews only
@@ -136,8 +144,11 @@ Phase 1 is the verified-data platform. Deliberately **not** included yet:
 
 - **No online payments or confirmed bookings** — requests only, payment at the hotel.
   (Phase 3: payment gateways, commissions, cancellations.)
-- **No AI assistant** — the planner is manual and rule-based. AI comes in Phase 4, on top
-  of this verified data, so it can never invent a road condition or a hotel price.
+- **AI is read-only so far** — the Phase 4a assistant answers from verified data
+  with citations and never invents a road condition or a hotel price, but it cannot
+  book, report or change anything yet. Vector RAG (4b), live weather (4c) and
+  confirmed write tools (4d) come next; the planner itself stays manual and
+  rule-based.
 - **No live weather feed** — advisories are published manually by admins.
 - **No email/SMS/WhatsApp notifications** — notifications are in-app only.
   (Phase 2: vendor self-registration, offline guides/PWA, more notification channels.)

@@ -4,11 +4,17 @@ How Agentic AI will be added to this platform later, following the
 supervisor's roadmap (Phase 4 — AI-powered tourism, after the
 verified-data platform, marketplace and commercial phases).
 
-**Honest status: there is no AI in Safar Hazara today.** The trip
-planner is deterministic rules over database rows. This document is
-the design for Phase 4 and the evidence that Phase 1 was built so
-that design can plug in without reworking the platform: structured,
-verified data behind typed, documented APIs.
+**Status update (Phase 4a implemented):** the read-only assistant is
+live — supervisor intent routing to specialist tools over the existing
+published/verified query logic, BM25-style RAG retrieval over published
+text with provenance citations, English/Roman Urdu replies, guardrails
+(injection refusal, honest `unknown`, verbatim emergency numbers,
+indicative prices, no live-weather claims), and an optional Gemini
+phrasing layer (`GEMINI_API_KEY`) with a deterministic grounded
+composer fallback so it works without a key. See
+[docs/ai-assistant.md](ai-assistant.md) for the roadmap.sh/ai-engineer
+topic mapping. Phases 4b–4e below are still future work. The trip
+planner itself remains deterministic rules over database rows.
 
 The roadmap's safety requirement governs everything below:
 
@@ -181,10 +187,14 @@ identity, like any other actor.
 
 ## Phased implementation
 
-1. **4a — Read-only assistant.** Supervisor + Destination, Route,
-   Hotel, Budget, Safety agents over the existing GET/planner
-   endpoints; tool definitions generated from OpenAPI; citations and
-   uncertainty language; English/Roman Urdu. No RAG yet, no writes.
+1. **4a — Read-only assistant. ✅ Implemented** (`backend/ai_assistant.py`,
+   `POST /ai/chat`, floating chat widget on every page). Supervisor +
+   Destination, Route, Hotel, Budget, Safety and Advisory tools reusing
+   the existing published/verified query logic; citations and
+   uncertainty language; English/Roman Urdu; BM25-style retrieval over
+   published text as the first RAG step; optional Gemini phrasing with
+   deterministic fallback. No writes. Detail:
+   [docs/ai-assistant.md](ai-assistant.md).
 2. **4b — RAG explanations.** pgvector index over published text
    (above), provenance-carrying chunks, reconciliation job.
 3. **4c — Weather source.** Integrate an official weather API with
@@ -237,6 +247,7 @@ No agent ships on vibes; each phase has a gate:
 - Structured geography and status fields ready for filtering,
   RAG provenance and future analytics.
 
-What Phase 1 deliberately does **not** provide yet: any LLM call,
-embeddings/vector store, live weather, payments, or agent write
-access. Those arrive in the phases above, in that order.
+What is still deliberately **not** provided yet: embeddings/vector
+store (4b), live weather (4c), agent write access (4d), moderator
+assistance (4e), or payments (Phase 3). The LLM call itself arrived
+with 4a as an optional, facts-only phrasing layer.

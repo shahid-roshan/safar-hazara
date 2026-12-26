@@ -61,6 +61,7 @@ from planner import router as planner_router
 from planner import trips_router
 from community import admin_router as community_admin_router
 from community import router as community_router
+from ai_assistant import router as ai_router
 from seed import ensure_english_content
 
 # Tests aur purana code hash_password yahin se lete hain.
@@ -378,6 +379,7 @@ app = FastAPI(
         {"name": "assistance", "description": "Active advisories and the emergency directory."},
         {"name": "community", "description": "Moderated reviews, favourites, notifications and map layers."},
         {"name": "auth", "description": "Accounts, tokens and roles."},
+        {"name": "ai-assistant", "description": "Phase 4a read-only assistant over verified data; grounded, cited, never invents road/hotel/emergency facts."},
     ],
     lifespan=lifespan,
 )
@@ -467,6 +469,7 @@ app.include_router(planner_router)
 app.include_router(trips_router)
 app.include_router(community_router)
 app.include_router(community_admin_router)
+app.include_router(ai_router)
 
 
 # Report ko rasta ka taaza haal tab tak maana jata hai jab tak yeh ghante guzar na jayen

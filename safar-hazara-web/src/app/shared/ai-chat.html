@@ -1,0 +1,70 @@
+@if (open()) {
+  <section class="ai-panel" role="dialog" aria-label="Safar Hazara AI assistant">
+    <header class="ai-head">
+      <div>
+        <strong><app-icon name="sparkle" /> Safar Assistant</strong>
+        <small>Verified data only · English / Roman Urdu</small>
+      </div>
+      <button type="button" class="ai-close" aria-label="Close assistant" (click)="toggle()">
+        ×
+      </button>
+    </header>
+
+    <div class="ai-messages" #scrollBox aria-live="polite">
+      @for (message of messages(); track $index) {
+        <div class="ai-msg" [class.user]="message.role === 'user'">
+          <p>{{ message.text }}</p>
+          @if (message.sources?.length) {
+            <div class="ai-sources">
+              <span>Sources</span>
+              @for (source of message.sources; track $index) {
+                <a [routerLink]="source.url" (click)="toggle()">{{ source.title }}</a>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (sending()) {
+        <div class="ai-msg typing" aria-label="Assistant is typing">
+          <span></span><span></span><span></span>
+        </div>
+      }
+    </div>
+
+    @if (messages().length <= 1) {
+      <div class="ai-suggestions">
+        @for (question of suggestions; track question) {
+          <button type="button" (click)="ask(question)">{{ question }}</button>
+        }
+      </div>
+    }
+
+    <form class="ai-form" (submit)="onSubmit($event)">
+      <input
+        type="text"
+        name="ai-question"
+        placeholder="Ask about roads, hotels, budgets…"
+        aria-label="Ask the Safar Assistant"
+        maxlength="1000"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+      />
+      <button type="submit" [disabled]="sending() || !draft().trim()">Send</button>
+    </form>
+    <p class="ai-note">
+      Read-only assistant. Road status, prices and numbers come from verified
+      records — anything unconfirmed is labelled not verified.
+    </p>
+  </section>
+}
+
+<button
+  type="button"
+  class="ai-fab"
+  [attr.aria-expanded]="open()"
+  aria-label="Open Safar Assistant"
+  (click)="toggle()"
+>
+  <app-icon name="sparkle" />
+  <span>Ask Safar</span>
+</button>
