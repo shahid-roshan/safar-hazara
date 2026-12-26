@@ -405,3 +405,22 @@ body {
   .home-page .hero-stats{display:none}
   .home-page .ed-hero{gap:9px;padding-bottom:14px}
 }
+
+/* Hero photo clean 26 Dec: koi text box nahi — photo poori saaf,
+   naam sirf neeche halki gradient par, chhota aur elegant. */
+.home-page .hero-fig figcaption.hero-cap{left:12px;right:12px;bottom:12px;max-width:none;
+  padding:44px 22px 16px;border-radius:0 0 20px 20px;backdrop-filter:none;pointer-events:none;
+  background:linear-gradient(to top,rgba(7,19,13,.68) 0%,rgba(7,19,13,.28) 55%,transparent 100%)}
+.home-page .hero-fig figcaption.hero-cap b{color:#fff;font-size:17px;letter-spacing:.01em;
+  text-shadow:0 1px 10px rgba(0,0,0,.45)}
+.home-page .hero-fig figcaption.hero-cap p{color:rgba(255,255,255,.88);font-size:12px;
+  font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.home-page .hero-gal-ui{right:26px;bottom:auto;top:26px}
+@media (max-width:640px){
+  .home-page .hero-fig figcaption.hero-cap{left:6px;right:6px;bottom:6px;
+    padding:38px 16px 12px;border-radius:0 0 16px 16px}
+  .home-page .hero-fig figcaption.hero-cap b{font-size:15px}
+  .home-page .hero-fig figcaption.hero-cap p{font-size:11.5px}
+  .home-page .hero-gal-ui{right:14px;top:14px}
+}
